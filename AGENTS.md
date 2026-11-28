@@ -52,3 +52,4 @@ use the editor.
 - Community posts use dedicated posts/likes/votes/comments tables with database validation and owner-scoped writes; post images use the private posts bucket and image proxy. Why: channel attribution and engagement rules cannot be bypassed by browser edits.
 - Appearance choices remain browser-local and are restored before paint through the shared appearance helper. Why: personal styling must not change other users' screens.
 - Browser server-function transport retries only GET network failures and temporary gateway responses, at most three attempts, preserving headers and cancellation. Why: interrupted page reads can recover without replaying writes.
+- Post engagement identities are owner-readable; public poll results use grouped counts, and feature settings use a caller-scoped snapshot with administrator-only full records. Why: public features must not disclose other users' activity or test membership.

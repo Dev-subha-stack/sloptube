@@ -1,5 +1,10 @@
 # sloptube roadmap
 
+## Nov 28 selected security fixes
+- [x] Restrict post likes and poll vote identities; retain anonymous poll totals.
+- [x] Restrict feature flag records; preserve caller-scoped feature evaluation.
+- [x] Verify access rules and mark only the three requested findings fixed — signed-in/anonymous browser checks, five database assertions, 20 tests, and rescan passed; five unselected findings untouched.
+
 ## Nov 28 recovery
 - [x] Fix Home failed-fetch recovery — three bounded GET attempts; signed-in test-account browser checks confirmed automatic recovery and manual retry at 591×473; eight regression tests passed.
 

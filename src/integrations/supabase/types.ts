@@ -2477,6 +2477,14 @@ export type Database = {
         Returns: boolean
       }
       comments_writer: { Args: never; Returns: string }
+      community_poll_totals: {
+        Args: { p_post_ids: string[] }
+        Returns: {
+          option_index: number
+          post_id: string
+          vote_count: number
+        }[]
+      }
       complete_signup: {
         Args: { birthdate: string; username: string }
         Returns: undefined
@@ -2665,6 +2673,17 @@ export type Database = {
         Returns: undefined
       }
       engagement_viewer_key: { Args: never; Returns: string }
+      feature_flag_snapshot: {
+        Args: never
+        Returns: {
+          description: string
+          key: string
+          label: string
+          mode: string
+          updated_at: string
+          users: string[]
+        }[]
+      }
       feed_videos: {
         Args: {
           cursor?: string

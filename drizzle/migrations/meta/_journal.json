@@ -288,6 +288,13 @@
       "when": 1795842556098,
       "tag": "0040_community_posts_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795843115921,
+      "tag": "0041_scope_post_engagement_and_feature_flags",
+      "breakpoints": true
     }
   ]
 }

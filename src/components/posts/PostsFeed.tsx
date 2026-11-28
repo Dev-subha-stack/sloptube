@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
-import { tallyPollVotes, type CommunityPostItem } from "@/lib/posts/rules";
+import { pollCountsFromTotals, type CommunityPostItem } from "@/lib/posts/rules";
 import { PostCard } from "./PostCard";
 import { PostComposer } from "./PostComposer";
 
@@ -85,21 +85,25 @@ export function PostsFeed({
     const list = rows ?? [];
     const postIds = list.map((r) => r.id);
 
-    const [likesRes, votesRes] = postIds.length
+    const [likesRes, votesRes, totalsRes] = postIds.length
       ? await Promise.all([
           user
             ? supabase.from("community_post_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds)
             : Promise.resolve({ data: [] as { post_id: string }[] }),
-          supabase.from("community_post_votes").select("post_id, user_id, option_index").in("post_id", postIds),
+          user
+            ? supabase.from("community_post_votes").select("post_id, option_index").eq("user_id", user.id).in("post_id", postIds)
+            : Promise.resolve({ data: [] as { post_id: string; option_index: number }[] }),
+          supabase.rpc("community_poll_totals", { p_post_ids: postIds }),
         ])
-      : [{ data: [] as { post_id: string }[] }, { data: [] as { post_id: string; user_id: string; option_index: number }[] }];
+      : [{ data: [] as { post_id: string }[] }, { data: [] as { post_id: string; option_index: number }[] }, { data: [] as { post_id: string; option_index: number; vote_count: number }[] }];
 
     const likedSet = new Set((likesRes.data ?? []).map((l) => l.post_id));
-    const votesByPost = new Map<string, { user_id: string; option_index: number }[]>();
-    for (const v of votesRes.data ?? []) {
-      const arr = votesByPost.get(v.post_id) ?? [];
-      arr.push({ user_id: v.user_id, option_index: v.option_index });
-      votesByPost.set(v.post_id, arr);
+    const myVotes = new Map((votesRes.data ?? []).map((v) => [v.post_id, v.option_index]));
+    const totalsByPost = new Map<string, { option_index: number; vote_count: number }[]>();
+    for (const row of totalsRes.data ?? []) {
+      const arr = totalsByPost.get(row.post_id) ?? [];
+      arr.push(row);
+      totalsByPost.set(row.post_id, arr);
     }
 
     const mapped: CommunityPostItem[] = list.map((r) => {
@@ -107,9 +111,7 @@ export function PostsFeed({
       const pollOptions = Array.isArray(r.poll_options)
         ? r.poll_options.filter((x): x is string => typeof x === "string")
         : null;
-      const postVotes = votesByPost.get(r.id) ?? [];
-      const myVoteRow = user ? postVotes.find((v) => v.user_id === user.id) : undefined;
-      const tally = pollOptions ? tallyPollVotes(pollOptions.length, postVotes) : { counts: [] };
+      const counts = pollOptions ? pollCountsFromTotals(pollOptions.length, totalsByPost.get(r.id) ?? []) : [];
       return {
         id: r.id,
         channelId: r.channel_id,
@@ -124,8 +126,8 @@ export function PostsFeed({
           ? { id: ch.id, handle: ch.handle, name: ch.name, avatarUrl: ch.avatar_url }
           : { id: r.channel_id, handle: "channel", name: "Channel", avatarUrl: null },
         likedByMe: likedSet.has(r.id),
-        myVote: myVoteRow ? myVoteRow.option_index : null,
-        voteCounts: tally.counts,
+        myVote: myVotes.get(r.id) ?? null,
+        voteCounts: counts,
       };
     });
 
