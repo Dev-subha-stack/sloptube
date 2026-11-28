@@ -1,5 +1,13 @@
 # sloptube roadmap
 
+## Nov 28 feature update (continue one at a time)
+- [ ] Finish shared custom emojis across channel comments, DMs, and community posts; verify publishing and reload.
+- [ ] Complete remaining requested features below without recreating existing posts, appearance, messages, badges, or autoplay controls.
+- [ ] Slop+ refinements: consecutive tenure milestones (1/3/6/12 months), owner-editable $5/$15/$30/$50 pricing, user paid gifts and free staff grants (1 day/week/month/3 months/6 months/year), notification toggle.
+- [ ] Announcement start/end scheduling and under-100-MB MP4/image attachments; native applications plus Google Forms option.
+- [ ] Daily cleanup removes seen notifications older than 24 hours only.
+- [ ] Private-video auditing, account/network signals, 30-day removed-comment review, name/content resets, and navigation links remain part of the requested moderation work below.
+
 ## Nov 28 selected security fixes
 - [x] Restrict post likes and poll vote identities; retain anonymous poll totals.
 - [x] Restrict feature flag records; preserve caller-scoped feature evaluation.

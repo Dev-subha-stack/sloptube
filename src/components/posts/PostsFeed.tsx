@@ -7,10 +7,11 @@ import { useSession } from "@/lib/store/session";
 import { pollCountsFromTotals, type CommunityPostItem } from "@/lib/posts/rules";
 import { PostCard } from "./PostCard";
 import { PostComposer } from "./PostComposer";
+import { EmojiProvider } from "@/components/emojis/EmojiContext";
 
 type ChannelSummary = { id: string; handle: string; name: string; avatarUrl: string | null };
 
-export function PostsFeed({
+function PostsFeedContent({
   channel,
   isOwner = false,
   showFilter = false,
@@ -194,4 +195,8 @@ export function PostsFeed({
       )}
     </div>
   );
+}
+
+export function PostsFeed(props: Parameters<typeof PostsFeedContent>[0]) {
+  return <EmojiProvider><PostsFeedContent {...props} /></EmojiProvider>;
 }

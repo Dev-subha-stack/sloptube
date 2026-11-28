@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LinkedText } from "@/components/LinkedText";
 import { supabase } from "@/integrations/supabase/client";
-import { emojiUrl, splitEmojis } from "@/lib/emojis/rules";
+import { emojiUrl, sharedEmojiName, splitEmojis } from "@/lib/emojis/rules";
 
 const EmojiMap = createContext<ReadonlyMap<string, string>>(new Map());
 const cache = new Map<string, Map<string, string>>();
@@ -32,7 +32,7 @@ async function sharedEmojis(): Promise<Map<string, string>> {
         ? row.channels.handle.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_")
         : "";
       if (!handle || !row.name) continue;
-      next.set(`${handle}_${row.name}`, emojiUrl(row.image_path));
+      next.set(sharedEmojiName(handle, row.name), emojiUrl(row.image_path));
     }
     sharedCache = next;
     sharedCacheAt = Date.now();

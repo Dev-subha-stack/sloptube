@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { ThumbUpIcon } from "@/components/icons";
+import { EmojiPicker, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { timeAgo } from "@/lib/watch/format";
 import { POST_COMMENT_MAX_LEN, postImageUrl, type CommunityPostItem } from "@/lib/posts/rules";
@@ -165,7 +166,7 @@ export function PostCard({
               </button>
             )}
           </div>
-          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-5 text-text">{post.body}</p>
+          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-5 text-text"><EmojiText text={post.body} /></p>
           {imgUrl && (
             <img
               src={imgUrl}
@@ -198,7 +199,7 @@ export function PostCard({
                         style={{ width: `${pct}%` }}
                       />
                     )}
-                    <span className="relative z-10">{opt}</span>
+                    <span className="relative z-10"><EmojiText text={opt} /></span>
                     {myVote !== null && <span className="relative z-10 text-[12px] text-text-2">{pct}%</span>}
                   </button>
                 );
@@ -230,7 +231,8 @@ export function PostCard({
           {openComments && (
             <div className="mt-3 border-t border-divider pt-3" data-post-comments>
               {currentUserId && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <EmojiPicker onPick={(code) => setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}${code}`.slice(0, POST_COMMENT_MAX_LEN))} />
                   <input
                     type="text"
                     value={draft}
@@ -239,7 +241,7 @@ export function PostCard({
                     onKeyDown={(e) => e.key === "Enter" && void addComment()}
                     placeholder="Add a comment..."
                     data-post-comment-input
-                    className="flex-1 rounded-full border border-divider bg-page px-3 py-1.5 text-[13px] text-text focus:border-[var(--link)] focus:outline-none"
+                    className="min-w-0 flex-1 rounded-full border border-divider bg-page px-3 py-1.5 text-[13px] text-text focus:border-[var(--link)] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -268,7 +270,7 @@ export function PostCard({
                           <span className="font-medium text-text">{name}</span>
                           {c.author?.username && <StaffBadge name={c.author.username} />}
                           <span className="ml-1.5 text-[11px] text-text-2">{timeAgo(c.created_at)}</span>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-text">{c.body}</p>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-text"><EmojiText text={c.body} /></p>
                         </div>
                         {canDelComment && (
                           <button

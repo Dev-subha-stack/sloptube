@@ -53,3 +53,4 @@ use the editor.
 - Appearance choices remain browser-local and are restored before paint through the shared appearance helper. Why: personal styling must not change other users' screens.
 - Browser server-function transport retries only GET network failures and temporary gateway responses, at most three attempts, preserving headers and cancellation. Why: interrupted page reads can recover without replaying writes.
 - Post engagement identities are owner-readable; public poll results use grouped counts, and feature settings use a caller-scoped snapshot with administrator-only full records. Why: public features must not disclose other users' activity or test membership.
+- Community posts and their comments use the shared emoji provider already used by video comments and messages. Why: channel-origin codes render consistently across conversation surfaces.
