@@ -1,6 +1,9 @@
 // Ported page: the original app's /. Home lists every public video, newest upload first.
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { createServerFn } from "@tanstack/react-start";
 import { metadataToHead } from "@/lib/seo/head";
 
@@ -37,6 +40,25 @@ function Page() {
   return <FeedView kind="newest" title="Recommended" placeholder={{}} data={data} />;
 }
 
+function HomeLoadError({ reset }: ErrorComponentProps) {
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
+  return (
+    <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-4 p-6 text-center text-text-2">
+      <p>Couldn't load videos. Check your connection and try again.</p>
+      <Button variant="outline" disabled={retrying} onClick={async () => {
+        setRetrying(true);
+        try {
+          await router.invalidate();
+          reset();
+        } finally {
+          setRetrying(false);
+        }
+      }}><RefreshCw className={retrying ? "animate-spin" : ""} />{retrying ? "Retrying…" : "Try again"}</Button>
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/")({
   pendingComponent: () => <FeedSkeleton title="Recommended" />,
   pendingMs: 150,
@@ -45,9 +67,5 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData({ ...homeQuery, revalidateIfStale: true }),
   head: () => metadataToHead(metadata),
   component: Page,
-  errorComponent: ({ error }) => (
-    <div role="alert" className="p-6 text-center text-text-2">
-      {error instanceof Error ? error.message : "Couldn't load videos."}
-    </div>
-  ),
+  errorComponent: HomeLoadError,
 });

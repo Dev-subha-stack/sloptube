@@ -51,3 +51,4 @@ use the editor.
 - Home reads every public video in one `home_videos()` call (newest upload first, card fields only), cached in TanStack Query for 5 minutes; the home grid never renders `<video>` and shows a placeholder when a video has no picture. Why: instant return to Home and no video downloads in the grid.
 - Community posts use dedicated posts/likes/votes/comments tables with database validation and owner-scoped writes; post images use the private posts bucket and image proxy. Why: channel attribution and engagement rules cannot be bypassed by browser edits.
 - Appearance choices remain browser-local and are restored before paint through the shared appearance helper. Why: personal styling must not change other users' screens.
+- Browser server-function transport retries only GET network failures and temporary gateway responses, at most three attempts, preserving headers and cancellation. Why: interrupted page reads can recover without replaying writes.

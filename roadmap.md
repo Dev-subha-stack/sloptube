@@ -1,5 +1,8 @@
 # sloptube roadmap
 
+## Nov 28 recovery
+- [x] Fix Home failed-fetch recovery — three bounded GET attempts; signed-in test-account browser checks confirmed automatic recovery and manual retry at 591×473; eight regression tests passed.
+
 Source unpacked (no node_modules) at /tmp/src/sloptube (re-extract from user-uploads://sloptube.zip with python zipfile, skipping node_modules/.next/.git/.env*). Comment-stripped SQL at /tmp/mig/s/.
 
 ## Migration (done)
