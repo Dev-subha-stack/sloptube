@@ -35,8 +35,8 @@ export function PostComposer({
 
   function pickFile(f: File | null) {
     setError(null);
-    if (preview) URL.revokeObjectURL(preview);
     if (!f) {
+      if (preview) URL.revokeObjectURL(preview);
       setFile(null);
       setPreview(null);
       return;
@@ -49,6 +49,7 @@ export function PostComposer({
       setError("Use a PNG, JPG, WebP, or GIF image.");
       return;
     }
+    if (preview) URL.revokeObjectURL(preview);
     setFile(f);
     setPreview(URL.createObjectURL(f));
   }
@@ -89,7 +90,8 @@ export function PostComposer({
         poll_options: poll.options,
       });
       if (insErr) {
-        setError(insErr.message || "Couldn't publish post.");
+        if (imagePath) await supabase.storage.from("posts").remove([imagePath]);
+        setError("Couldn't publish post. Try again.");
         return;
       }
       setBody("");
@@ -97,6 +99,8 @@ export function PostComposer({
       setPollOptions(["", ""]);
       pickFile(null);
       onCreated();
+    } catch {
+      setError("Couldn't publish post. Check your connection and try again.");
     } finally {
       setBusy(false);
     }

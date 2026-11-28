@@ -133,6 +133,9 @@ export function PostCard({
   async function deletePost() {
     const { error: err } = await supabase.from("community_posts").delete().eq("id", post.id);
     if (err) return setError("Couldn't delete post.");
+    if (post.imagePath && currentUserId === post.authorId) {
+      await supabase.storage.from("posts").remove([post.imagePath]);
+    }
     onRefresh();
   }
 

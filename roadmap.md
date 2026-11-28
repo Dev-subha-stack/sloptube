@@ -98,7 +98,7 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 
 ## Nov 25 (user: no more database optimisation now)
 - [x] BUG: miniplayer goes full screen when next video plays; opening a Snip with miniplayer jumps back to previous video
-- [ ] Posts (community posts) + more appearance customisation
+- [x] Posts (community posts) + more appearance customisation — signed-in publishing/poll/like/comment/reload/delete and appearance persistence/reset verified
 - [ ] Report DM messages (admin sees last 10 messages, can timeout/ban)
 - [ ] Timeouts, 3 tiers, custom length
 - [ ] Hover previews 1-5 s on thumbnails

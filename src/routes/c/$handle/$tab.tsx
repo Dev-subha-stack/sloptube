@@ -20,6 +20,13 @@ export const Route = createFileRoute("/c/$handle/$tab")({
     if (!["home", "videos", "shorts", "posts", "playlists", "about"].includes(tab)) throw routeNotFound();
     return loadChannel({ data: { segment: params.handle, tab: tab as Tab } });
   },
-  head: ({ loaderData }) => loaderData?.meta ?? {},
+  head: ({ loaderData }) => {
+    if (loaderData?.tab !== "posts") return loaderData?.meta ?? {};
+    const channelName = loaderData.data.state.kind === "ready" ? loaderData.data.state.channel.name : loaderData.segment;
+    return metadataToHead({
+      title: `${channelName} - Community Posts - SlopTube`,
+      description: `Updates, images and polls from ${channelName} on SlopTube.`,
+    });
+  },
   component: Page,
 });
