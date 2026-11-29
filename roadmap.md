@@ -1,7 +1,7 @@
 # sloptube roadmap
 
 ## Nov 28 feature update (continue one at a time)
-- [ ] Finish shared custom emojis across channel comments, DMs, and community posts; verify publishing and reload.
+- [x] Extend the shared emoji library to community posts and post comments; existing video comments/DM support retained. Signed-in post/comment publishing and reload verified at 591×529; picker now avoids top navigation; test content removed.
 - [ ] Complete remaining requested features below without recreating existing posts, appearance, messages, badges, or autoplay controls.
 - [ ] Slop+ refinements: consecutive tenure milestones (1/3/6/12 months), owner-editable $5/$15/$30/$50 pricing, user paid gifts and free staff grants (1 day/week/month/3 months/6 months/year), notification toggle.
 - [ ] Announcement start/end scheduling and under-100-MB MP4/image attachments; native applications plus Google Forms option.
