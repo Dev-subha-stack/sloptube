@@ -91,6 +91,9 @@ export function CommentsSection({
   const post = useComments((s) => s.post);
   const user = useSession((s) => s.user);
   const [now, setNow] = useState(initial.now);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const sort = useComments((s) => s.sort);
+  const setSort = useComments((s) => s.setSort);
   const sentinel = useRef<HTMLDivElement>(null);
   const listTop = useRef<HTMLDivElement>(null);
 
@@ -161,20 +164,30 @@ export function CommentsSection({
 
   return (
     <EmojiProvider videoId={videoId}>
-    <section className="px-3 pb-8 pt-6 tab:px-0" data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments">
+    <>
+    {!off && <button type="button" onClick={() => setMobileOpen(true)} className="mx-3 mt-5 block w-[calc(100%-1.5rem)] rounded-2xl bg-[#272727] p-4 text-left text-white tab:hidden" aria-label={`Open comments, ${view.count} comments`} data-mobile-comments-preview>
+      <div className="mb-3 flex items-center gap-2"><span className="text-[18px] font-semibold">Comments</span><span className="text-[14px] text-[#bdbdbd]">{view.count.toLocaleString("en-US")}</span><span className="ml-auto flex items-center gap-1.5" aria-hidden><span className="h-2 w-3 rounded-full bg-white" /><span className="h-2 w-2 rounded-full bg-[#777]" /><span className="h-2 w-2 rounded-full bg-[#777]" /></span></div>
+      <div className="flex items-center gap-3">{viewer?.avatarUrl ? <Avatar name={viewer.name} url={viewer.avatarUrl} size={28} /> : <AccountCircleIcon className="h-8 w-8 shrink-0 text-[#aaa]" />}<span className="min-w-0 flex-1 truncate rounded-full bg-[#3f3f3f] px-4 py-2 text-[14px] text-[#bdbdbd]">Comment...</span></div>
+    </button>}
+    <section className={`px-3 pb-8 pt-6 tab:px-0 ${mobileOpen ? "fixed inset-x-0 bottom-0 z-[70] flex max-h-[86dvh] flex-col overflow-hidden rounded-t-[18px] bg-[#0f0f0f] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.45)]" : "hidden tab:block"} tab:static tab:max-h-none tab:overflow-visible tab:rounded-none tab:bg-transparent tab:text-inherit tab:shadow-none`} data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments" aria-modal={mobileOpen ? "true" : undefined} role={mobileOpen ? "dialog" : undefined} data-mobile-comments-sheet={mobileOpen ? "open" : "closed"}>
+      <div className="mx-auto mb-3 mt-2 h-1 w-10 shrink-0 rounded-full bg-[#5f5f5f] tab:hidden" />
+      <div className="mb-4 flex shrink-0 items-center justify-between tab:hidden"><h2 className="text-[22px] font-semibold">Comments</h2><div className="flex items-center gap-5"><span className="text-xl text-[#aaa]" aria-label="Comment information">ⓘ</span><button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center text-[28px] leading-none text-white" aria-label="Close comments">×</button></div></div>
+      <div className="mb-3 flex shrink-0 items-center gap-2 tab:hidden" data-mobile-comment-sorts>{(["top", "newest"] as const).map((value) => <button key={value} type="button" onClick={() => void setSort(value)} aria-pressed={sort === value} className={`rounded-full px-5 py-2 text-[14px] font-medium ${sort === value ? "bg-white text-black" : "bg-[#272727] text-white"}`}>{value === "top" ? "Top" : "Newest"}</button>)}</div>
+      <div className="-mx-3 mb-4 shrink-0 bg-[#272727] px-4 py-3 text-[13px] leading-5 text-[#e5e5e5] tab:hidden">Remember to keep comments respectful by following the YouTube Community Guidelines. <span className="text-[#3ea6ff]">Learn more</span></div>
       {off ? (
         <p className="border-t border-divider pt-6 text-center text-[14px] text-text-2" data-comments-off>
           Comments are turned off.
         </p>
       ) : (
         <>
-          <div className="mb-6 flex items-center gap-6">
+          <div className="mb-6 hidden items-center gap-6 tab:flex">
             <h2 className="text-[16px] font-normal leading-[22px] text-text" data-comments-count>
               {commentsHeader(view.count)}
             </h2>
             <SortMenu />
           </div>
 
+          <div className="hidden tab:block">
           {held ? (
             <p className="mb-6 text-[14px] text-text-2" data-comments-held>
               The creator reviews comments before they show. Posting opens with moderation.
@@ -200,6 +213,7 @@ export function CommentsSection({
               </button>
             </div>
           )}
+          </div>
 
           <div ref={listTop} className="scroll-mt-16" />
           {pill && (
@@ -218,7 +232,7 @@ export function CommentsSection({
             </div>
           )}
 
-          <div data-comment-list className="mt-2">
+          <div data-comment-list className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
             {view.top.map((c) => (
               <CommentItem key={c.id} comment={c} ctx={{ ...ctx, signedIn }} />
             ))}
@@ -232,7 +246,11 @@ export function CommentsSection({
           </div>
         </>
       )}
+      {!off && <div className="sticky bottom-0 -mx-3 mt-auto shrink-0 border-t border-[#303030] bg-[#0f0f0f] px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 tab:hidden" data-mobile-comment-composer>
+        {held ? <p className="pb-2 text-[13px] text-[#aaa]">Comments are awaiting creator review.</p> : initial.signedIn ? <CommentBox avatarName={viewer?.name ?? "You"} avatarUrl={viewer?.avatarUrl} onSubmit={(body) => (viewer ? post(body, null, viewer, initial.isOwner) : false)} /> : <button type="button" onClick={signIn} className="w-full rounded-full bg-[#272727] px-4 py-3 text-left text-[14px] text-[#aaa]">Comment...</button>}
+      </div>}
     </section>
+    </>}
     </EmojiProvider>
   );
 }
