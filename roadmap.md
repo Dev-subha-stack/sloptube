@@ -1,5 +1,21 @@
 # sloptube roadmap
 
+## Nov 28 feature update (continue one at a time)
+- [x] Extend the shared emoji library to community posts and post comments; existing video comments/DM support retained. Signed-in post/comment publishing and reload verified at 591×529; picker now avoids top navigation; test content removed.
+- [ ] Complete remaining requested features below without recreating existing posts, appearance, messages, badges, or autoplay controls.
+- [ ] Slop+ refinements: consecutive tenure milestones (1/3/6/12 months), owner-editable $5/$15/$30/$50 pricing, user paid gifts and free staff grants (1 day/week/month/3 months/6 months/year), notification toggle.
+- [ ] Announcement start/end scheduling and under-100-MB MP4/image attachments; native applications plus Google Forms option.
+- [ ] Daily cleanup removes seen notifications older than 24 hours only.
+- [ ] Private-video auditing, account/network signals, 30-day removed-comment review, name/content resets, and navigation links remain part of the requested moderation work below.
+
+## Nov 28 selected security fixes
+- [x] Restrict post likes and poll vote identities; retain anonymous poll totals.
+- [x] Restrict feature flag records; preserve caller-scoped feature evaluation.
+- [x] Verify access rules and mark only the three requested findings fixed — signed-in/anonymous browser checks, five database assertions, 20 tests, and rescan passed; five unselected findings untouched.
+
+## Nov 28 recovery
+- [x] Fix Home failed-fetch recovery — three bounded GET attempts; signed-in test-account browser checks confirmed automatic recovery and manual retry at 591×473; eight regression tests passed.
+
 Source unpacked (no node_modules) at /tmp/src/sloptube (re-extract from user-uploads://sloptube.zip with python zipfile, skipping node_modules/.next/.git/.env*). Comment-stripped SQL at /tmp/mig/s/.
 
 ## Migration (done)
@@ -98,7 +114,7 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 
 ## Nov 25 (user: no more database optimisation now)
 - [x] BUG: miniplayer goes full screen when next video plays; opening a Snip with miniplayer jumps back to previous video
-- [ ] Posts (community posts) + more appearance customisation
+- [x] Posts (community posts) + more appearance customisation — signed-in publishing/poll/like/comment/reload/delete and appearance persistence/reset verified
 - [ ] Report DM messages (admin sees last 10 messages, can timeout/ban)
 - [ ] Timeouts, 3 tiers, custom length
 - [ ] Hover previews 1-5 s on thumbnails

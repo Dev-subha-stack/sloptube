@@ -1,9 +1,10 @@
 import "server-only";
 import { cache } from "@/lib/request-cache";
-import { anonClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { FALLBACK_MODES, evaluateFlag, isFlagMode, type Flag } from "@/lib/flags-core";
 import { readSupabaseConfig } from "@/lib/supabase/env";
+import type { Database } from "@/integrations/supabase/types";
 
 export type FlagsResult = {
   /** "table" when read from public.feature_flags, "fallback" otherwise. */
@@ -27,23 +28,21 @@ function fallback(): FlagsResult {
 
 /**
  * All flags, read once per request (React cache dedupes the calls).
- * Flags are public, so this uses a plain client without the session cookie.
+ * The database returns only this caller's test membership (admins may see all).
  */
 export const getFlags = cache(async (): Promise<FlagsResult> => {
   const config = readSupabaseConfig();
   if (!config) return fallback();
 
-  const supabase = anonClient();
+  const supabase = await createClient();
   if (!supabase) return fallback();
   const { data, error } = await supabase
-    .from("feature_flags")
-    .select("key, label, description, mode, users, updated_at")
-    .order("key");
+    .rpc("feature_flag_snapshot");
   if (error || !data) return fallback();
 
   return {
     source: "table",
-    flags: data
+    flags: (data as Database["public"]["Functions"]["feature_flag_snapshot"]["Returns"])
       .filter((row) => isFlagMode(row.mode))
       .map((row) => ({ ...row, users: row.users ?? [] }) as Flag),
   };

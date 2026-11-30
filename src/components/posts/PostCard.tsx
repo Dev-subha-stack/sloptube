@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { ThumbUpIcon } from "@/components/icons";
+import { EmojiPicker, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { timeAgo } from "@/lib/watch/format";
 import { POST_COMMENT_MAX_LEN, postImageUrl, type CommunityPostItem } from "@/lib/posts/rules";
@@ -20,12 +21,12 @@ type CommentRow = {
 export function PostCard({
   post,
   currentUserId,
-  isStaff,
+  isAdmin,
   onRefresh,
 }: {
   post: CommunityPostItem;
   currentUserId: string | null;
-  isStaff: boolean;
+  isAdmin: boolean;
   onRefresh: () => void;
 }) {
   const [liked, setLiked] = useState(post.likedByMe);
@@ -41,7 +42,7 @@ export function PostCard({
   const [error, setError] = useState<string | null>(null);
 
   const imgUrl = postImageUrl(post.imagePath);
-  const canDelete = currentUserId === post.authorId || isStaff;
+  const canDelete = Boolean(currentUserId && (currentUserId === post.authorId || isAdmin));
   const totalVotes = voteCounts.reduce((s, n) => s + n, 0);
 
   async function toggleLike() {
@@ -133,6 +134,9 @@ export function PostCard({
   async function deletePost() {
     const { error: err } = await supabase.from("community_posts").delete().eq("id", post.id);
     if (err) return setError("Couldn't delete post.");
+    if (post.imagePath && currentUserId === post.authorId) {
+      await supabase.storage.from("posts").remove([post.imagePath]);
+    }
     onRefresh();
   }
 
@@ -162,7 +166,7 @@ export function PostCard({
               </button>
             )}
           </div>
-          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-5 text-text">{post.body}</p>
+          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-5 text-text"><EmojiText text={post.body} /></p>
           {imgUrl && (
             <img
               src={imgUrl}
@@ -195,7 +199,7 @@ export function PostCard({
                         style={{ width: `${pct}%` }}
                       />
                     )}
-                    <span className="relative z-10">{opt}</span>
+                    <span className="relative z-10"><EmojiText text={opt} /></span>
                     {myVote !== null && <span className="relative z-10 text-[12px] text-text-2">{pct}%</span>}
                   </button>
                 );
@@ -227,7 +231,8 @@ export function PostCard({
           {openComments && (
             <div className="mt-3 border-t border-divider pt-3" data-post-comments>
               {currentUserId && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <EmojiPicker onPick={(code) => setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}${code}`.slice(0, POST_COMMENT_MAX_LEN))} />
                   <input
                     type="text"
                     value={draft}
@@ -236,7 +241,7 @@ export function PostCard({
                     onKeyDown={(e) => e.key === "Enter" && void addComment()}
                     placeholder="Add a comment..."
                     data-post-comment-input
-                    className="flex-1 rounded-full border border-divider bg-page px-3 py-1.5 text-[13px] text-text focus:border-[var(--link)] focus:outline-none"
+                    className="min-w-0 flex-1 rounded-full border border-divider bg-page px-3 py-1.5 text-[13px] text-text focus:border-[var(--link)] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -257,7 +262,7 @@ export function PostCard({
                 <ul className="mt-3 space-y-2.5">
                   {comments.map((c) => {
                     const name = c.author?.display_name || c.author?.username || "User";
-                    const canDelComment = currentUserId === c.author_id || currentUserId === post.authorId || isStaff;
+                    const canDelComment = Boolean(currentUserId && (currentUserId === c.author_id || currentUserId === post.authorId || isAdmin));
                     return (
                       <li key={c.id} className="flex items-start gap-2 text-[13px]">
                         <Avatar name={name} url={c.author?.avatar_url ?? null} size={24} />
@@ -265,7 +270,7 @@ export function PostCard({
                           <span className="font-medium text-text">{name}</span>
                           {c.author?.username && <StaffBadge name={c.author.username} />}
                           <span className="ml-1.5 text-[11px] text-text-2">{timeAgo(c.created_at)}</span>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-text">{c.body}</p>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-text"><EmojiText text={c.body} /></p>
                         </div>
                         {canDelComment && (
                           <button

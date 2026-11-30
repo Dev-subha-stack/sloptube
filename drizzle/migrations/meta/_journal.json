@@ -281,6 +281,34 @@
       "when": 1795664442335,
       "tag": "0039_community_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795842556098,
+      "tag": "0040_community_posts_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795843115921,
+      "tag": "0041_scope_post_engagement_and_feature_flags",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796038178928,
+      "tag": "0042_fix_community_post_delete_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796038397944,
+      "tag": "0043_slop_plus_badges_and_moderation",
+      "breakpoints": true
     }
   ]
 }

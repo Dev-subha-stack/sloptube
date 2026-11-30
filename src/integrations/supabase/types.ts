@@ -425,6 +425,7 @@ export type Database = {
           like_count: number
           parent_id: string | null
           pinned: boolean
+          quarantined_until: string | null
           removed_at: string | null
           reply_count: number
           video_id: string
@@ -441,6 +442,7 @@ export type Database = {
           like_count?: number
           parent_id?: string | null
           pinned?: boolean
+          quarantined_until?: string | null
           removed_at?: string | null
           reply_count?: number
           video_id: string
@@ -457,6 +459,7 @@ export type Database = {
           like_count?: number
           parent_id?: string | null
           pinned?: boolean
+          quarantined_until?: string | null
           removed_at?: string | null
           reply_count?: number
           video_id?: string
@@ -713,6 +716,8 @@ export type Database = {
           color: string
           created_at: string
           created_by: string | null
+          icon_emoji: string | null
+          icon_image_path: string | null
           id: string
           name: string
           permissions: string[]
@@ -723,6 +728,8 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          icon_emoji?: string | null
+          icon_image_path?: string | null
           id?: string
           name: string
           permissions?: string[]
@@ -733,6 +740,8 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          icon_emoji?: string | null
+          icon_image_path?: string | null
           id?: string
           name?: string
           permissions?: string[]
@@ -996,6 +1005,7 @@ export type Database = {
           id: string
           message: string
           read: boolean
+          read_at: string | null
           type: string
           user_id: string
           video_id: string | null
@@ -1008,6 +1018,7 @@ export type Database = {
           id?: string
           message: string
           read?: boolean
+          read_at?: string | null
           type: string
           user_id: string
           video_id?: string | null
@@ -1020,6 +1031,7 @@ export type Database = {
           id?: string
           message?: string
           read?: boolean
+          read_at?: string | null
           type?: string
           user_id?: string
           video_id?: string | null
@@ -1326,6 +1338,126 @@ export type Database = {
         }
         Relationships: []
       }
+      slop_plus_gifts: {
+        Row: {
+          created_at: string
+          days: number
+          duration_key: string
+          id: string
+          is_free_grant: boolean
+          price_cents: number
+          recipient_id: string
+          sender_id: string | null
+          silent: boolean
+        }
+        Insert: {
+          created_at?: string
+          days: number
+          duration_key: string
+          id?: string
+          is_free_grant?: boolean
+          price_cents?: number
+          recipient_id: string
+          sender_id?: string | null
+          silent?: boolean
+        }
+        Update: {
+          created_at?: string
+          days?: number
+          duration_key?: string
+          id?: string
+          is_free_grant?: boolean
+          price_cents?: number
+          recipient_id?: string
+          sender_id?: string | null
+          silent?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "slop_plus_gifts_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "slop_plus_gifts_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      slop_plus_plans: {
+        Row: {
+          days: number
+          label: string
+          price_cents: number
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          days: number
+          label: string
+          price_cents: number
+          tier: string
+          updated_at?: string
+        }
+        Update: {
+          days?: number
+          label?: string
+          price_cents?: number
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      slop_plus_subscriptions: {
+        Row: {
+          consecutive_since: string
+          expires_at: string
+          gifted_by: string | null
+          is_free_grant: boolean
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          consecutive_since?: string
+          expires_at: string
+          gifted_by?: string | null
+          is_free_grant?: boolean
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          consecutive_since?: string
+          expires_at?: string
+          gifted_by?: string | null
+          is_free_grant?: boolean
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "slop_plus_subscriptions_gifted_by_fkey"
+            columns: ["gifted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "slop_plus_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       storage_cleanup: {
         Row: {
           attempts: number
@@ -1445,6 +1577,38 @@ export type Database = {
           },
         ]
       }
+      user_access_signals: {
+        Row: {
+          device_hash: string
+          first_seen_at: string
+          ip_hash: string
+          last_seen_at: string
+          user_id: string
+        }
+        Insert: {
+          device_hash: string
+          first_seen_at?: string
+          ip_hash: string
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen_at?: string
+          ip_hash?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_access_signals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_custom_roles: {
         Row: {
           assigned_by: string | null
@@ -1508,6 +1672,54 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_timeouts: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          reason: string
+          revoked_at: string | null
+          tier: number
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          reason?: string
+          revoked_at?: string | null
+          tier: number
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          reason?: string
+          revoked_at?: string | null
+          tier?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_timeouts_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_timeouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       video_dislike_counts: {
         Row: {
@@ -2213,6 +2425,18 @@ export type Database = {
         Args: { reason?: string; video_id: string }
         Returns: string
       }
+      active_timeout_tier: { Args: { _user_id: string }; Returns: number }
+      admin_alt_accounts: {
+        Args: never
+        Returns: {
+          account_count: number
+          accounts: Json
+          last_seen_at: string
+          signal_hash: string
+          signal_type: string
+        }[]
+      }
+      admin_clear_timeout: { Args: { p_user_id: string }; Returns: undefined }
       admin_contact_mark: {
         Args: { handled?: boolean; id: string }
         Returns: undefined
@@ -2243,6 +2467,33 @@ export type Database = {
           target_label: string
         }[]
       }
+      admin_private_videos: {
+        Args: { p_query?: string }
+        Returns: {
+          channel_handle: string
+          created_at: string
+          description: string
+          id: string
+          owner_username: string
+          status: string
+          thumbnail_url: string
+          title: string
+          visibility: string
+        }[]
+      }
+      admin_removed_comments: {
+        Args: never
+        Returns: {
+          author_username: string
+          body: string
+          deleted_at: string
+          id: string
+          quarantined_until: string
+          removed_at: string
+          video_id: string
+          video_title: string
+        }[]
+      }
       admin_rename_user: {
         Args: { new_username: string; target: string }
         Returns: string
@@ -2270,6 +2521,19 @@ export type Database = {
           target_removed: boolean
           video_id: string
         }[]
+      }
+      admin_reset_user_identity: {
+        Args: {
+          p_display_name: string
+          p_reason?: string
+          p_user_id: string
+          p_username: string
+        }
+        Returns: undefined
+      }
+      admin_restore_comment: {
+        Args: { p_comment_id: string }
+        Returns: undefined
       }
       admin_search_videos: {
         Args: { lim?: number; q?: string }
@@ -2300,6 +2564,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_timeout: {
+        Args: {
+          p_minutes: number
+          p_reason?: string
+          p_tier: number
+          p_user_id: string
+        }
+        Returns: string
+      }
       admin_set_word: {
         Args: { on?: boolean; word: string }
         Returns: undefined
@@ -2315,6 +2588,15 @@ export type Database = {
           strikes: number
           suspended_at: string
         }[]
+      }
+      admin_update_video_metadata: {
+        Args: {
+          p_description: string
+          p_reason?: string
+          p_title: string
+          p_video_id: string
+        }
+        Returns: undefined
       }
       admin_users: {
         Args: { lim?: number; off?: number; q?: string }
@@ -2402,6 +2684,13 @@ export type Database = {
         Args: { cleanup_id: string; error: string }
         Returns: undefined
       }
+      cleanup_read_notifications: {
+        Args: never
+        Returns: {
+          deleted_notifications: number
+          purged_comments: number
+        }[]
+      }
       clear_history: { Args: never; Returns: number }
       comment_clean_body: { Args: { body: string }; Returns: string }
       comment_for_owner: {
@@ -2418,6 +2707,7 @@ export type Database = {
           like_count: number
           parent_id: string | null
           pinned: boolean
+          quarantined_until: string | null
           removed_at: string | null
           reply_count: number
           video_id: string
@@ -2477,6 +2767,14 @@ export type Database = {
         Returns: boolean
       }
       comments_writer: { Args: never; Returns: string }
+      community_poll_totals: {
+        Args: { p_post_ids: string[] }
+        Returns: {
+          option_index: number
+          post_id: string
+          vote_count: number
+        }[]
+      }
       complete_signup: {
         Args: { birthdate: string; username: string }
         Returns: undefined
@@ -2503,6 +2801,8 @@ export type Database = {
           badge_color: string
           badge_name: string
           channel_handle: string
+          icon_emoji: string
+          icon_image_path: string
           sort_order: number
           username: string
         }[]
@@ -2665,6 +2965,17 @@ export type Database = {
         Returns: undefined
       }
       engagement_viewer_key: { Args: never; Returns: string }
+      feature_flag_snapshot: {
+        Args: never
+        Returns: {
+          description: string
+          key: string
+          label: string
+          mode: string
+          updated_at: string
+          users: string[]
+        }[]
+      }
       feed_videos: {
         Args: {
           cursor?: string
@@ -2752,6 +3063,7 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_shared_with_me: { Args: { _video_id: string }; Returns: boolean }
+      is_slop_plus: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       launch_flag_on: { Args: { uid: string }; Returns: boolean }
       like_comment: {
@@ -3001,6 +3313,14 @@ export type Database = {
           notify: boolean
           subscribed_at: string
           unseen: number
+        }[]
+      }
+      my_timeout: {
+        Args: never
+        Returns: {
+          expires_at: string
+          reason: string
+          tier: number
         }[]
       }
       owner_email: { Args: never; Returns: string }
@@ -3265,6 +3585,29 @@ export type Database = {
           title: string
           updated_at: string
         }[]
+      }
+      slop_plus_grant: {
+        Args: {
+          p_duration_key: string
+          p_recipient_id: string
+          p_silent?: boolean
+        }
+        Returns: string
+      }
+      slop_plus_status: {
+        Args: { p_user_id?: string }
+        Returns: {
+          active: boolean
+          consecutive_since: string
+          expires_at: string
+          tenure_badge: string
+          upload_limit_bytes: number
+        }[]
+      }
+      slop_plus_tenure_label: { Args: { p_since: string }; Returns: string }
+      slop_plus_update_price: {
+        Args: { p_price_cents: number; p_tier: string }
+        Returns: undefined
       }
       staff_badges: {
         Args: never

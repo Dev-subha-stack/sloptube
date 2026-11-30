@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { EmojiPicker } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
   POLL_MAX_OPTIONS,
@@ -35,8 +36,8 @@ export function PostComposer({
 
   function pickFile(f: File | null) {
     setError(null);
-    if (preview) URL.revokeObjectURL(preview);
     if (!f) {
+      if (preview) URL.revokeObjectURL(preview);
       setFile(null);
       setPreview(null);
       return;
@@ -49,6 +50,7 @@ export function PostComposer({
       setError("Use a PNG, JPG, WebP, or GIF image.");
       return;
     }
+    if (preview) URL.revokeObjectURL(preview);
     setFile(f);
     setPreview(URL.createObjectURL(f));
   }
@@ -89,7 +91,8 @@ export function PostComposer({
         poll_options: poll.options,
       });
       if (insErr) {
-        setError(insErr.message || "Couldn't publish post.");
+        if (imagePath) await supabase.storage.from("posts").remove([imagePath]);
+        setError("Couldn't publish post. Try again.");
         return;
       }
       setBody("");
@@ -97,6 +100,8 @@ export function PostComposer({
       setPollOptions(["", ""]);
       pickFile(null);
       onCreated();
+    } catch {
+      setError("Couldn't publish post. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -179,6 +184,7 @@ export function PostComposer({
           {error && <p className="mt-2 text-[13px] text-[var(--red)]" role="alert">{error}</p>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
+              <EmojiPicker onPick={(code) => setBody((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}${code}`.slice(0, POST_MAX_LEN))} />
               <input
                 ref={fileRef}
                 type="file"

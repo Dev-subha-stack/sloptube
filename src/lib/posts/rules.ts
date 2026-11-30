@@ -53,6 +53,17 @@ export function tallyPollVotes(optionCount: number, votes: { option_index: numbe
   return { counts, total, percents };
 }
 
+/** Public aggregates contain counts only, never voter identifiers. */
+export function pollCountsFromTotals(optionCount: number, totals: { option_index: number; vote_count: number }[]): number[] {
+  const counts = Array.from({ length: optionCount }, () => 0);
+  for (const row of totals) {
+    if (Number.isInteger(row.option_index) && row.option_index >= 0 && row.option_index < optionCount && Number.isSafeInteger(row.vote_count) && row.vote_count >= 0) {
+      counts[row.option_index] = row.vote_count;
+    }
+  }
+  return counts;
+}
+
 export function postImageExt(fileName: string, mimeType: string): string | null {
   const fromMime = mimeType.split("/")[1]?.toLowerCase() ?? "";
   const normalized = fromMime === "jpeg" ? "jpg" : fromMime;
