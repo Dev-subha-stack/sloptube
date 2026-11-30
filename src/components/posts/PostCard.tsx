@@ -21,12 +21,12 @@ type CommentRow = {
 export function PostCard({
   post,
   currentUserId,
-  isStaff,
+  isAdmin,
   onRefresh,
 }: {
   post: CommunityPostItem;
   currentUserId: string | null;
-  isStaff: boolean;
+  isAdmin: boolean;
   onRefresh: () => void;
 }) {
   const [liked, setLiked] = useState(post.likedByMe);
@@ -42,7 +42,7 @@ export function PostCard({
   const [error, setError] = useState<string | null>(null);
 
   const imgUrl = postImageUrl(post.imagePath);
-  const canDelete = currentUserId === post.authorId || isStaff;
+  const canDelete = Boolean(currentUserId && (currentUserId === post.authorId || isAdmin));
   const totalVotes = voteCounts.reduce((s, n) => s + n, 0);
 
   async function toggleLike() {
@@ -262,7 +262,7 @@ export function PostCard({
                 <ul className="mt-3 space-y-2.5">
                   {comments.map((c) => {
                     const name = c.author?.display_name || c.author?.username || "User";
-                    const canDelComment = currentUserId === c.author_id || currentUserId === post.authorId || isStaff;
+                    const canDelComment = Boolean(currentUserId && (currentUserId === c.author_id || currentUserId === post.authorId || isAdmin));
                     return (
                       <li key={c.id} className="flex items-start gap-2 text-[13px]">
                         <Avatar name={name} url={c.author?.avatar_url ?? null} size={24} />

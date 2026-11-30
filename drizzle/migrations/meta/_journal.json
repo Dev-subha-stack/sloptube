@@ -295,6 +295,13 @@
       "when": 1795843115921,
       "tag": "0041_scope_post_engagement_and_feature_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796038178928,
+      "tag": "0042_fix_community_post_delete_permissions",
+      "breakpoints": true
     }
   ]
 }

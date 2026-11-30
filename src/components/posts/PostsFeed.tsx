@@ -22,11 +22,16 @@ function PostsFeedContent({
   showFilter?: boolean;
 }) {
   const user = useSession((s) => s.user);
-  const isStaff = usePerms((s) => s.isAdmin || (s.perms !== null && s.perms.size > 0));
+  const isAdmin = usePerms((s) => s.forUser === (user?.id ?? null) && s.isAdmin);
+  const loadPerms = usePerms((s) => s.load);
   const [posts, setPosts] = useState<CommunityPostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "following">("all");
   const [myChannel, setMyChannel] = useState<ChannelSummary | null>(channel ?? null);
+
+  useEffect(() => {
+    loadPerms(user?.id ?? null);
+  }, [loadPerms, user?.id]);
 
   useEffect(() => {
     if (channel) {
@@ -187,7 +192,7 @@ function PostsFeedContent({
               key={post.id}
               post={post}
               currentUserId={user?.id ?? null}
-              isStaff={isStaff}
+              isAdmin={isAdmin}
               onRefresh={() => void load()}
             />
           ))}
