@@ -302,6 +302,13 @@
       "when": 1796038178928,
       "tag": "0042_fix_community_post_delete_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796038397944,
+      "tag": "0043_slop_plus_badges_and_moderation",
+      "breakpoints": true
     }
   ]
 }
