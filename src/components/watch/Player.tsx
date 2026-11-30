@@ -147,24 +147,44 @@ export function PlayerHost() {
       setBounds(null);
       return;
     }
+
+    // Measure the layout-owned box, not the absolutely-positioned marker. The
+    // marker is only an anchor; observing it can miss parent sizing changes.
+    const slot = target.closest<HTMLElement>(".watch-player-box") ?? target;
     const update = () => {
-      const rect = target.getBoundingClientRect();
-      setBounds(rect.width > 0 && rect.height > 0
-        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+      const rect = slot.getBoundingClientRect();
+      const layout = slot.closest<HTMLElement>("[data-watch-layout]");
+      const wideTheater =
+        layout?.dataset.theater === "true" &&
+        window.matchMedia("(min-width: 1016px)").matches;
+
+      // On phones and in the normal watch layout, derive height from width.
+      // Mobile browser chrome / visual-viewport changes must never make the
+      // player shorter or taller than the page's 16:9 layout reservation.
+      const height = wideTheater ? rect.height : rect.width * (9 / 16);
+      setBounds(rect.width > 0 && height > 0
+        ? { left: rect.left, top: rect.top, width: rect.width, height }
         : null);
     };
+
     update();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-    observer?.observe(target);
-    // The route wrapper animates into place; refresh the measured slot when that finishes.
+    observer?.observe(slot);
+    // Keep the fixed host aligned during route transitions and mobile browser
+    // chrome changes, which do not always emit a normal window resize.
+    const viewport = window.visualViewport;
     document.addEventListener("animationend", update, true);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
     return () => {
       observer?.disconnect();
       document.removeEventListener("animationend", update, true);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
     };
   }, [target, mini, player?.videoId]);
 
