@@ -42,8 +42,10 @@ export function CommentBox({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.height = "0px";
-    el.style.height = `${el.scrollHeight}px`;
+    // Reset to auto before measuring; setting 0px first can collapse to a
+    // hairline on desktop Chromium when the textarea has no content.
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight, 24)}px`;
   }, [text]);
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export function CommentBox({
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void submit();
               if (e.key === "Escape") cancel();
             }}
-            className="block w-full resize-none overflow-hidden bg-transparent pb-1 text-[14px] leading-5 text-text outline-none placeholder:text-text-2"
+            data-comment-input className="block min-h-6 w-full resize-none overflow-hidden bg-transparent pb-1 text-[14px] leading-5 text-text outline-none placeholder:text-text-2"
           />
           {focused && <span aria-hidden className="absolute -bottom-px left-0 right-0 h-0.5 bg-text" />}
         </div>
