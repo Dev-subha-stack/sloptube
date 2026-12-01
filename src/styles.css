@@ -673,6 +673,54 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 .chips { scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 
+/* Mobile watch page: put the comments preview directly below video info,
+   before Up next, matching the YouTube mobile watch-page order. The 792px+
+   tablet/desktop grid is deliberately left unchanged. */
+@media (max-width: 791px) {
+  .watch-grid {
+    grid-template-areas: "player" "info" "comments" "side";
+  }
+
+  /* The composer in the mobile comments sheet is a visible, touch-friendly pill. */
+  [data-mobile-comment-composer] [data-comment-box] {
+    align-items: center;
+    gap: 12px;
+  }
+
+  [data-mobile-comment-composer] [data-comment-box] > div {
+    display: flex;
+    min-width: 0;
+    min-height: 48px;
+    flex: 1;
+    align-items: center;
+    border: 0;
+    border-radius: 9999px;
+    background: #272727;
+    padding: 0 16px;
+  }
+
+  [data-mobile-comment-composer] [data-comment-box] > div > div {
+    width: 100%;
+    border: 0 !important;
+  }
+
+  [data-mobile-comment-composer] [data-comment-box] textarea {
+    display: block;
+    width: 100%;
+    min-height: 24px;
+    max-height: 112px;
+    padding: 4px 0;
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  [data-mobile-comment-composer] [data-comment-box] textarea::placeholder {
+    color: #aaaaaa;
+    opacity: 1;
+  }
+}
+
 /* Phones: never scroll sideways, and scroll smoothly. */
 html, body { overflow-x: clip; max-width: 100%; }
 body { -webkit-overflow-scrolling: touch; }
