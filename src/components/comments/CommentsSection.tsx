@@ -250,7 +250,7 @@ export function CommentsSection({
         {held ? <p className="pb-2 text-[13px] text-[#aaa]">Comments are awaiting creator review.</p> : initial.signedIn ? <CommentBox avatarName={viewer?.name ?? "You"} avatarUrl={viewer?.avatarUrl} onSubmit={(body) => (viewer ? post(body, null, viewer, initial.isOwner) : false)} /> : <button type="button" onClick={signIn} className="w-full rounded-full bg-[#272727] px-4 py-3 text-left text-[14px] text-[#aaa]">Comment...</button>}
       </div>}
     </section>
-    </>}
+    </>
     </EmojiProvider>
   );
 }
