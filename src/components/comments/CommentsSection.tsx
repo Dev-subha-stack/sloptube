@@ -183,6 +183,7 @@ export function CommentsSection({
   // Render the open sheet in document.body so it is fixed to the viewport,
   // outside transformed page wrappers and above the site footer.
   const commentsPanel = (
+    <>
         {mobileOpen && <button type="button" aria-label="Close comments" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-[69] bg-black/60 tab:hidden" data-mobile-comments-backdrop />}
         <section className={`px-3 pb-8 pt-6 tab:px-0 ${mobileOpen ? "fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] bottom-0 z-[70] flex flex-col overflow-hidden rounded-t-[18px] bg-[#0f0f0f] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200" : "hidden tab:block"} tab:static tab:top-auto tab:bottom-auto tab:h-auto tab:max-h-none tab:overflow-visible tab:rounded-none tab:bg-transparent tab:text-inherit tab:shadow-none tab:animate-none`} data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments" aria-modal={mobileOpen ? "true" : undefined} role={mobileOpen ? "dialog" : undefined} data-mobile-comments-sheet={mobileOpen ? "open" : "closed"}>
           <button type="button" aria-label="Drag handle; swipe down to close comments" onClick={() => setMobileOpen(false)} onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => { const start = touchStartY.current; const end = event.changedTouches[0]?.clientY; touchStartY.current = null; if (start !== null && end !== undefined && end - start > 70) setMobileOpen(false); }} className="mx-auto mb-3 mt-2 h-5 w-full shrink-0 touch-pan-y tab:hidden" data-mobile-comments-drag-handle><span className="mx-auto block h-1 w-10 rounded-full bg-[#5f5f5f]" /></button>
@@ -265,6 +266,7 @@ export function CommentsSection({
             {held ? <p className="pb-2 text-[13px] text-[#aaa]">Comments are awaiting creator review.</p> : initial.signedIn ? <CommentBox avatarName={viewer?.name ?? "You"} avatarUrl={viewer?.avatarUrl} onSubmit={(body) => (viewer ? post(body, null, viewer, initial.isOwner) : false)} /> : <button type="button" onClick={signIn} className="w-full rounded-full bg-[#272727] px-4 py-3 text-left text-[14px] text-[#aaa]">Comment...</button>}
           </div>}
         </section>
+    </>
   );
 
   return (
