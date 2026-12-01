@@ -381,8 +381,10 @@
   outline-offset: 2px;
 }
 
-.field:focus-visible {
+.field:focus-visible,
+textarea[data-comment-input]:focus-visible {
   outline: none;
+  outline-offset: 0;
 }
 
 /* "Skip to content": off screen until it is focused, then top left over the top bar. */
