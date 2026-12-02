@@ -3875,6 +3875,10 @@ export type Database = {
         }[]
       }
       realtime_views: { Args: { video_id?: string }; Returns: Json }
+      record_access_signal: {
+        Args: { p_device_hash: string; p_ip_hash: string; p_user_id: string }
+        Returns: undefined
+      }
       related_videos: {
         Args: { lim?: number; video_id: string }
         Returns: {
