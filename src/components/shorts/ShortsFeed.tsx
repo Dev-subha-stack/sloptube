@@ -25,7 +25,7 @@ const WHEEL_QUIET_MS = 450;
 /**
  * /shorts: one short per screen, in a column that snaps. Swipe or scroll to
  * move, or use the arrow keys (and the arrow buttons on desktop). The short
- * on screen plays and loops with sound on. The address follows
+ * on screen plays through once with sound on. The address follows
  * the short on screen (/shorts/<id>), so it can be shared or reloaded. More
  * shorts load from /api/shorts as the end gets near.
  */
