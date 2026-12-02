@@ -94,7 +94,13 @@ export function ShortPlayer({
   // alive when it moves from the preload window into the active position.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !shouldLoad) return;
+    if (!video) return;
+
+    // Snips are one-shot clips. Explicitly clear the DOM property as well as
+    // omitting the JSX loop attribute, so stale markup can never restart them.
+    video.loop = false;
+    video.removeAttribute("loop");
+    if (!shouldLoad) return;
 
     let hls: Hls | null = null;
     let cancelled = false;
@@ -291,7 +297,8 @@ export function ShortPlayer({
           setLoading(false);
         }}
         // A finished Snip stays finished; tapping Play explicitly replays it.
-        onEnded={() => {
+        onEnded={(e) => {
+          e.currentTarget.pause();
           setLoading(false);
           setPaused(true);
           setProgress(1);
