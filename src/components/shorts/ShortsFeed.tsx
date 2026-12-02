@@ -7,6 +7,7 @@ import { ArrowDropDownIcon, ArrowDropUpIcon } from "@/components/icons";
 import { ShareDialog } from "@/components/watch/ShareDialog";
 import { viewsLabel } from "@/lib/feed/format";
 import { mergePage } from "@/lib/shorts/cursor";
+import { chooseActiveShortIndex } from "@/lib/shorts/playback";
 import type { Short, ShortsPage } from "@/lib/shorts/types";
 import { useFlag } from "@/lib/store/session";
 import { CommentsSheet } from "./CommentsSheet";
@@ -38,6 +39,8 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
   const [share, setShare] = useState<Short | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const activeIndex = useRef(0);
+  // Keep completion outside ShortPlayer because off-screen players are unmounted.
+  const completedShorts = useRef(new Set<string>());
   const busy = useRef(false);
   const likesOn = useFlag("engagement");
 
@@ -69,17 +72,24 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
     if (!root) return;
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting || e.intersectionRatio < ACTIVE_THRESHOLD) continue;
-          const i = Number((e.target as HTMLElement).dataset.index);
-          if (i !== activeIndex.current) {
-            activeIndex.current = i;
-            setActive(i);
-            // Every newly active Snip starts with sound on.
-            setMuted(false);
-          }
-          if (i >= more.current.count - 1 - LOAD_AHEAD) void more.current.loadMore();
+        // A callback can batch several threshold crossings. Pick one winner
+        // instead of activating each qualifying (possibly stale) entry in turn.
+        const i = chooseActiveShortIndex(
+          entries.map((entry) => ({
+            index: Number((entry.target as HTMLElement).dataset.index),
+            isIntersecting: entry.isIntersecting,
+            intersectionRatio: entry.intersectionRatio,
+          })),
+          ACTIVE_THRESHOLD,
+        );
+        if (i === null) return;
+        if (i !== activeIndex.current) {
+          activeIndex.current = i;
+          setActive(i);
+          // Every newly active Snip starts with sound on.
+          setMuted(false);
         }
+        if (i >= more.current.count - 1 - LOAD_AHEAD) void more.current.loadMore();
       },
       { root, threshold: ACTIVE_THRESHOLD },
     );
@@ -183,7 +193,17 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
           >
             <div className="relative h-full w-full overflow-hidden bg-black tab:aspect-[9/16] tab:w-auto tab:max-w-full tab:rounded-lg">
               {i >= active && i <= active + 2 ? (
-                <ShortPlayer short={s} active={i === active} muted={muted} pings={likesOn} onUnmute={() => setMuted(false)} preload={i > active} />
+                <ShortPlayer
+                  short={s}
+                  active={i === active}
+                  muted={muted}
+                  pings={likesOn}
+                  onUnmute={() => setMuted(false)}
+                  preload={i > active}
+                  completed={completedShorts.current.has(s.id)}
+                  onCompleted={() => completedShorts.current.add(s.id)}
+                  onReplay={() => completedShorts.current.delete(s.id)}
+                />
               ) : (
                 <div className="absolute inset-0 bg-black" />
               )}
