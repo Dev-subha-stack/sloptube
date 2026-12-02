@@ -7,6 +7,7 @@ import { PlayIcon, VolumeOffIcon } from "@/components/icons";
 import { useWatchPings } from "@/lib/engagement/useWatchPings";
 import { connectMediaSession, isBackgroundPlaybackEnabled } from "@/lib/watch/media-session";
 import type { Short } from "@/lib/shorts/types";
+import { shouldAutoPlayShort } from "@/lib/shorts/playback";
 
 /** Safari (desktop and iOS) plays HLS itself; everybody else gets hls.js. */
 function preferNative(video: HTMLVideoElement): boolean {
@@ -39,6 +40,9 @@ export function ShortPlayer({
   pings,
   onUnmute,
   preload = false,
+  completed = false,
+  onCompleted,
+  onReplay,
 }: {
   short: Short;
   active: boolean;
@@ -48,12 +52,18 @@ export function ShortPlayer({
   onUnmute: () => void;
   /** Load this video ahead of time without starting playback. */
   preload?: boolean;
+  /** Completion is held by the feed so it survives player unmounts. */
+  completed?: boolean;
+  onCompleted?: () => void;
+  onReplay?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
   const [loading, setLoading] = useState(active);
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [finished, setFinished] = useState(completed);
+  const finishedRef = useRef(completed);
   const activeRef = useRef(active);
   activeRef.current = active;
   const shouldLoad = active || (preload && !dataSaverEnabled());
@@ -63,6 +73,16 @@ export function ShortPlayer({
   const startPlaybackRef = useRef<() => void>(() => undefined);
 
   useWatchPings(short.id, videoRef, pings && active, { short: true });
+
+  // The feed owns completion so a player remount cannot make an ended Snip autoplay again.
+  useEffect(() => {
+    if (!completed) return;
+    finishedRef.current = true;
+    setFinished(true);
+    setPaused(true);
+    setProgress(1);
+    setLoading(false);
+  }, [completed]);
 
   const [backgroundPlayback, setBackgroundPlayback] = useState(true);
 
@@ -120,7 +140,14 @@ export function ShortPlayer({
     };
 
     const playIfActive = () => {
-      if (cancelled || !activeRef.current || !sourceReadyRef.current || !video.paused) return;
+      if (!shouldAutoPlayShort({
+        cancelled,
+        active: activeRef.current,
+        sourceReady: sourceReadyRef.current,
+        paused: video.paused,
+        ended: video.ended,
+        completed: finishedRef.current,
+      })) return;
       setLoading(true);
       video.play().catch(() => {
         if (!cancelled && activeRef.current) {
@@ -222,6 +249,15 @@ export function ShortPlayer({
       return;
     }
 
+    // Re-activating an ended Snip must not call play(): browsers restart ended media at 0.
+    if (finishedRef.current || video.ended) {
+      finishedRef.current = true;
+      setFinished(true);
+      setPaused(true);
+      setProgress(1);
+      setLoading(false);
+      return;
+    }
     setPaused(false);
     if (failedRef.current) {
       setFailed(true);
@@ -242,32 +278,37 @@ export function ShortPlayer({
     if (videoRef.current) videoRef.current.muted = muted;
   }, [muted, active]);
 
+  const playFromTap = (video: HTMLVideoElement) => {
+    // Only an explicit viewer tap may replay a completed Snip.
+    if (finishedRef.current || video.ended) {
+      finishedRef.current = false;
+      setFinished(false);
+      setProgress(0);
+      onReplay?.();
+      video.currentTime = 0;
+    }
+    setLoading(true);
+    void video.play().catch(() => {
+      setPaused(true);
+      setLoading(false);
+    });
+  };
+
   const tap = () => {
     const video = videoRef.current;
     if (!video) return;
     if (muted) {
       onUnmute();
       video.muted = false;
-      if (video.paused) {
-        setLoading(true);
-        void video.play().catch(() => {
-          setPaused(true);
-          setLoading(false);
-        });
-      }
+      if (video.paused) playFromTap(video);
       return;
     }
-    if (video.paused) {
-      setLoading(true);
-      void video.play().catch(() => {
-        setPaused(true);
-        setLoading(false);
-      });
-    } else video.pause();
+    if (video.paused) playFromTap(video);
+    else video.pause();
   };
 
   return (
-    <div className="absolute inset-0" data-short-player={active ? "active" : "idle"} data-short-preload={preload && !active && shouldLoad ? "true" : undefined}>
+    <div className="absolute inset-0" data-short-player={active ? "active" : "idle"} data-short-finished={finished ? "true" : undefined} data-short-preload={preload && !active && shouldLoad ? "true" : undefined}>
       <video
         ref={videoRef}
         poster={short.thumbnail}
@@ -298,10 +339,13 @@ export function ShortPlayer({
         }}
         // A finished Snip stays finished; tapping Play explicitly replays it.
         onEnded={(e) => {
+          finishedRef.current = true;
+          setFinished(true);
           e.currentTarget.pause();
           setLoading(false);
           setPaused(true);
           setProgress(1);
+          onCompleted?.();
         }}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
