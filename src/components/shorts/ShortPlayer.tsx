@@ -17,7 +17,7 @@ function preferNative(video: HTMLVideoElement): boolean {
 
 /**
  * One short's video. Only the short on screen loads its stream and plays,
- * looping; the others show their poster. It starts unmuted. If the browser
+ * playing once; the others show their poster. It starts unmuted. If the browser
  * blocks audible autoplay, the play control appears for a tap. Later taps
  * pause and play. View pings go out like on the watch page, the first one
  * at 3 seconds, when a short's view counts.
@@ -265,7 +265,6 @@ export function ShortPlayer({
       <video
         ref={videoRef}
         poster={short.thumbnail}
-        loop
         playsInline
         muted={muted}
         preload={shouldLoad ? "auto" : "none"}
@@ -290,6 +289,12 @@ export function ShortPlayer({
         onPause={() => {
           setPaused(true);
           setLoading(false);
+        }}
+        // A finished Snip stays finished; tapping Play explicitly replays it.
+        onEnded={() => {
+          setLoading(false);
+          setPaused(true);
+          setProgress(1);
         }}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
