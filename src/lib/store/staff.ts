@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
 
 export type StaffBadgeKind = "owner" | "admin" | "moderator";
-export type CustomBadgeInfo = { name: string; color: string };
+export type CustomBadgeInfo = { name: string; color: string; emoji?: string | null; image?: string | null };
 
 type StaffState = {
   loaded: boolean;
@@ -42,8 +42,8 @@ export const useStaff = create<StaffState>((set) => ({
         if (row.channel_handle) byName[row.channel_handle.toLowerCase()] = badge;
       }
       const customByName: Record<string, CustomBadgeInfo[]> = {};
-      for (const row of (custom.data ?? []) as { username: string | null; channel_handle: string | null; badge_name: string; badge_color: string }[]) {
-        const badge = { name: row.badge_name, color: row.badge_color };
+      for (const row of (custom.data ?? []) as { username: string | null; channel_handle: string | null; badge_name: string; badge_color: string; icon_emoji: string | null; icon_image_path: string | null }[]) {
+        const badge = { name: row.badge_name, color: row.badge_color, emoji: row.icon_emoji, image: row.icon_image_path };
         add(customByName, row.username, badge);
         add(customByName, row.channel_handle, badge);
       }

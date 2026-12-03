@@ -2,8 +2,8 @@
 // private storage; this serves only those folders' images (and channel emojis), read only.
 import { createFileRoute } from "@tanstack/react-router";
 
-const BUCKETS = new Set(["avatars", "banners", "emojis", "posts"]);
-const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.(png|webp|jpg|jpeg|gif)$/;
+const BUCKETS = new Set(["avatars", "banners", "emojis", "posts", "badges", "group-avatars", "announcements"]);
+const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.(png|webp|jpg|jpeg|gif|mp4)$/;
 const TYPES: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
@@ -22,6 +22,15 @@ export const Route = createFileRoute("/api/public/images/$bucket/$")({
         const ext = m?.[1];
         if (!BUCKETS.has(bucket) || !ext) return new Response("Not found", { status: 404 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (ext === "mp4") {
+          // Announcement videos are too big to pass through: hand the player a short-lived link.
+          if (bucket !== "announcements") return new Response("Not found", { status: 404 });
+          const signed = await supabaseAdmin.storage.from(bucket).createSignedUrl(path, 3600);
+          if (signed.error || !signed.data?.signedUrl) return new Response("Not found", { status: 404 });
+          const base = (process.env["VITE_SUPABASE_URL"] ?? process.env["SUPABASE_URL"] ?? "").replace(/\/$/, "");
+          const url = signed.data.signedUrl.startsWith("http") ? signed.data.signedUrl : `${base}/storage/v1${signed.data.signedUrl}`;
+          return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "private, max-age=1800" } });
+        }
         const { data, error } = await supabaseAdmin.storage.from(bucket).download(path);
         if (error || !data) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=60" } });
         return new Response(data, {

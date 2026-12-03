@@ -148,7 +148,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">MP4 · MOV · WebM · MKV</span>
-        <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">Compressed to 50 MB</span>
+        <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">Compressed to 50 MB (200 MB with Slop+)</span>
         <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">Up to {UPLOADS_PER_DAY} uploads / day</span>
       </div>
     </div>

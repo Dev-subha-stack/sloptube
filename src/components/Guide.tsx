@@ -7,6 +7,7 @@ import { accountGuide, mainGuide, moreGuide, railGuide, youGuide, type GuideKey 
 import { canOpenTab } from "@/lib/admin/permissions";
 import { myRoles } from "@/lib/accounts/switcher";
 import { usePerms } from "@/lib/store/perms";
+import { supabase } from "@/integrations/supabase/client";
 import { useFlag, useSession } from "@/lib/store/session";
 import { useUi } from "@/lib/store/ui";
 import { GuideFooterLinks } from "./launch/SiteFooter";
@@ -56,6 +57,10 @@ const ITEMS: Record<GuideKey, Item> = {
   studio: { href: "/studio", label: "sloptube Studio", Icon: StudioIcon },
   messages: { href: "/messages", label: "Messages", Icon: ChatIcon },
   admin: { href: "/admin", label: "Admin panel", Icon: ShieldIcon },
+  groups: { href: "/groups", label: "Group chats", Icon: ChatIcon },
+  support: { href: "/support", label: "Support tickets", Icon: ChatIcon },
+  slopPlus: { href: "/slop-plus", label: "Slop+", Icon: StarIcon },
+  apply: { href: "/apply", label: "Apply for staff", Icon: ShieldIcon },
 };
 
 function useShellFlags() {
@@ -131,6 +136,17 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
   const isAdminPerm = usePerms((s) => s.isAdmin);
   const loadPerms = usePerms((s) => s.load);
   const [roles, setRoles] = useState<string[]>([]);
+  const [applyOpen, setApplyOpen] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void supabase.from("staff_application_config").select("enabled").eq("id", 1).maybeSingle().then(({ data }) => {
+      if (live) setApplyOpen(data?.enabled === true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -166,6 +182,7 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
         {moreGuide(flags).map((key) => (
           <GuideLink key={key} item={ITEMS[key]} onClick={onNavigate} />
         ))}
+        {applyOpen && <GuideLink item={ITEMS.apply} onClick={onNavigate} />}
       </Section>
       {staff && (
         <Section>

@@ -172,6 +172,9 @@ export function AdminUsers() {
                   Change username
                 </button>
               )}
+              <Link href={`/admin/tools/usertools?u=${u.username}`} className="btn-text" data-user-tools={u.username}>
+                Timeout / Slop+
+              </Link>
               {!u.is_owner && (
                 <div className="flex flex-wrap gap-2">
                   {isAdmin && (

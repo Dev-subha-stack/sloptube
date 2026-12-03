@@ -8,14 +8,14 @@ import { useStaff } from "@/lib/store/staff";
 import { useSession } from "@/lib/store/session";
 import { card } from "./AdminShell";
 
-type Role = { id: string; name: string; color: string; show_badge: boolean; permissions: string[]; sort_order: number };
+type Role = { id: string; name: string; color: string; show_badge: boolean; permissions: string[]; sort_order: number; icon_emoji: string | null; icon_image_path: string | null };
 type Member = { role_id: string; user_id: string; profile: { username: string; display_name: string } | null };
 
 const field = "mt-1 block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 
 const CustomBadge = CustomRoleBadge;
 
-const blank = { id: "", name: "", color: "#7c3aed", show_badge: true, permissions: [] as string[], sort_order: 0 };
+const blank = { id: "", name: "", color: "#7c3aed", show_badge: true, permissions: [] as string[], sort_order: 0, icon_emoji: null as string | null, icon_image_path: null as string | null };
 
 /** Admin > Roles & badges: make roles with a badge colour and powers, and give them to people. */
 export function AdminRoles() {
@@ -30,7 +30,7 @@ export function AdminRoles() {
 
   const refresh = useCallback(async () => {
     const [r, m] = await Promise.all([
-      supabase.from("custom_roles").select("id, name, color, show_badge, permissions, sort_order").order("sort_order").order("name"),
+      supabase.from("custom_roles").select("id, name, color, show_badge, permissions, sort_order, icon_emoji, icon_image_path").order("sort_order").order("name"),
       supabase.from("user_custom_roles").select("role_id, user_id, profile:profiles!user_custom_roles_user_id_fkey(username, display_name)"),
     ]);
     setRoles((r.data ?? []) as Role[]);
@@ -48,7 +48,7 @@ export function AdminRoles() {
     if (problem) return setMessage({ ok: false, text: problem });
     setBusy(true);
     setMessage(null);
-    const row = { name: draft.name.trim(), color: draft.color.toLowerCase(), show_badge: draft.show_badge, permissions: draft.permissions, sort_order: draft.sort_order };
+    const row = { name: draft.name.trim(), color: draft.color.toLowerCase(), show_badge: draft.show_badge, permissions: draft.permissions, sort_order: draft.sort_order, icon_emoji: draft.icon_emoji?.trim() || null, icon_image_path: draft.icon_image_path };
     const { error } = draft.id
       ? await supabase.from("custom_roles").update(row).eq("id", draft.id)
       : await supabase.from("custom_roles").insert({ ...row, created_by: user.id });
@@ -87,6 +87,17 @@ export function AdminRoles() {
     reloadBadges();
   }
 
+  async function pickImage(file: File | undefined) {
+    if (!file || !user) return;
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : file.type === "image/jpeg" ? "jpg" : null;
+    if (!ext || file.size > 5 * 1024 * 1024) return setMessage({ ok: false, text: "Pick a PNG, JPG, WebP or GIF picture up to 5 MB." });
+    const path = `${user.id}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("badges").upload(path, file, { contentType: file.type });
+    if (error) return setMessage({ ok: false, text: "Only admins can upload badge pictures." });
+    setDraft((d) => ({ ...d, icon_image_path: path }));
+    setMessage({ ok: true, text: "Picture added. Save the role to keep it." });
+  }
+
   const togglePerm = (key: string) =>
     setDraft((d) => ({ ...d, permissions: d.permissions.includes(key) ? d.permissions.filter((p) => p !== key) : [...d.permissions, key] }));
 
@@ -97,7 +108,7 @@ export function AdminRoles() {
           <h2 className="text-[16px] font-medium text-text">{draft.id ? `Edit ${draft.name || "role"}` : "New role"}</h2>
           <span className="text-[13px] text-text-2">
             Preview: <span className="text-text">{user?.displayName ?? "Name"}</span>
-            <CustomBadge name={draft.name.trim() || "Badge"} color={draft.color} />
+            <CustomBadge name={draft.name.trim() || "Badge"} color={draft.color} emoji={draft.icon_emoji} image={draft.icon_image_path} />
           </span>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
@@ -115,6 +126,23 @@ export function AdminRoles() {
           <label className="block text-[13px] text-text-2">
             Order
             <input type="number" value={draft.sort_order} onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) || 0 })} className={`${field} w-[80px]`} aria-label="Badge order" />
+          </label>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-[13px] text-text-2">
+            Badge emoji (optional)
+            <input value={draft.icon_emoji ?? ""} maxLength={8} onChange={(e) => setDraft({ ...draft, icon_emoji: e.target.value })} placeholder="⭐" className={field} aria-label="Badge emoji" />
+          </label>
+          <label className="block text-[13px] text-text-2">
+            Badge picture (optional, replaces the emoji)
+            <span className="mt-1 flex items-center gap-2">
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void pickImage(e.target.files?.[0])} className="min-w-0 text-[13px] text-text" aria-label="Badge picture" />
+              {draft.icon_image_path && (
+                <button type="button" onClick={() => setDraft({ ...draft, icon_image_path: null })} className="btn-text !px-2">
+                  Remove
+                </button>
+              )}
+            </span>
           </label>
         </div>
         <label className="mt-3 flex items-center gap-2 text-[14px] text-text">
@@ -161,7 +189,7 @@ export function AdminRoles() {
             return (
               <div key={r.id} className={`${card} p-4`} data-role-row={r.name}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <CustomBadge name={r.name} color={r.color} />
+                  <CustomBadge name={r.name} color={r.color} emoji={r.icon_emoji} image={r.icon_image_path} />
                   {!r.show_badge && <span className="text-[12px] text-text-3">badge hidden</span>}
                   <span className="text-[12px] text-text-2">
                     {r.permissions.length ? PERMISSIONS.filter((p) => r.permissions.includes(p.key)).map((p) => p.label).join(", ") : "Badge only, no powers"}

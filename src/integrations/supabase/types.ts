@@ -1446,6 +1446,40 @@ export type Database = {
         }
         Relationships: []
       }
+      removed_comment_bodies: {
+        Row: {
+          body: string
+          comment_id: string
+          saved_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          comment_id: string
+          saved_at?: string
+        }
+        Update: {
+          body?: string
+          comment_id?: string
+          saved_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "removed_comment_bodies_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: true
+            referencedRelation: "comment_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "removed_comment_bodies_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: true
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string

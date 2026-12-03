@@ -3,6 +3,8 @@
 // No imports on purpose, so Node can load this file directly.
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB, after the built-in compressor
+/** Slop+ members can upload up to 200 MB. */
+export const SLOP_PLUS_UPLOAD_BYTES = 200 * 1024 * 1024;
 export const UPLOADS_PER_DAY = 10;
 /** Every part is 16 MB except the last one. R2 wants at least 5 MB per part. */
 export const PART_SIZE = 16 * 1024 * 1024;
@@ -58,16 +60,16 @@ export function videoTypeFor(file: { name: string; type: string }): string | nul
 export type FileProblemCode = "bad_type" | "file_empty" | "file_too_big";
 
 /** The rule this file breaks, or null when it can be uploaded. */
-export function fileProblemCode(file: { name: string; type: string; size: number }): FileProblemCode | null {
+export function fileProblemCode(file: { name: string; type: string; size: number }, limitBytes: number = MAX_UPLOAD_BYTES): FileProblemCode | null {
   if (!videoTypeFor(file)) return "bad_type";
   if (!Number.isSafeInteger(file.size) || file.size <= 0) return "file_empty";
-  if (file.size > MAX_UPLOAD_BYTES) return "file_too_big";
+  if (file.size > limitBytes) return "file_too_big";
   return null;
 }
 
 /** Why this file cannot be uploaded, in plain words, or null when it is fine. */
-export function fileProblem(file: { name: string; type: string; size: number }): string | null {
-  const code = fileProblemCode(file);
+export function fileProblem(file: { name: string; type: string; size: number }, limitBytes: number = MAX_UPLOAD_BYTES): string | null {
+  const code = fileProblemCode(file, limitBytes);
   return code ? uploadErrorText(code) : null;
 }
 
@@ -151,6 +153,8 @@ export function uploadErrorText(code: string | null | undefined): string {
   switch (code) {
     case "not_signed_in":
       return "Sign in to upload.";
+    case "timed_out":
+      return "You're timed out and can't upload right now.";
     case "upload_off":
       return "Uploads are switched off right now.";
     case "not_onboarded":
@@ -168,7 +172,7 @@ export function uploadErrorText(code: string | null | undefined): string {
     case "file_empty":
       return "This file is empty.";
     case "file_too_big":
-      return "Even compressed, this video is bigger than 50 MB, the most one upload can be. Try a shorter clip.";
+      return "Even compressed, this video is bigger than the most one upload can be (50 MB, or 200 MB with Slop+). Try a shorter clip.";
     case "bad_type":
       return "Only MP4, MOV, WebM and MKV videos can be uploaded.";
     case "daily_limit":

@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FlagsRouteImport } from './routes/flags'
+import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LibraryRouteImport } from './routes/library'
@@ -28,8 +30,10 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SlopPlusRouteImport } from './routes/slop-plus'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TopRatedRouteImport } from './routes/top-rated'
 import { Route as TrendingRouteImport } from './routes/trending'
@@ -84,6 +88,7 @@ import { Route as AdminBugsIndexRouteImport } from './routes/admin/bugs/index'
 import { Route as AdminBugsIdRouteImport } from './routes/admin/bugs/$id'
 import { Route as AdminSuggestionsIndexRouteImport } from './routes/admin/suggestions/index'
 import { Route as AdminSuggestionsIdRouteImport } from './routes/admin/suggestions/$id'
+import { Route as AdminToolsToolRouteImport } from './routes/admin/tools.$tool'
 import { Route as ApiAdminActionRouteImport } from './routes/api/admin/action'
 import { Route as ApiAdminFlagsRouteImport } from './routes/api/admin/flags'
 import { Route as ApiAdminMessagesRouteImport } from './routes/api/admin/messages'
@@ -118,6 +123,7 @@ import { Route as StudioContentTrashRouteImport } from './routes/studio/content/
 import { Route as ApiAdminVideosDeleteRouteImport } from './routes/api/admin/videos/delete'
 import { Route as ApiMediaVideoSplatRouteImport } from './routes/api/media/$video/$'
 import { Route as ApiPublicEncoderRpcRouteImport } from './routes/api/public/encoder/rpc'
+import { Route as ApiPublicJobsCleanupRouteImport } from './routes/api/public/jobs/cleanup'
 import { Route as ApiStudioAnalyticsRealtimeRouteImport } from './routes/api/studio/analytics/realtime'
 import { Route as ApiStudioAnalyticsVideoRouteImport } from './routes/api/studio/analytics/video'
 import { Route as ApiStudioThumbnailSignRouteImport } from './routes/api/studio/thumbnail/sign'
@@ -136,6 +142,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApplyRoute = ApplyRouteImport.update({
+  id: '/apply',
+  path: '/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -144,6 +155,11 @@ const ContactRoute = ContactRouteImport.update({
 const FlagsRoute = FlagsRouteImport.update({
   id: '/flags',
   path: '/flags',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupsRoute = GroupsRouteImport.update({
+  id: '/groups',
+  path: '/groups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidelinesRoute = GuidelinesRouteImport.update({
@@ -221,6 +237,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SlopPlusRoute = SlopPlusRouteImport.update({
+  id: '/slop-plus',
+  path: '/slop-plus',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudioRoute = StudioRouteImport.update({
   id: '/studio',
   path: '/studio',
@@ -229,6 +250,11 @@ const StudioRoute = StudioRouteImport.update({
 const SubscriptionsRoute = SubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -501,6 +527,11 @@ const AdminSuggestionsIdRoute = AdminSuggestionsIdRouteImport.update({
   path: '/admin/suggestions/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminToolsToolRoute = AdminToolsToolRouteImport.update({
+  id: '/admin/tools/$tool',
+  path: '/admin/tools/$tool',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminActionRoute = ApiAdminActionRouteImport.update({
   id: '/api/admin/action',
   path: '/api/admin/action',
@@ -671,6 +702,11 @@ const ApiPublicEncoderRpcRoute = ApiPublicEncoderRpcRouteImport.update({
   path: '/api/public/encoder/rpc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsCleanupRoute = ApiPublicJobsCleanupRouteImport.update({
+  id: '/api/public/jobs/cleanup',
+  path: '/api/public/jobs/cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStudioAnalyticsRealtimeRoute =
   ApiStudioAnalyticsRealtimeRouteImport.update({
     id: '/realtime',
@@ -712,8 +748,10 @@ const ApiPublicImagesBucketSplatRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
+  '/groups': typeof GroupsRoute
   '/guidelines': typeof GuidelinesRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -729,8 +767,10 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/slop-plus': typeof SlopPlusRoute
   '/studio': typeof StudioRouteWithChildren
   '/subscriptions': typeof SubscriptionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/top-rated': typeof TopRatedRoute
   '/trending': typeof TrendingRoute
@@ -783,6 +823,7 @@ export interface FileRoutesByFullPath {
   '/suggestions/': typeof SuggestionsIndexRoute
   '/admin/bugs/$id': typeof AdminBugsIdRoute
   '/admin/suggestions/$id': typeof AdminSuggestionsIdRoute
+  '/admin/tools/$tool': typeof AdminToolsToolRoute
   '/api/admin/action': typeof ApiAdminActionRoute
   '/api/admin/flags': typeof ApiAdminFlagsRoute
   '/api/admin/messages': typeof ApiAdminMessagesRoute
@@ -819,6 +860,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
   '/api/studio/analytics/realtime': typeof ApiStudioAnalyticsRealtimeRoute
   '/api/studio/analytics/video': typeof ApiStudioAnalyticsVideoRoute
   '/api/studio/thumbnail/sign': typeof ApiStudioThumbnailSignRoute
@@ -830,8 +872,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
+  '/groups': typeof GroupsRoute
   '/guidelines': typeof GuidelinesRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -847,7 +891,9 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/slop-plus': typeof SlopPlusRoute
   '/subscriptions': typeof SubscriptionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/top-rated': typeof TopRatedRoute
   '/trending': typeof TrendingRoute
@@ -900,6 +946,7 @@ export interface FileRoutesByTo {
   '/suggestions': typeof SuggestionsIndexRoute
   '/admin/bugs/$id': typeof AdminBugsIdRoute
   '/admin/suggestions/$id': typeof AdminSuggestionsIdRoute
+  '/admin/tools/$tool': typeof AdminToolsToolRoute
   '/api/admin/action': typeof ApiAdminActionRoute
   '/api/admin/flags': typeof ApiAdminFlagsRoute
   '/api/admin/messages': typeof ApiAdminMessagesRoute
@@ -936,6 +983,7 @@ export interface FileRoutesByTo {
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
   '/api/studio/analytics/realtime': typeof ApiStudioAnalyticsRealtimeRoute
   '/api/studio/analytics/video': typeof ApiStudioAnalyticsVideoRoute
   '/api/studio/thumbnail/sign': typeof ApiStudioThumbnailSignRoute
@@ -948,8 +996,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
+  '/groups': typeof GroupsRoute
   '/guidelines': typeof GuidelinesRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -965,8 +1015,10 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/slop-plus': typeof SlopPlusRoute
   '/studio': typeof StudioRouteWithChildren
   '/subscriptions': typeof SubscriptionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/top-rated': typeof TopRatedRoute
   '/trending': typeof TrendingRoute
@@ -1019,6 +1071,7 @@ export interface FileRoutesById {
   '/suggestions/': typeof SuggestionsIndexRoute
   '/admin/bugs/$id': typeof AdminBugsIdRoute
   '/admin/suggestions/$id': typeof AdminSuggestionsIdRoute
+  '/admin/tools/$tool': typeof AdminToolsToolRoute
   '/api/admin/action': typeof ApiAdminActionRoute
   '/api/admin/flags': typeof ApiAdminFlagsRoute
   '/api/admin/messages': typeof ApiAdminMessagesRoute
@@ -1055,6 +1108,7 @@ export interface FileRoutesById {
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
   '/api/studio/analytics/realtime': typeof ApiStudioAnalyticsRealtimeRoute
   '/api/studio/analytics/video': typeof ApiStudioAnalyticsVideoRoute
   '/api/studio/thumbnail/sign': typeof ApiStudioThumbnailSignRoute
@@ -1068,8 +1122,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/apply'
     | '/contact'
     | '/flags'
+    | '/groups'
     | '/guidelines'
     | '/history'
     | '/library'
@@ -1085,8 +1141,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/sitemap.xml'
+    | '/slop-plus'
     | '/studio'
     | '/subscriptions'
+    | '/support'
     | '/terms'
     | '/top-rated'
     | '/trending'
@@ -1139,6 +1197,7 @@ export interface FileRouteTypes {
     | '/suggestions/'
     | '/admin/bugs/$id'
     | '/admin/suggestions/$id'
+    | '/admin/tools/$tool'
     | '/api/admin/action'
     | '/api/admin/flags'
     | '/api/admin/messages'
@@ -1175,6 +1234,7 @@ export interface FileRouteTypes {
     | '/api/admin/videos/delete'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
+    | '/api/public/jobs/cleanup'
     | '/api/studio/analytics/realtime'
     | '/api/studio/analytics/video'
     | '/api/studio/thumbnail/sign'
@@ -1186,8 +1246,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/apply'
     | '/contact'
     | '/flags'
+    | '/groups'
     | '/guidelines'
     | '/history'
     | '/library'
@@ -1203,7 +1265,9 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/sitemap.xml'
+    | '/slop-plus'
     | '/subscriptions'
+    | '/support'
     | '/terms'
     | '/top-rated'
     | '/trending'
@@ -1256,6 +1320,7 @@ export interface FileRouteTypes {
     | '/suggestions'
     | '/admin/bugs/$id'
     | '/admin/suggestions/$id'
+    | '/admin/tools/$tool'
     | '/api/admin/action'
     | '/api/admin/flags'
     | '/api/admin/messages'
@@ -1292,6 +1357,7 @@ export interface FileRouteTypes {
     | '/api/admin/videos/delete'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
+    | '/api/public/jobs/cleanup'
     | '/api/studio/analytics/realtime'
     | '/api/studio/analytics/video'
     | '/api/studio/thumbnail/sign'
@@ -1303,8 +1369,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/apply'
     | '/contact'
     | '/flags'
+    | '/groups'
     | '/guidelines'
     | '/history'
     | '/library'
@@ -1320,8 +1388,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/sitemap.xml'
+    | '/slop-plus'
     | '/studio'
     | '/subscriptions'
+    | '/support'
     | '/terms'
     | '/top-rated'
     | '/trending'
@@ -1374,6 +1444,7 @@ export interface FileRouteTypes {
     | '/suggestions/'
     | '/admin/bugs/$id'
     | '/admin/suggestions/$id'
+    | '/admin/tools/$tool'
     | '/api/admin/action'
     | '/api/admin/flags'
     | '/api/admin/messages'
@@ -1410,6 +1481,7 @@ export interface FileRouteTypes {
     | '/api/admin/videos/delete'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
+    | '/api/public/jobs/cleanup'
     | '/api/studio/analytics/realtime'
     | '/api/studio/analytics/video'
     | '/api/studio/thumbnail/sign'
@@ -1422,8 +1494,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  ApplyRoute: typeof ApplyRoute
   ContactRoute: typeof ContactRoute
   FlagsRoute: typeof FlagsRoute
+  GroupsRoute: typeof GroupsRoute
   GuidelinesRoute: typeof GuidelinesRoute
   HistoryRoute: typeof HistoryRoute
   LibraryRoute: typeof LibraryRoute
@@ -1439,8 +1513,10 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SlopPlusRoute: typeof SlopPlusRoute
   StudioRoute: typeof StudioRouteWithChildren
   SubscriptionsRoute: typeof SubscriptionsRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   TopRatedRoute: typeof TopRatedRoute
   TrendingRoute: typeof TrendingRoute
@@ -1485,6 +1561,7 @@ export interface RootRouteChildren {
   SuggestionsIndexRoute: typeof SuggestionsIndexRoute
   AdminBugsIdRoute: typeof AdminBugsIdRoute
   AdminSuggestionsIdRoute: typeof AdminSuggestionsIdRoute
+  AdminToolsToolRoute: typeof AdminToolsToolRoute
   ApiAdminActionRoute: typeof ApiAdminActionRoute
   ApiAdminFlagsRoute: typeof ApiAdminFlagsRoute
   ApiAdminMessagesRoute: typeof ApiAdminMessagesRoute
@@ -1509,6 +1586,7 @@ export interface RootRouteChildren {
   ApiAdminVideosDeleteRoute: typeof ApiAdminVideosDeleteRoute
   ApiMediaVideoSplatRoute: typeof ApiMediaVideoSplatRoute
   ApiPublicEncoderRpcRoute: typeof ApiPublicEncoderRpcRoute
+  ApiPublicJobsCleanupRoute: typeof ApiPublicJobsCleanupRoute
   ApiVideosIdStatusRoute: typeof ApiVideosIdStatusRoute
   ApiPublicImagesBucketSplatRoute: typeof ApiPublicImagesBucketSplatRoute
 }
@@ -1529,6 +1607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/apply': {
+      id: '/apply'
+      path: '/apply'
+      fullPath: '/apply'
+      preLoaderRoute: typeof ApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contact': {
       id: '/contact'
       path: '/contact'
@@ -1541,6 +1626,13 @@ declare module '@tanstack/react-router' {
       path: '/flags'
       fullPath: '/flags'
       preLoaderRoute: typeof FlagsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/groups': {
+      id: '/groups'
+      path: '/groups'
+      fullPath: '/groups'
+      preLoaderRoute: typeof GroupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guidelines': {
@@ -1648,6 +1740,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/slop-plus': {
+      id: '/slop-plus'
+      path: '/slop-plus'
+      fullPath: '/slop-plus'
+      preLoaderRoute: typeof SlopPlusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/studio': {
       id: '/studio'
       path: '/studio'
@@ -1660,6 +1759,13 @@ declare module '@tanstack/react-router' {
       path: '/subscriptions'
       fullPath: '/subscriptions'
       preLoaderRoute: typeof SubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -2040,6 +2146,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSuggestionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/tools/$tool': {
+      id: '/admin/tools/$tool'
+      path: '/admin/tools/$tool'
+      fullPath: '/admin/tools/$tool'
+      preLoaderRoute: typeof AdminToolsToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/action': {
       id: '/api/admin/action'
       path: '/api/admin/action'
@@ -2278,6 +2391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEncoderRpcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/cleanup': {
+      id: '/api/public/jobs/cleanup'
+      path: '/api/public/jobs/cleanup'
+      fullPath: '/api/public/jobs/cleanup'
+      preLoaderRoute: typeof ApiPublicJobsCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/studio/analytics/realtime': {
       id: '/api/studio/analytics/realtime'
       path: '/realtime'
@@ -2469,8 +2589,10 @@ const ApiStudioThumbnailRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ApplyRoute: ApplyRoute,
   ContactRoute: ContactRoute,
   FlagsRoute: FlagsRoute,
+  GroupsRoute: GroupsRoute,
   GuidelinesRoute: GuidelinesRoute,
   HistoryRoute: HistoryRoute,
   LibraryRoute: LibraryRoute,
@@ -2486,8 +2608,10 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SlopPlusRoute: SlopPlusRoute,
   StudioRoute: StudioRouteWithChildren,
   SubscriptionsRoute: SubscriptionsRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   TopRatedRoute: TopRatedRoute,
   TrendingRoute: TrendingRoute,
@@ -2532,6 +2656,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuggestionsIndexRoute: SuggestionsIndexRoute,
   AdminBugsIdRoute: AdminBugsIdRoute,
   AdminSuggestionsIdRoute: AdminSuggestionsIdRoute,
+  AdminToolsToolRoute: AdminToolsToolRoute,
   ApiAdminActionRoute: ApiAdminActionRoute,
   ApiAdminFlagsRoute: ApiAdminFlagsRoute,
   ApiAdminMessagesRoute: ApiAdminMessagesRoute,
@@ -2556,6 +2681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminVideosDeleteRoute: ApiAdminVideosDeleteRoute,
   ApiMediaVideoSplatRoute: ApiMediaVideoSplatRoute,
   ApiPublicEncoderRpcRoute: ApiPublicEncoderRpcRoute,
+  ApiPublicJobsCleanupRoute: ApiPublicJobsCleanupRoute,
   ApiVideosIdStatusRoute: ApiVideosIdStatusRoute,
   ApiPublicImagesBucketSplatRoute: ApiPublicImagesBucketSplatRoute,
 }

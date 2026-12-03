@@ -328,6 +328,24 @@ function MessageBubble({
               )}
             </>
           )}
+          {!mine && (
+            <button
+              type="button"
+              title="Report message"
+              data-dm-report
+              className={tool}
+              disabled={busy}
+              onClick={() => {
+                const reason = window.prompt("Why are you reporting this message? Staff will see the last 10 messages of this chat.")?.trim();
+                if (!reason) return;
+                void supabase.rpc("report_dm_message", { p_message_id: m.id, p_reason: reason }).then(({ error }) => {
+                  onError(error ? "The report didn't send. Try again." : "Thanks. Staff will review this message.");
+                });
+              }}
+            >
+              Report
+            </button>
+          )}
         </div>
       </div>
       {picker && (

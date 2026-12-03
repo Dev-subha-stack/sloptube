@@ -18,6 +18,14 @@ const TABS = [
   { key: "log", label: "Mod log", href: "/admin/log" },
   { key: "words", label: "Word list", href: "/admin/words" },
   { key: "messages", label: "Messages", href: "/admin/messages" },
+  { key: "usertools", label: "User tools", href: "/admin/tools/usertools" },
+  { key: "dmreports", label: "DM reports", href: "/admin/tools/dmreports" },
+  { key: "removed", label: "Removed comments", href: "/admin/tools/removed" },
+  { key: "private", label: "Private videos", href: "/admin/tools/private" },
+  { key: "alts", label: "Linked accounts", href: "/admin/tools/alts" },
+  { key: "tickets", label: "Tickets", href: "/admin/tools/tickets" },
+  { key: "applications", label: "Applications", href: "/admin/tools/applications" },
+  { key: "slopplus", label: "Slop+", href: "/admin/tools/slopplus" },
 ] as const;
 
 export type AdminTab = (typeof TABS)[number]["key"];

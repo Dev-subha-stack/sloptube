@@ -155,7 +155,13 @@ export const useUpload = create<UploadState>((set, get) => ({
       try {
         // 1. The built-in compressor (always on).
         let lastPaint = 0;
+        // Slop+ members get 200 MB; the database checks again when the upload starts.
+        const cap = await supabase
+          .rpc("slop_plus_status")
+          .then(({ data }) => Number((data ?? [])[0]?.upload_limit_bytes) || MAX_UPLOAD_BYTES, () => MAX_UPLOAD_BYTES);
+        const capText = `${Math.round(cap / (1024 * 1024))} MB`;
         const result = await compressVideo(file, {
+          limitBytes: cap,
           signal: controller.signal,
           onProgress: (fraction) => {
             const now = Date.now();
@@ -178,13 +184,13 @@ export const useUpload = create<UploadState>((set, get) => ({
               : result.reason === "not_smaller"
                 ? "Your file was already smaller than the compressed version, so it is uploaded as it is."
                 : result.reason === "too_long"
-                  ? "This video is too long to fit 50 MB, even compressed. Try a clip under about an hour."
-                  : "This browser can't compress video, so the original file is uploaded if it is under 50 MB. Chrome, Edge or Safari compress automatically.",
+                  ? `This video is too long to fit ${capText}, even compressed. Try a shorter clip.`
+                  : `This browser can't compress video, so the original file is uploaded if it is under ${capText}. Chrome, Edge or Safari compress automatically.`,
           },
         });
-        const sizeProblem = fileProblem(upload);
-        if (sizeProblem && !result.compressed && result.reason === "unsupported" && upload.size > MAX_UPLOAD_BYTES) {
-          throw new Error("This browser can't compress video and the file is over 50 MB. Open sloptube in Chrome, Edge or Safari and it compresses automatically.");
+        const sizeProblem = fileProblem(upload, cap);
+        if (sizeProblem && !result.compressed && result.reason === "unsupported" && upload.size > cap) {
+          throw new Error(`This browser can't compress video and the file is over ${capText}. Open sloptube in Chrome, Edge or Safari and it compresses automatically.`);
         }
         if (sizeProblem) throw new Error(sizeProblem);
         const mime = videoTypeFor(upload)!;

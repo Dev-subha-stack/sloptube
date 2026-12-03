@@ -34,9 +34,10 @@ function outputName(name: string): string {
  */
 export async function compressVideo(
   file: File,
-  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void } = {},
+  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void; limitBytes?: number } = {},
 ): Promise<CompressResult> {
-  let limit = PLATFORM_LIMIT_BYTES;
+  const cap = opts.limitBytes ?? PLATFORM_LIMIT_BYTES;
+  let limit = cap;
   let last: CompressResult | null = null;
   const maxAttempts = 5;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -46,10 +47,10 @@ export async function compressVideo(
       onProgress: (fraction) => opts.onProgress?.((attempt + fraction) / maxAttempts),
     });
     last = result;
-    if (!result.compressed || result.file.size <= PLATFORM_LIMIT_BYTES) return result;
+    if (!result.compressed || result.file.size <= cap) return result;
     // Use a measured correction with a small safety margin rather than
     // immediately dropping the bitrate too aggressively.
-    limit = Math.max(1, Math.floor(limit * (PLATFORM_LIMIT_BYTES / result.file.size) * 0.92));
+    limit = Math.max(1, Math.floor(limit * (cap / result.file.size) * 0.92));
   }
   return last!;
 }
@@ -134,7 +135,7 @@ async function compressOnce(
 
     const buffer = target.buffer;
     if (!buffer || buffer.byteLength === 0) return keep("failed");
-    if (buffer.byteLength >= file.size && file.size <= PLATFORM_LIMIT_BYTES) return { ...keep("not_smaller"), plan };
+    if (buffer.byteLength >= file.size && file.size <= limitBytes) return { ...keep("not_smaller"), plan };
     const out = new File([buffer], outputName(file.name), { type: "video/mp4" });
     return { file: out, compressed: true, originalBytes: file.size, plan };
   } catch (err) {

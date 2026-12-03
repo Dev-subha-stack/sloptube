@@ -56,6 +56,20 @@ export function AdminVideos() {
     setRows((r) => (r ?? []).filter((x) => x.id !== v.id));
   }
 
+  async function editDetails(v: Row) {
+    const title = window.prompt("New title", v.title)?.trim();
+    if (!title) return;
+    const { data: cur } = await supabase.rpc("watch_video", { video_id: v.id });
+    const before = ((cur ?? [])[0] as { description?: string } | undefined)?.description ?? "";
+    const description = window.prompt("New description (leave as is to keep it)", before);
+    if (description === null) return;
+    const { error: err } = await supabase.rpc("admin_update_video_metadata", { p_video_id: v.id, p_title: title, p_description: description, p_reason: "" });
+    if (err) return setError(err.message.includes("title_invalid") ? "Titles are 1 to 100 characters." : "You don't have the power to edit videos.");
+    setError(null);
+    setNote(`Saved "${title}".`);
+    void refresh(q);
+  }
+
   return (
     <div data-admin-videos>
       <input
@@ -82,6 +96,9 @@ export function AdminVideos() {
                 {v.removed_at ? " · removed" : ""} · {Number(v.views).toLocaleString("en-US")} views · {formatDate(v.created_at)}
               </p>
             </div>
+            <button type="button" onClick={() => void editDetails(v)} className="btn-text" data-edit-video>
+              Edit title & description
+            </button>
             <button type="button" disabled={busy === v.id} onClick={() => void remove(v)} className="btn-text !text-[var(--error)]" data-delete-video>
               {busy === v.id ? "Deleting..." : "Delete for good"}
             </button>

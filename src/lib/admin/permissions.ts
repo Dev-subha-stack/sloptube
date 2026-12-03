@@ -14,6 +14,11 @@ export const PERMISSIONS = [
   { key: "view_log", label: "See the mod log" },
   { key: "read_messages", label: "Read contact messages" },
   { key: "post_announcements", label: "Post announcements" },
+  { key: "timeout_users", label: "Time out users" },
+  { key: "view_private_videos", label: "View private videos" },
+  { key: "view_alt_accounts", label: "See linked accounts" },
+  { key: "manage_tickets", label: "Answer support tickets" },
+  { key: "manage_applications", label: "Review staff applications" },
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number]["key"];
@@ -34,6 +39,14 @@ export const TAB_PERMISSION: Record<string, Permission | "admin"> = {
   log: "view_log",
   words: "manage_words",
   messages: "read_messages",
+  slopplus: "admin",
+  usertools: "timeout_users",
+  private: "view_private_videos",
+  removed: "manage_comments",
+  alts: "view_alt_accounts",
+  dmreports: "manage_reports",
+  tickets: "manage_tickets",
+  applications: "manage_applications",
 };
 
 export function canOpenTab(tab: string, perms: ReadonlySet<string>, isAdmin: boolean): boolean {

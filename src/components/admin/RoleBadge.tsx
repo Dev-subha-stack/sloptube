@@ -33,14 +33,19 @@ export function RoleBadge({ role }: { role: UserRole | "owner" | string | null |
 const NONE: CustomBadgeInfo[] = [];
 
 /** A badge from a custom role, in the colour the admin picked. */
-export function CustomRoleBadge({ name, color }: CustomBadgeInfo) {
+export function CustomRoleBadge({ name, color, emoji, image }: CustomBadgeInfo) {
   return (
     <span
-      className="ml-1 inline-flex items-center rounded-full px-1.5 py-0.5 align-middle text-[11px] font-medium leading-none"
+      className="ml-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 align-middle text-[11px] font-medium leading-none"
       style={{ backgroundColor: color, color: badgeTextColor(color) }}
       title={name}
       data-custom-badge={name}
     >
+      {image ? (
+        <img src={`/api/public/images/badges/${image}`} alt="" loading="lazy" className="h-3 w-3 rounded-[2px] object-cover" />
+      ) : emoji ? (
+        <span aria-hidden>{emoji}</span>
+      ) : null}
       {name}
     </span>
   );
@@ -58,7 +63,7 @@ export function StaffBadge({ name }: { name: string | null | undefined }) {
     <>
       {badge && <RoleBadge role={badge} />}
       {custom.map((b) => (
-        <CustomRoleBadge key={b.name} name={b.name} color={b.color} />
+        <CustomRoleBadge key={b.name} {...b} />
       ))}
     </>
   );
@@ -73,7 +78,7 @@ export function CustomBadgesFor({ name }: { name: string | null | undefined }) {
   return (
     <>
       {custom.map((b) => (
-        <CustomRoleBadge key={b.name} name={b.name} color={b.color} />
+        <CustomRoleBadge key={b.name} {...b} />
       ))}
     </>
   );

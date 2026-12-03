@@ -323,6 +323,27 @@
       "when": 1796185074686,
       "tag": "0045_harden_new_features",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796265405518,
+      "tag": "0046_group_owner_access_and_safe_comment_purge",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796266028979,
+      "tag": "0047_group_owner_select_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796266229866,
+      "tag": "0048_keep_removed_comment_text_and_lock_staff_functions",
+      "breakpoints": true
     }
   ]
 }
