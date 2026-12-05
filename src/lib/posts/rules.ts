@@ -76,3 +76,13 @@ export function postImageUrl(path: string | null): string | null {
   if (!path) return null;
   return `/api/public/images/posts/${path}`;
 }
+/** Post comments as threads: top-level comments in order, each with its replies (one level deep). */
+export function threadPostComments<T extends { id: string; parent_id: string | null }>(rows: T[]): { comment: T; replies: T[] }[] {
+  const tops = rows.filter((r) => !r.parent_id);
+  const ids = new Set(tops.map((t) => t.id));
+  return [
+    ...tops.map((comment) => ({ comment, replies: rows.filter((r) => r.parent_id === comment.id) })),
+    // A reply whose parent isn't loaded still shows, on its own.
+    ...rows.filter((r) => r.parent_id && !ids.has(r.parent_id)).map((comment) => ({ comment, replies: [] as T[] })),
+  ];
+}

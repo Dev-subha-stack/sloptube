@@ -527,6 +527,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          parent_id: string | null
           post_id: string
         }
         ComputedFields: never
@@ -535,6 +536,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id: string
         }
         Update: {
@@ -542,6 +544,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id?: string
         }
         Relationships: [
@@ -550,6 +553,13 @@ export type Database = {
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_post_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "community_post_comments"
             referencedColumns: ["id"]
           },
           {
@@ -1061,8 +1071,11 @@ export type Database = {
           body: string
           created_at: string
           deleted_at: string | null
+          edited_at: string | null
           group_id: string
           id: string
+          reactions: NonNullable<Json>
+          reply_to: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -1070,16 +1083,22 @@ export type Database = {
           body: string
           created_at?: string
           deleted_at?: string | null
+          edited_at?: string | null
           group_id: string
           id?: string
+          reactions?: NonNullable<Json>
+          reply_to?: string | null
           sender_id: string
         }
         Update: {
           body?: string
           created_at?: string
           deleted_at?: string | null
+          edited_at?: string | null
           group_id?: string
           id?: string
+          reactions?: NonNullable<Json>
+          reply_to?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -1088,6 +1107,13 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "group_chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_chat_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "group_chat_messages"
             referencedColumns: ["id"]
           },
           {
@@ -3510,6 +3536,46 @@ export type Database = {
           views: number
           width: number
         }[]
+      }
+      group_message_edit: {
+        Args: { _body: string; _id: string }
+        Returns: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          edited_at: string | null
+          group_id: string
+          id: string
+          reactions: NonNullable<Json>
+          reply_to: string | null
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_chat_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      group_message_react: {
+        Args: { _emoji: string; _id: string }
+        Returns: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          edited_at: string | null
+          group_id: string
+          id: string
+          reactions: NonNullable<Json>
+          reply_to: string | null
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_chat_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       has_permission: { Args: { perm: string }; Returns: boolean }
       has_role: {

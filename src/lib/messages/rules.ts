@@ -51,3 +51,19 @@ export function dmErrorText(message: string): string {
   if (message.includes("dm_bad_reply")) return "You can only reply to messages in this chat.";
   return "The message didn't send. Try again.";
 }
+
+/** What someone may do with one group message: only its sender edits it; the sender or a group manager deletes it. */
+export function groupMessageActions(m: { mine: boolean; canManage: boolean; deleted: boolean }): { reply: boolean; react: boolean; edit: boolean; remove: boolean } {
+  if (m.deleted) return { reply: false, react: false, edit: false, remove: false };
+  return { reply: true, react: true, edit: m.mine, remove: m.mine || m.canManage };
+}
+
+export function groupErrorText(message: string): string {
+  if (message.includes("timed_out")) return "You're timed out and can't send messages right now.";
+  if (message.includes("group_not_yours")) return "You can only edit your own messages.";
+  if (message.includes("group_empty")) return "Write a message first.";
+  if (message.includes("group_too_long")) return `Messages can be at most ${DM_MAX} characters.`;
+  if (message.includes("group_bad_reply")) return "You can only reply to messages in this group.";
+  if (message.includes("group_not_found")) return "That message is gone.";
+  return "That didn't work. Try again.";
+}

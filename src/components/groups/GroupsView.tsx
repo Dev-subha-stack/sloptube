@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
-import { StaffBadge } from "@/components/admin/RoleBadge";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
-import { timeAgo } from "@/lib/watch/format";
+import { groupErrorText, replySnippet } from "@/lib/messages/rules";
+import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
 
 type Group = { id: string; name: string; avatar_path: string | null; theme_color: string; owner_id: string | null; kind: "user" | "global_all" | "global_slop_plus" };
 type Member = { user_id: string; role: string; profile: { username: string; display_name: string } | null };
-type Msg = { id: string; body: string; created_at: string; sender_id: string; deleted_at: string | null; sender: { username: string; display_name: string; avatar_url: string | null } | null };
 
 const field = "block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const groupPicture = (path: string | null) => (path ? `/api/public/images/group-avatars/${path}` : null);
@@ -33,6 +32,10 @@ function GroupsContent() {
   const [edit, setEdit] = useState({ name: "", color: "#1d9bf0" });
   const [addName, setAddName] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [replyId, setReplyId] = useState<string | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const composer = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ function GroupsContent() {
     const [m, mem] = await Promise.all([
       supabase
         .from("group_chat_messages")
-        .select("id, body, created_at, sender_id, deleted_at, sender:profiles!group_chat_messages_sender_id_fkey(username, display_name, avatar_url)")
+        .select("id, body, created_at, sender_id, deleted_at, edited_at, reactions, reply_to, sender:profiles!group_chat_messages_sender_id_fkey(username, display_name, avatar_url)")
         .eq("group_id", openId)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -71,6 +74,8 @@ function GroupsContent() {
   useEffect(() => {
     setMsgs([]);
     setSettings(false);
+    setReplyId(null);
+    setActiveId(null);
     void loadChat();
     const t = setInterval(() => void loadChat(), 5000);
     return () => clearInterval(t);
@@ -100,19 +105,35 @@ function GroupsContent() {
     const body = draft.trim();
     if (!user || !group || !body) return;
     setDraft("");
-    const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body });
+    const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body, reply_to: replyId });
     if (error) {
       setDraft(body);
-      return setNote(error.message.includes("timed_out") ? "You're timed out and can't send messages right now." : "The message didn't send. Try again.");
+      const text = groupErrorText(error.message);
+      return setNote(text.startsWith("That didn't work") ? "The message didn't send. Try again." : text);
     }
     setNote(null);
+    setReplyId(null);
     void loadChat();
   }
 
-  async function removeMsg(m: Msg) {
-    await supabase.from("group_chat_messages").update({ deleted_at: new Date().toISOString() }).eq("id", m.id);
-    void loadChat();
-  }
+  const byId = new Map(msgs.map((x) => [x.id, x]));
+  const quoteFor = (id: string | null): GroupQuote | null => {
+    if (!id) return null;
+    const o = byId.get(id);
+    if (!o) return { id, name: "Earlier message", text: "This message is further back in the chat.", found: false };
+    return { id, name: o.sender_id === user?.id ? "You" : o.sender?.display_name || o.sender?.username || "User", text: replySnippet(o.body, Boolean(o.deleted_at)), found: true };
+  };
+  const replying = quoteFor(replyId);
+  const startReply = (id: string) => {
+    setReplyId(id);
+    setActiveId(null);
+    requestAnimationFrame(() => composer.current?.focus());
+  };
+  const jumpTo = (id: string) => {
+    document.getElementById(`gm-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setHighlightId(id);
+    window.setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1600);
+  };
 
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
@@ -293,45 +314,41 @@ function GroupsContent() {
               <>
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-group-thread>
                   {msgs.length === 0 && <p className="py-10 text-center text-[13px] text-text-2">No messages yet. Say hi.</p>}
-                  {msgs.map((m) => {
-                    const mine = m.sender_id === user?.id;
-                    const name = m.sender?.display_name || m.sender?.username || "User";
-                    return (
-                      <div key={m.id} className={`group flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`} data-group-message={mine ? "mine" : "theirs"}>
-                        {!mine && <Avatar name={name} url={m.sender?.avatar_url ?? null} size={28} />}
-                        <div className="max-w-[78%]">
-                          {!mine && (
-                            <p className="mb-0.5 text-[12px] text-text-2">
-                              {name}
-                              <StaffBadge name={m.sender?.username} />
-                            </p>
-                          )}
-                          {m.deleted_at ? (
-                            <p className="rounded-[18px] border border-divider px-3.5 py-2 text-[13px] italic text-text-3">Message deleted</p>
-                          ) : (
-                            <p
-                              className={`whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
-                              style={mine ? { backgroundColor: group.theme_color } : undefined}
-                              title={timeAgo(m.created_at)}
-                            >
-                              <EmojiText text={m.body} />
-                            </p>
-                          )}
-                        </div>
-                        {!m.deleted_at && (mine || canManage) && (
-                          <button type="button" onClick={() => void removeMsg(m)} aria-label="Delete message" className="hidden text-[12px] text-text-3 hover:text-[var(--error)] group-hover:block">
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {user &&
+                    msgs.map((m) => (
+                      <GroupMessage
+                        key={m.id}
+                        m={m}
+                        me={user.id}
+                        canManage={canManage}
+                        color={group.theme_color}
+                        quote={quoteFor(m.reply_to)}
+                        highlight={highlightId === m.id}
+                        active={activeId === m.id}
+                        onToggle={() => setActiveId((a) => (a === m.id ? null : m.id))}
+                        onReply={() => startReply(m.id)}
+                        onJump={jumpTo}
+                        onChanged={() => void loadChat()}
+                        onError={setNote}
+                      />
+                    ))}
                   <div ref={end} />
                 </div>
                 {note && <p className="px-4 pb-1 text-[13px] text-[var(--error)]">{note}</p>}
+                {replying && (
+                  <div className="anim-in flex shrink-0 items-center gap-3 border-t border-divider bg-[var(--hover)] px-3 py-2 sm:px-4" data-group-replying>
+                    <button type="button" onClick={() => replying.found && jumpTo(replying.id)} className="min-w-0 flex-1 rounded-[8px] border-l-4 bg-surface px-3 py-1.5 text-left" style={{ borderColor: group.theme_color }}>
+                      <span className="block text-[12px] font-medium text-text">Replying to {replying.name}</span>
+                      <span className="block truncate text-[13px] text-text-2">{replying.text}</span>
+                    </button>
+                    <button type="button" onClick={() => setReplyId(null)} aria-label="Cancel reply" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[18px] text-icon hover:bg-surface">
+                      ×
+                    </button>
+                  </div>
+                )}
                 <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-divider p-3">
                   <EmojiPicker onPick={(code) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${code}`.slice(0, 2000))} />
-                  <input value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} placeholder="Message" aria-label="Message" className={`${field} rounded-full`} />
+                  <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message"} aria-label="Message" className={`${field} rounded-full`} />
                   <button type="submit" disabled={!draft.trim()} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send
                   </button>

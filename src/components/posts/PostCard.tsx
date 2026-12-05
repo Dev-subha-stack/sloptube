@@ -1,20 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { ThumbUpIcon } from "@/components/icons";
 import { EmojiPicker, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { timeAgo } from "@/lib/watch/format";
-import { POST_COMMENT_MAX_LEN, postImageUrl, type CommunityPostItem } from "@/lib/posts/rules";
+import { POST_COMMENT_MAX_LEN, postImageUrl, threadPostComments, type CommunityPostItem } from "@/lib/posts/rules";
 
 type CommentRow = {
   id: string;
   body: string;
   created_at: string;
   author_id: string;
+  parent_id: string | null;
   author: { username: string; display_name: string; avatar_url: string | null } | null;
 };
 
@@ -38,6 +39,8 @@ export function PostCard({
   const [commentCount, setCommentCount] = useState(post.commentCount);
   const [loadingComments, setLoadingComments] = useState(false);
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
+  const commentInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +87,7 @@ export function PostCard({
     setLoadingComments(true);
     const { data } = await supabase
       .from("community_post_comments")
-      .select("id, body, created_at, author_id, profiles:author_id(username, display_name, avatar_url)")
+      .select("id, body, created_at, author_id, parent_id, profiles:author_id(username, display_name, avatar_url)")
       .eq("post_id", post.id)
       .order("created_at", { ascending: true });
     const rows: CommentRow[] = (data ?? []).map((r) => {
@@ -94,6 +97,7 @@ export function PostCard({
         body: r.body,
         created_at: r.created_at,
         author_id: r.author_id,
+        parent_id: r.parent_id,
         author: prof ? { username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url } : null,
       };
     });
@@ -115,10 +119,11 @@ export function PostCard({
     setError(null);
     const { error: err } = await supabase
       .from("community_post_comments")
-      .insert({ post_id: post.id, author_id: currentUserId, body: text });
+      .insert({ post_id: post.id, author_id: currentUserId, body: text, parent_id: replyTo?.id ?? null });
     setBusy(false);
     if (err) return setError("Couldn't add comment.");
     setDraft("");
+    setReplyTo(null);
     setCommentCount((c) => c + 1);
     await loadComments();
   }
@@ -126,8 +131,11 @@ export function PostCard({
   async function deleteComment(id: string) {
     const { error: err } = await supabase.from("community_post_comments").delete().eq("id", id);
     if (!err) {
-      setComments((list) => list.filter((c) => c.id !== id));
-      setCommentCount((c) => Math.max(0, c - 1));
+      // Replies go with the comment they answer.
+      const gone = comments.filter((c) => c.id === id || c.parent_id === id).length;
+      setComments((list) => list.filter((c) => c.id !== id && c.parent_id !== id));
+      setCommentCount((c) => Math.max(0, c - gone));
+      if (replyTo && (replyTo.id === id || replyTo.parent_id === id)) setReplyTo(null);
     }
   }
 
@@ -138,6 +146,40 @@ export function PostCard({
       await supabase.storage.from("posts").remove([post.imagePath]);
     }
     onRefresh();
+  }
+
+  function renderComment(c: CommentRow) {
+    const name = c.author?.display_name || c.author?.username || "User";
+    const canDelComment = Boolean(currentUserId && (currentUserId === c.author_id || currentUserId === post.authorId || isAdmin));
+    return (
+      <div className="flex items-start gap-2 text-[13px]">
+        <Avatar name={name} url={c.author?.avatar_url ?? null} size={24} />
+        <div className="min-w-0 flex-1">
+          <span className="font-medium text-text">{name}</span>
+          {c.author?.username && <StaffBadge name={c.author.username} />}
+          <span className="ml-1.5 text-[11px] text-text-2">{timeAgo(c.created_at)}</span>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-text"><EmojiText text={c.body} /></p>
+          {currentUserId && (
+            <button
+              type="button"
+              onClick={() => {
+                setReplyTo(c);
+                commentInput.current?.focus();
+              }}
+              data-post-comment-reply
+              className="mt-0.5 text-[12px] font-medium text-text-2 hover:text-text"
+            >
+              Reply
+            </button>
+          )}
+        </div>
+        {canDelComment && (
+          <button type="button" onClick={() => deleteComment(c.id)} className="text-[11px] text-text-2 hover:text-[var(--red)]">
+            Delete
+          </button>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -230,16 +272,25 @@ export function PostCard({
           </div>
           {openComments && (
             <div className="mt-3 border-t border-divider pt-3" data-post-comments>
+              {currentUserId && replyTo && (
+                <p className="mb-2 flex items-center gap-2 text-[12px] text-text-2" data-post-replying>
+                  <span className="min-w-0 flex-1 truncate">Replying to {replyTo.author?.display_name || replyTo.author?.username || "User"}</span>
+                  <button type="button" onClick={() => setReplyTo(null)} className="text-[var(--link)]">
+                    Cancel
+                  </button>
+                </p>
+              )}
               {currentUserId && (
                 <div className="flex flex-wrap items-center gap-2">
                   <EmojiPicker onPick={(code) => setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}${code}`.slice(0, POST_COMMENT_MAX_LEN))} />
                   <input
+                    ref={commentInput}
                     type="text"
                     value={draft}
                     maxLength={POST_COMMENT_MAX_LEN}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && void addComment()}
-                    placeholder="Add a comment..."
+                    placeholder={replyTo ? "Write a reply..." : "Add a comment..."}
                     data-post-comment-input
                     className="min-w-0 flex-1 rounded-full border border-divider bg-page px-3 py-1.5 text-[13px] text-text focus:border-[var(--link)] focus:outline-none"
                   />
@@ -250,7 +301,7 @@ export function PostCard({
                     data-post-comment-submit
                     className="btn-blue rounded-full px-4 text-[13px] disabled:opacity-50"
                   >
-                    Reply
+                    {replyTo ? "Reply" : "Comment"}
                   </button>
                 </div>
               )}
@@ -260,30 +311,18 @@ export function PostCard({
                 <p className="mt-3 text-[12px] text-text-2">No comments yet.</p>
               ) : (
                 <ul className="mt-3 space-y-2.5">
-                  {comments.map((c) => {
-                    const name = c.author?.display_name || c.author?.username || "User";
-                    const canDelComment = Boolean(currentUserId && (currentUserId === c.author_id || currentUserId === post.authorId || isAdmin));
-                    return (
-                      <li key={c.id} className="flex items-start gap-2 text-[13px]">
-                        <Avatar name={name} url={c.author?.avatar_url ?? null} size={24} />
-                        <div className="min-w-0 flex-1">
-                          <span className="font-medium text-text">{name}</span>
-                          {c.author?.username && <StaffBadge name={c.author.username} />}
-                          <span className="ml-1.5 text-[11px] text-text-2">{timeAgo(c.created_at)}</span>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-text"><EmojiText text={c.body} /></p>
-                        </div>
-                        {canDelComment && (
-                          <button
-                            type="button"
-                            onClick={() => deleteComment(c.id)}
-                            className="text-[11px] text-text-2 hover:text-[var(--red)]"
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {threadPostComments(comments).map(({ comment, replies }) => (
+                    <li key={comment.id} data-post-comment>
+                      {renderComment(comment)}
+                      {replies.length > 0 && (
+                        <ul className="ml-8 mt-2 space-y-2 border-l border-divider pl-3" data-post-replies>
+                          {replies.map((r) => (
+                            <li key={r.id}>{renderComment(r)}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>

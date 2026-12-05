@@ -344,6 +344,13 @@
       "when": 1796266229866,
       "tag": "0048_keep_removed_comment_text_and_lock_staff_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796441570068,
+      "tag": "0049_group_message_actions_and_post_comment_replies",
+      "breakpoints": true
     }
   ]
 }
