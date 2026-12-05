@@ -4,12 +4,9 @@
 - [x] Extend the shared emoji library to community posts and post comments; existing video comments/DM support retained. Signed-in post/comment publishing and reload verified at 591×529; picker now avoids top navigation; test content removed.
 - [x] Fix build-blocking syntax error in CommentsSection.tsx.
 - [x] Fix community post deletion permissions (only post author and admins can delete/edit posts).
-- [ ] Slop+ card payments on the site (user chose card checkout, Dec 2): plans, paid gifts to other users.
-- [ ] Complete remaining requested features below without recreating existing posts, appearance, messages, badges, or autoplay controls.
-- [ ] Slop+ refinements: consecutive tenure milestones (1/3/6/12 months), owner-editable $5/$15/$30/$50 pricing, user paid gifts and free staff grants (1 day/week/month/3 months/6 months/year), notification toggle.
-- [ ] Announcement start/end scheduling and under-100-MB MP4/image attachments; native applications plus Google Forms option.
-- [ ] Daily cleanup removes seen notifications older than 24 hours only.
-- [ ] Private-video auditing, account/network signals, 30-day removed-comment review, name/content resets, and navigation links remain part of the requested moderation work below.
+- [x] Dec 5: Slop+ (200 MB uploads, badge, Lounge chat, tenure badges, owner-editable prices, free staff gifts with/without notice), Pro/Max/Verified Creator/OG badges, badge emoji and pictures, group chats + two official groups, DM report with last 10 messages, support tickets, pop-up/scheduled announcements with attachments, staff applications, 3-tier timeouts, private-video review, name and video detail resets, 30-day removed comments with restore, linked accounts, daily cleanup (03:15 UTC), menu links. Admin tabs, tickets, groups, Slop+ page browser-checked; 81 tests pass.
+- [ ] Not tried end to end: starting a timeout on a real account, announcement attachment upload, group picture upload, a 200 MB upload.
+- [ ] Slop+ card payments and paid gifts on the site — blocked: built-in card checkout is unavailable for sellers in India; Patreon + staff grant is used until the user brings their own payment account.
 
 ## Nov 28 selected security fixes
 - [x] Restrict post likes and poll vote identities; retain anonymous poll totals.

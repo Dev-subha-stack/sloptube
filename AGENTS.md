@@ -54,3 +54,7 @@ use the editor.
 - Browser server-function transport retries only GET network failures and temporary gateway responses, at most three attempts, preserving headers and cancellation. Why: interrupted page reads can recover without replaying writes.
 - Post engagement identities are owner-readable; public poll results use grouped counts, and feature settings use a caller-scoped snapshot with administrator-only full records. Why: public features must not disclose other users' activity or test membership.
 - Community posts and their comments use the shared emoji provider already used by video comments and messages. Why: channel-origin codes render consistently across conversation surfaces.
+- Slop+ membership, timeouts, group access and removed-comment text are decided by database functions (`is_slop_plus`, `active_timeout_tier`, `can_access_group`, quarantine trigger); screens only reflect them. Why: perks and restrictions can't be changed from the browser.
+- Newer staff tools share one route, `/admin/tools/$tool`, with views in `AdminTools.tsx`, each gated by its own `has_permission` power. Why: one place to add a staff tool.
+- Scheduled work runs through `/api/public/jobs/*` routes that call `authenticateCronRequest` first, created with the schedule tools. Why: only the platform scheduler can trigger them.
+- Linked-account signals store only salted hashes, written by a signed-in server function through a service-only database function. Why: staff can spot shared networks/devices without storing addresses.
