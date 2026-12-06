@@ -1,6 +1,6 @@
 import "server-only";
 // Built-in video storage on Lovable Cloud, used whenever the R2 settings are
-// not set. The browser-compressed file (50 MB at most) goes up in one signed
+// not set. The browser-compressed file (100 MB at most) goes up in one signed
 // PUT, and the server publishes it as is: no outside encoder needed.
 import type { MediaStorage } from "@/lib/watch/media";
 import type { UploadStorage } from "./handlers";

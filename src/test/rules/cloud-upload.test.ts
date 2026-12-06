@@ -38,8 +38,8 @@ describe("built-in video storage", () => {
     expect(r.status).toBe(200);
     expect((r.body.parts as unknown[]).length).toBe(1);
   });
-  it("refuses a video over 50 MB", async () => {
-    const r = await signUpload({ title: "clip", bytes: 50 * MB + 1, mime: "video/mp4" }, ctx(50 * MB + 1, []));
+  it("refuses a video over 100 MB", async () => {
+    const r = await signUpload({ title: "clip", bytes: 100 * MB + 1, mime: "video/mp4" }, ctx(100 * MB + 1, []));
     expect(r.status).toBe(413);
   });
   it("publishes the video as soon as the upload finishes", async () => {

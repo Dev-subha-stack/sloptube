@@ -12,7 +12,7 @@ type Plan = { tier: string; label: string; price_cents: number };
 type Status = { active: boolean; expires_at: string | null; tenure_badge: string | null };
 
 const PERKS = [
-  ["Uploads up to 200 MB", "Four times the normal 50 MB limit."],
+  ["Uploads up to 200 MB", "Twice the normal 100 MB limit."],
   ["Slop+ badge", "Shown next to your name everywhere on the site."],
   ["Slop+ Lounge", "A members-only group chat."],
   ["Tenure badges", "Your badge changes at 1 month, 3 months, 6 months and 1 year of unbroken membership."],

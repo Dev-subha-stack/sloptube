@@ -58,3 +58,5 @@ use the editor.
 - Newer staff tools share one route, `/admin/tools/$tool`, with views in `AdminTools.tsx`, each gated by its own `has_permission` power. Why: one place to add a staff tool.
 - Scheduled work runs through `/api/public/jobs/*` routes that call `authenticateCronRequest` first, created with the schedule tools. Why: only the platform scheduler can trigger them.
 - Linked-account signals store only salted hashes, written by a signed-in server function through a service-only database function. Why: staff can spot shared networks/devices without storing addresses.
+
+- Group message actions use membership-checked database functions for edits/reactions; post comment parent validation keeps replies in the same post. Why: message controls cannot bypass authorship or conversation access.

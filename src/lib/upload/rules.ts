@@ -2,7 +2,7 @@
 // Keep in step with public.create_upload() in supabase/migrations/005_videos.sql.
 // No imports on purpose, so Node can load this file directly.
 
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB, after the built-in compressor
+export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB, after the built-in compressor
 /** Slop+ members can upload up to 200 MB. */
 export const SLOP_PLUS_UPLOAD_BYTES = 200 * 1024 * 1024;
 export const UPLOADS_PER_DAY = 10;
@@ -172,7 +172,7 @@ export function uploadErrorText(code: string | null | undefined): string {
     case "file_empty":
       return "This file is empty.";
     case "file_too_big":
-      return "Even compressed, this video is bigger than the most one upload can be (50 MB, or 200 MB with Slop+). Try a shorter clip.";
+      return "Even compressed, this video is bigger than the most one upload can be (100 MB, or 200 MB with Slop+). Try a shorter clip.";
     case "bad_type":
       return "Only MP4, MOV, WebM and MKV videos can be uploaded.";
     case "daily_limit":

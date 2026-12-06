@@ -6,19 +6,19 @@ import { PLATFORM_LIMIT_BYTES, maxDurationS, planCompression } from "@/lib/uploa
 import { fileProblemCode, MAX_UPLOAD_BYTES } from "@/lib/upload/rules";
 import { timeAgo } from "@/lib/watch/format";
 
-describe("50 MB upload limit", () => {
-  it("is 50 MB for uploads and the compressor", () => {
-    expect(MAX_UPLOAD_BYTES).toBe(52_428_800);
+describe("100 MB upload limit", () => {
+  it("is 100 MB for uploads and the compressor", () => {
+    expect(MAX_UPLOAD_BYTES).toBe(104_857_600);
     expect(PLATFORM_LIMIT_BYTES).toBe(MAX_UPLOAD_BYTES);
   });
-  it("refuses a file over 50 MB and accepts one at 50 MB", () => {
+  it("refuses a file over 100 MB and accepts one at 100 MB", () => {
     expect(fileProblemCode({ name: "a.mp4", type: "video/mp4", size: MAX_UPLOAD_BYTES + 1 })).toBe("file_too_big");
     expect(fileProblemCode({ name: "a.mp4", type: "video/mp4", size: MAX_UPLOAD_BYTES })).toBeNull();
   });
 });
 
 describe("built-in compressor plan", () => {
-  it("plans a 10 minute 4K video to fit under 50 MB", () => {
+  it("plans a 10 minute 4K video to fit under 100 MB", () => {
     const p = planCompression({ width: 3840, height: 2160, fps: 60, durationS: 600 });
     expect(p.fits).toBe(true);
     expect(p.estimatedBytes).toBeLessThan(MAX_UPLOAD_BYTES);
@@ -39,11 +39,11 @@ describe("built-in compressor plan", () => {
   });
 
   it("uses a finer intermediate resolution before dropping straight to 540p", () => {
-    const p = planCompression({ width: 3840, height: 2160, fps: 30, durationS: 400 });
+    const p = planCompression({ width: 3840, height: 2160, fps: 30, durationS: 800 });
     expect(p.fits).toBe(true);
     expect(Math.min(p.width, p.height)).toBe(640);
   });
-  it("says a video too long for 50 MB does not fit", () => {
+  it("says a video too long for 100 MB does not fit", () => {
     expect(planCompression({ width: 1920, height: 1080, fps: 30, durationS: maxDurationS() * 3 }).fits).toBe(false);
   });
 });
@@ -85,7 +85,7 @@ describe("account switching list", () => {
   it("keeps one entry per account, newest first", () => {
     const list = upsertAccount([acct(1), acct(2)], { ...acct(2), name: "Renamed" });
     expect(list.map((a) => a.userId)).toEqual(["u2", "u1"]);
-    expect(list[0]!.name).toBe("Renamed");
+    expect(list[0]?.name).toBe("Renamed");
   });
   it("saves at most 5 accounts", () => {
     let list: SavedAccount[] = [];

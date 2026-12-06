@@ -351,6 +351,13 @@
       "when": 1796441570068,
       "tag": "0049_group_message_actions_and_post_comment_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796529974176,
+      "tag": "0050_standard_video_uploads_100mb",
+      "breakpoints": true
     }
   ]
 }

@@ -2,10 +2,10 @@
 // Keep in step with slop_plus_grant(), admin_set_timeout() and create_upload() in the database.
 // No imports, so tests can load it directly.
 
-export const STANDARD_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const STANDARD_UPLOAD_BYTES = 100 * 1024 * 1024;
 export const SLOP_PLUS_UPLOAD_BYTES = 200 * 1024 * 1024;
 
-/** The most one upload can be: 200 MB with Slop+, 50 MB without. */
+/** The most one upload can be: 200 MB with Slop+, 100 MB without. */
 export function uploadLimitBytes(slopPlus: boolean): number {
   return slopPlus ? SLOP_PLUS_UPLOAD_BYTES : STANDARD_UPLOAD_BYTES;
 }

@@ -5,9 +5,9 @@ import {
 } from "@/lib/premium/rules";
 
 describe("Slop+", () => {
-  it("uploads are 200 MB with Slop+ and 50 MB without", () => {
+  it("uploads are 200 MB with Slop+ and 100 MB without", () => {
     expect(uploadLimitBytes(true)).toBe(209_715_200);
-    expect(uploadLimitBytes(false)).toBe(52_428_800);
+    expect(uploadLimitBytes(false)).toBe(104_857_600);
   });
   it("starts at $5, $15, $30 and $50", () => {
     expect(PLAN_TIERS.map((p) => formatPrice(p.defaultCents))).toEqual(["$5", "$15", "$30", "$50"]);

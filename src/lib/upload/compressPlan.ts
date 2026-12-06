@@ -4,7 +4,7 @@
 // lower bitrate. No imports, so tests can load it directly.
 
 /** The largest file the platform takes (keep in step with create_upload() and MAX_UPLOAD_BYTES). */
-export const PLATFORM_LIMIT_BYTES = 50 * 1024 * 1024;
+export const PLATFORM_LIMIT_BYTES = 100 * 1024 * 1024;
 
 /** Picture sizes tried, by the shorter side, biggest first. */
 export const SHORT_SIDES = [1080, 960, 900, 800, 720, 640, 600, 540, 480, 360, 240] as const;
