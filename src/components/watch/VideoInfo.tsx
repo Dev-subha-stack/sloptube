@@ -26,6 +26,7 @@ import { SubscribeButton } from "@/components/subscriptions/SubscribeButton";
 import { SubscriberCount } from "@/components/subscriptions/SubscriberCount";
 import { LikeButtons } from "./LikeButtons";
 import { ShareDialog } from "./ShareDialog";
+import { VideoCollaborators } from "@/components/collabs/Collabs";
 
 function ActionButton({
   Icon,
@@ -211,6 +212,7 @@ export function VideoInfo({
             <SubscribeButton channelId={video.channel.id} channelName={video.channel.name} count={video.channel.subscriberCount} />
           )}
         </div>
+        <VideoCollaborators videoId={video.id} />
         <div className="mt-3 tab:ml-16">{children ?? <Description text={video.description} />}</div>
       </div>
 

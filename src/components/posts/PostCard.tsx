@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { ThumbUpIcon } from "@/components/icons";
+import { GifButton } from "@/components/GifButton";
 import { EmojiPicker, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { timeAgo } from "@/lib/watch/format";
@@ -283,6 +284,7 @@ export function PostCard({
               {currentUserId && (
                 <div className="flex flex-wrap items-center gap-2">
                   <EmojiPicker onPick={(code) => setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}${code}`.slice(0, POST_COMMENT_MAX_LEN))} />
+                  <GifButton onAdd={(link) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${link}`.slice(0, POST_COMMENT_MAX_LEN))} onError={setError} />
                   <input
                     ref={commentInput}
                     type="text"

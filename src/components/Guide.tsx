@@ -35,6 +35,21 @@ import {
 } from "./icons";
 import { Logo } from "./Logo";
 
+function LiveIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM7.05 7.05 5.64 5.64a9 9 0 0 0 0 12.72l1.41-1.41a7 7 0 0 1 0-9.9Zm9.9 0a7 7 0 0 1 0 9.9l1.41 1.41a9 9 0 0 0 0-12.72l-1.41 1.41ZM9.17 9.17 7.76 7.76a6 6 0 0 0 0 8.48l1.41-1.41a4 4 0 0 1 0-5.66Zm5.66 0a4 4 0 0 1 0 5.66l1.41 1.41a6 6 0 0 0 0-8.48l-1.41 1.41Z" />
+    </svg>
+  );
+}
+function CollabIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05A4.2 4.2 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z" />
+    </svg>
+  );
+}
+
 type Item = { href: string; label: string; Icon: ComponentType<{ className?: string }> };
 
 // Every link the guide can show. Which ones do show comes from lib/guide.ts
@@ -61,6 +76,8 @@ const ITEMS: Record<GuideKey, Item> = {
   support: { href: "/support", label: "Support tickets", Icon: ChatIcon },
   slopPlus: { href: "/slop-plus", label: "Slop+", Icon: StarIcon },
   apply: { href: "/apply", label: "Apply for staff", Icon: ShieldIcon },
+  live: { href: "/live", label: "Live", Icon: LiveIcon },
+  collabs: { href: "/collabs", label: "Collaborations", Icon: CollabIcon },
 };
 
 function useShellFlags() {

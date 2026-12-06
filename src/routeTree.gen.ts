@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ApplyRouteImport } from './routes/apply'
+import { Route as CollabsRouteImport } from './routes/collabs'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FlagsRouteImport } from './routes/flags'
 import { Route as GroupsRouteImport } from './routes/groups'
@@ -71,6 +72,9 @@ import { Route as FeedHistoryRouteImport } from './routes/feed/history'
 import { Route as FeedRatingsRouteImport } from './routes/feed/ratings'
 import { Route as FeedSubscriptionsRouteImport } from './routes/feed/subscriptions'
 import { Route as FeedWatchLaterRouteImport } from './routes/feed/watch-later'
+import { Route as HashtagTagRouteImport } from './routes/hashtag/$tag'
+import { Route as LiveIndexRouteImport } from './routes/live/index'
+import { Route as LiveIdRouteImport } from './routes/live/$id'
 import { Route as ShortsIndexRouteImport } from './routes/shorts/index'
 import { Route as ShortsIdRouteImport } from './routes/shorts/$id'
 import { Route as SitemapsNameRouteImport } from './routes/sitemaps/$name'
@@ -145,6 +149,11 @@ const AboutRoute = AboutRouteImport.update({
 const ApplyRoute = ApplyRouteImport.update({
   id: '/apply',
   path: '/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CollabsRoute = CollabsRouteImport.update({
+  id: '/collabs',
+  path: '/collabs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -440,6 +449,21 @@ const FeedSubscriptionsRoute = FeedSubscriptionsRouteImport.update({
 const FeedWatchLaterRoute = FeedWatchLaterRouteImport.update({
   id: '/feed/watch-later',
   path: '/feed/watch-later',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HashtagTagRoute = HashtagTagRouteImport.update({
+  id: '/hashtag/$tag',
+  path: '/hashtag/$tag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveIndexRoute = LiveIndexRouteImport.update({
+  id: '/live/',
+  path: '/live/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveIdRoute = LiveIdRouteImport.update({
+  id: '/live/$id',
+  path: '/live/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShortsIndexRoute = ShortsIndexRouteImport.update({
@@ -749,6 +773,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/apply': typeof ApplyRoute
+  '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
   '/groups': typeof GroupsRoute
@@ -806,6 +831,8 @@ export interface FileRoutesByFullPath {
   '/feed/ratings': typeof FeedRatingsRoute
   '/feed/subscriptions': typeof FeedSubscriptionsRoute
   '/feed/watch-later': typeof FeedWatchLaterRoute
+  '/hashtag/$tag': typeof HashtagTagRoute
+  '/live/$id': typeof LiveIdRoute
   '/shorts/$id': typeof ShortsIdRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/studio/analytics': typeof StudioAnalyticsRoute
@@ -818,6 +845,7 @@ export interface FileRoutesByFullPath {
   '/suggestions/$id': typeof SuggestionsIdRoute
   '/admin/': typeof AdminIndexRoute
   '/bugs/': typeof BugsIndexRoute
+  '/live/': typeof LiveIndexRoute
   '/shorts/': typeof ShortsIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/suggestions/': typeof SuggestionsIndexRoute
@@ -873,6 +901,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/apply': typeof ApplyRoute
+  '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
   '/groups': typeof GroupsRoute
@@ -929,6 +958,8 @@ export interface FileRoutesByTo {
   '/feed/ratings': typeof FeedRatingsRoute
   '/feed/subscriptions': typeof FeedSubscriptionsRoute
   '/feed/watch-later': typeof FeedWatchLaterRoute
+  '/hashtag/$tag': typeof HashtagTagRoute
+  '/live/$id': typeof LiveIdRoute
   '/shorts/$id': typeof ShortsIdRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/studio/analytics': typeof StudioAnalyticsRoute
@@ -941,6 +972,7 @@ export interface FileRoutesByTo {
   '/suggestions/$id': typeof SuggestionsIdRoute
   '/admin': typeof AdminIndexRoute
   '/bugs': typeof BugsIndexRoute
+  '/live': typeof LiveIndexRoute
   '/shorts': typeof ShortsIndexRoute
   '/studio': typeof StudioIndexRoute
   '/suggestions': typeof SuggestionsIndexRoute
@@ -997,6 +1029,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/apply': typeof ApplyRoute
+  '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/flags': typeof FlagsRoute
   '/groups': typeof GroupsRoute
@@ -1054,6 +1087,8 @@ export interface FileRoutesById {
   '/feed/ratings': typeof FeedRatingsRoute
   '/feed/subscriptions': typeof FeedSubscriptionsRoute
   '/feed/watch-later': typeof FeedWatchLaterRoute
+  '/hashtag/$tag': typeof HashtagTagRoute
+  '/live/$id': typeof LiveIdRoute
   '/shorts/$id': typeof ShortsIdRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/studio/analytics': typeof StudioAnalyticsRoute
@@ -1066,6 +1101,7 @@ export interface FileRoutesById {
   '/suggestions/$id': typeof SuggestionsIdRoute
   '/admin/': typeof AdminIndexRoute
   '/bugs/': typeof BugsIndexRoute
+  '/live/': typeof LiveIndexRoute
   '/shorts/': typeof ShortsIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/suggestions/': typeof SuggestionsIndexRoute
@@ -1123,6 +1159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/apply'
+    | '/collabs'
     | '/contact'
     | '/flags'
     | '/groups'
@@ -1180,6 +1217,8 @@ export interface FileRouteTypes {
     | '/feed/ratings'
     | '/feed/subscriptions'
     | '/feed/watch-later'
+    | '/hashtag/$tag'
+    | '/live/$id'
     | '/shorts/$id'
     | '/sitemaps/$name'
     | '/studio/analytics'
@@ -1192,6 +1231,7 @@ export interface FileRouteTypes {
     | '/suggestions/$id'
     | '/admin/'
     | '/bugs/'
+    | '/live/'
     | '/shorts/'
     | '/studio/'
     | '/suggestions/'
@@ -1247,6 +1287,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/apply'
+    | '/collabs'
     | '/contact'
     | '/flags'
     | '/groups'
@@ -1303,6 +1344,8 @@ export interface FileRouteTypes {
     | '/feed/ratings'
     | '/feed/subscriptions'
     | '/feed/watch-later'
+    | '/hashtag/$tag'
+    | '/live/$id'
     | '/shorts/$id'
     | '/sitemaps/$name'
     | '/studio/analytics'
@@ -1315,6 +1358,7 @@ export interface FileRouteTypes {
     | '/suggestions/$id'
     | '/admin'
     | '/bugs'
+    | '/live'
     | '/shorts'
     | '/studio'
     | '/suggestions'
@@ -1370,6 +1414,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/apply'
+    | '/collabs'
     | '/contact'
     | '/flags'
     | '/groups'
@@ -1427,6 +1472,8 @@ export interface FileRouteTypes {
     | '/feed/ratings'
     | '/feed/subscriptions'
     | '/feed/watch-later'
+    | '/hashtag/$tag'
+    | '/live/$id'
     | '/shorts/$id'
     | '/sitemaps/$name'
     | '/studio/analytics'
@@ -1439,6 +1486,7 @@ export interface FileRouteTypes {
     | '/suggestions/$id'
     | '/admin/'
     | '/bugs/'
+    | '/live/'
     | '/shorts/'
     | '/studio/'
     | '/suggestions/'
@@ -1495,6 +1543,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ApplyRoute: typeof ApplyRoute
+  CollabsRoute: typeof CollabsRoute
   ContactRoute: typeof ContactRoute
   FlagsRoute: typeof FlagsRoute
   GroupsRoute: typeof GroupsRoute
@@ -1552,11 +1601,14 @@ export interface RootRouteChildren {
   FeedRatingsRoute: typeof FeedRatingsRoute
   FeedSubscriptionsRoute: typeof FeedSubscriptionsRoute
   FeedWatchLaterRoute: typeof FeedWatchLaterRoute
+  HashtagTagRoute: typeof HashtagTagRoute
+  LiveIdRoute: typeof LiveIdRoute
   ShortsIdRoute: typeof ShortsIdRoute
   SitemapsNameRoute: typeof SitemapsNameRoute
   SuggestionsIdRoute: typeof SuggestionsIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   BugsIndexRoute: typeof BugsIndexRoute
+  LiveIndexRoute: typeof LiveIndexRoute
   ShortsIndexRoute: typeof ShortsIndexRoute
   SuggestionsIndexRoute: typeof SuggestionsIndexRoute
   AdminBugsIdRoute: typeof AdminBugsIdRoute
@@ -1612,6 +1664,13 @@ declare module '@tanstack/react-router' {
       path: '/apply'
       fullPath: '/apply'
       preLoaderRoute: typeof ApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/collabs': {
+      id: '/collabs'
+      path: '/collabs'
+      fullPath: '/collabs'
+      preLoaderRoute: typeof CollabsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -2025,6 +2084,27 @@ declare module '@tanstack/react-router' {
       path: '/feed/watch-later'
       fullPath: '/feed/watch-later'
       preLoaderRoute: typeof FeedWatchLaterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hashtag/$tag': {
+      id: '/hashtag/$tag'
+      path: '/hashtag/$tag'
+      fullPath: '/hashtag/$tag'
+      preLoaderRoute: typeof HashtagTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live/': {
+      id: '/live/'
+      path: '/live'
+      fullPath: '/live/'
+      preLoaderRoute: typeof LiveIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live/$id': {
+      id: '/live/$id'
+      path: '/live/$id'
+      fullPath: '/live/$id'
+      preLoaderRoute: typeof LiveIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shorts/': {
@@ -2590,6 +2670,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ApplyRoute: ApplyRoute,
+  CollabsRoute: CollabsRoute,
   ContactRoute: ContactRoute,
   FlagsRoute: FlagsRoute,
   GroupsRoute: GroupsRoute,
@@ -2647,11 +2728,14 @@ const rootRouteChildren: RootRouteChildren = {
   FeedRatingsRoute: FeedRatingsRoute,
   FeedSubscriptionsRoute: FeedSubscriptionsRoute,
   FeedWatchLaterRoute: FeedWatchLaterRoute,
+  HashtagTagRoute: HashtagTagRoute,
+  LiveIdRoute: LiveIdRoute,
   ShortsIdRoute: ShortsIdRoute,
   SitemapsNameRoute: SitemapsNameRoute,
   SuggestionsIdRoute: SuggestionsIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   BugsIndexRoute: BugsIndexRoute,
+  LiveIndexRoute: LiveIndexRoute,
   ShortsIndexRoute: ShortsIndexRoute,
   SuggestionsIndexRoute: SuggestionsIndexRoute,
   AdminBugsIdRoute: AdminBugsIdRoute,

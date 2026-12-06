@@ -1,12 +1,20 @@
-import { linkify } from "@/lib/text/linkify";
+import Link from "next/link";
+import { richParts } from "@/lib/text/linkify";
 
-/** Plain text with web addresses turned into links that open in a new tab. */
+/** Plain text with web addresses as links, #hashtags as links to their page, and uploaded GIFs as pictures. */
 export function LinkedText({ text }: { text: string }) {
   return (
     <>
-      {linkify(text).map((p, i) =>
+      {richParts(text).map((p, i) =>
         p.kind === "text" ? (
           <span key={i}>{p.text}</span>
+        ) : p.kind === "tag" ? (
+          <Link key={i} href={`/hashtag/${encodeURIComponent(p.tag)}`} className="text-[var(--link)] hover:underline" data-hashtag={p.tag}>
+            {p.text}
+          </Link>
+        ) : p.kind === "gif" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={p.src} alt="GIF" loading="lazy" className="my-1 block max-h-48 max-w-full rounded-[8px]" data-gif />
         ) : (
           <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-[var(--link)] hover:underline" data-desc-link>
             {p.text}

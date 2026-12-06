@@ -807,6 +807,8 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           read_at: string | null
           recipient_id: string
@@ -820,6 +822,8 @@ export type Database = {
           deleted_at?: string | null
           edited_at?: string | null
           id?: string
+          media_path?: string | null
+          media_type?: string | null
           reactions?: NonNullable<Json>
           read_at?: string | null
           recipient_id: string
@@ -832,6 +836,8 @@ export type Database = {
           deleted_at?: string | null
           edited_at?: string | null
           id?: string
+          media_path?: string | null
+          media_type?: string | null
           reactions?: NonNullable<Json>
           read_at?: string | null
           recipient_id?: string
@@ -1167,6 +1173,58 @@ export type Database = {
           },
         ]
       }
+      live_streams: {
+        Row: {
+          channel_id: string
+          description: string
+          ended_at: string | null
+          id: string
+          owner_id: string
+          started_at: string
+          status: string
+          title: string
+          youtube_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          description?: string
+          ended_at?: string | null
+          id?: string
+          owner_id: string
+          started_at?: string
+          status?: string
+          title: string
+          youtube_id: string
+        }
+        Update: {
+          channel_id?: string
+          description?: string
+          ended_at?: string | null
+          id?: string
+          owner_id?: string
+          started_at?: string
+          status?: string
+          title?: string
+          youtube_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_streams_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_streams_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mod_log: {
         Row: {
           action: string
@@ -1411,6 +1469,33 @@ export type Database = {
           {
             foreignKeyName: "playlists_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_hidden_badges: {
+        Row: {
+          badge_key: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_key: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_key?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_hidden_badges_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2191,6 +2276,56 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_collaborators: {
+        Row: {
+          channel_id: string
+          created_at: string
+          invited_by: string
+          responded_at: string | null
+          status: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          created_at?: string
+          invited_by: string
+          responded_at?: string | null
+          status?: string
+          video_id: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          invited_by?: string
+          responded_at?: string | null
+          status?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_collaborators_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_collaborators_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_collaborators_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
             referencedColumns: ["id"]
           },
         ]
@@ -3195,6 +3330,18 @@ export type Database = {
         }[]
       }
       clear_history: { Args: Record<PropertyKey, never>; Returns: number }
+      collab_invite: {
+        Args: { _handle: string; _video: string }
+        Returns: undefined
+      }
+      collab_remove: {
+        Args: { _channel: string; _video: string }
+        Returns: undefined
+      }
+      collab_respond: {
+        Args: { _accept: boolean; _video: string }
+        Returns: undefined
+      }
       comment_clean_body: { Args: { body: string }; Returns: string }
       comment_for_owner: {
         Args: { comment_id: string; me: string }
@@ -3343,6 +3490,8 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           read_at: string | null
           recipient_id: string
@@ -3364,6 +3513,8 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           read_at: string | null
           recipient_id: string
@@ -3386,6 +3537,8 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           read_at: string | null
           recipient_id: string
@@ -3584,6 +3737,26 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      hashtag_videos: {
+        Args: { _tag: string; lim?: number }
+        Returns: {
+          channel_avatar_url: string
+          channel_handle: string
+          channel_id: string
+          channel_name: string
+          created_at: string
+          duration_s: number
+          has_thumb: boolean
+          hls_key: string
+          id: string
+          is_short: boolean
+          preview_sprite_key: string
+          published_at: string
+          thumbnail_url: string
+          title: string
+          views: number
+        }[]
       }
       heart_comment: {
         Args: { comment_id: string; on?: boolean }
@@ -3786,6 +3959,28 @@ export type Database = {
         Returns: undefined
       }
       moderation_word_is_valid: { Args: { word: string }; Returns: boolean }
+      my_badges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_color: string
+          badge_key: string
+          badge_name: string
+          hidden: boolean
+          icon_emoji: string
+        }[]
+      }
+      my_collabs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          from_handle: string
+          from_name: string
+          status: string
+          title: string
+          video_id: string
+          visibility: string
+        }[]
+      }
       my_history: {
         Args: { cursor?: string; cursor_id?: string; lim?: number }
         Returns: {
@@ -4361,6 +4556,14 @@ export type Database = {
           views: number
         }[]
       }
+      trending_hashtags: {
+        Args: { lim?: number }
+        Returns: {
+          tag: string
+          videos: number
+          views: number
+        }[]
+      }
       unlink_yapin: { Args: Record<PropertyKey, never>; Returns: undefined }
       unshare_video: {
         Args: { person_id: string; target_video: string }
@@ -4400,6 +4603,16 @@ export type Database = {
         Args: { range?: string; video_id: string }
         Returns: Json
       }
+      video_collabs: {
+        Args: { _video: string }
+        Returns: {
+          avatar_url: string
+          channel_id: string
+          handle: string
+          name: string
+          status: string
+        }[]
+      }
       video_comments_mode: { Args: { video_id: string }; Returns: string }
       video_emojis: {
         Args: { target_video: string }
@@ -4419,6 +4632,10 @@ export type Database = {
         }[]
       }
       video_extension_for: { Args: { mime: string }; Returns: string }
+      video_hashtag_list: {
+        Args: { _description: string; _tags: string[]; _title: string }
+        Returns: string[]
+      }
       video_is_short: {
         Args: {
           choice: boolean

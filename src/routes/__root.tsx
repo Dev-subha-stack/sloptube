@@ -28,6 +28,7 @@ import { FlagPanel } from "@/components/flags/FlagPanel";
 import { SiteFooter } from "@/components/launch/SiteFooter";
 import { PathTracker } from "@/components/PathTracker";
 import { TopBar } from "@/components/TopBar";
+import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { PlayerHost } from "@/components/watch/Player";
 import { Logo } from "@/components/Logo";
 import { ErrorPage } from "@/components/launch/ErrorPage";
@@ -176,6 +177,7 @@ function RootComponent() {
             <TopBar />
             <AnnouncementBanner />
             <SessionExtras />
+            <ExternalLinkGuard />
             <Suspense fallback={null}>
               <OnboardingGuard />
             </Suspense>

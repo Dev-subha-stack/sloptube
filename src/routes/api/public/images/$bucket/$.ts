@@ -2,7 +2,7 @@
 // private storage; this serves only those folders' images (and channel emojis), read only.
 import { createFileRoute } from "@tanstack/react-router";
 
-const BUCKETS = new Set(["avatars", "banners", "emojis", "posts", "badges", "group-avatars", "announcements"]);
+const BUCKETS = new Set(["avatars", "banners", "emojis", "posts", "badges", "group-avatars", "announcements", "gifs"]);
 const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.(png|webp|jpg|jpeg|gif|mp4)$/;
 const TYPES: Record<string, string> = {
   png: "image/png",

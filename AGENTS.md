@@ -60,3 +60,9 @@ use the editor.
 - Linked-account signals store only salted hashes, written by a signed-in server function through a service-only database function. Why: staff can spot shared networks/devices without storing addresses.
 
 - Group message actions use membership-checked database functions for edits/reactions; post comment parent validation keeps replies in the same post. Why: message controls cannot bypass authorship or conversation access.
+- Text everywhere renders through `LinkedText` (`richParts`): web links, `#hashtags` (to `/hashtag/$tag`) and uploaded GIF links (private `gifs` bucket via the image proxy, always loaded by path from this site). Why: one renderer, comments stay plain text.
+- `ExternalLinkGuard` in the root layout intercepts every link click that fails `isTrustedLink`; add `data-external-ok` only to links the app itself builds (signed storage links). Why: one place decides what counts as leaving the site.
+- DM attachments live in the private `dm-media` bucket and are opened with signed links; storage policies allow only the two chat members. Why: attachments stay as private as the chat.
+- Live streams are carried by YouTube Live (free for creators with OBS); `live_streams` stores only the YouTube video id and the pages embed its player and chat. Why: no paid streaming service.
+- Badge hiding is stored in `profile_hidden_badges` and applied inside `custom_badges()`/`staff_badges()`. Why: a hidden badge is hidden for every viewer, not just in one browser.
+- Collaborations go through `collab_invite`/`collab_respond`/`collab_remove`; `video_collabs()` shows accepted ones publicly. Why: a channel only appears on a video its owner agreed to.
