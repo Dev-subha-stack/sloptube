@@ -57,23 +57,32 @@ export function VideoCard({
         )}
         <ThumbProgress videoId={video.id} />
       </Link>
-      <div className="mt-3 flex gap-3 px-3 sm:px-0">
-        <Link href={channelHref} className="shrink-0" aria-label={video.channel.name}>
+      <div className="mt-3 flex flex-col gap-1.5 px-3 sm:flex-row sm:gap-3 sm:px-0">
+        <Link href={channelHref} className="hidden shrink-0 sm:block" aria-label={video.channel.name}>
           <Avatar name={video.channel.name} url={video.channel.avatarUrl} size={36} />
         </Link>
-        <div className="min-w-0 flex-1 pr-6">
-          <Heading className="line-clamp-2 text-[14px] font-medium leading-5 text-text sm:text-[16px] sm:leading-[22px]" title={video.title}>
+        <div className="min-w-0 flex-1 pr-3 sm:pr-6">
+          <Heading className="line-clamp-2 text-[15px] font-medium leading-[21px] text-text sm:text-[16px] sm:leading-[22px]" title={video.title}>
             <Link href={href}>{video.title}</Link>
           </Heading>
+          <div className="mt-2 flex min-w-0 items-center gap-2 sm:hidden">
+            <Link href={channelHref} className="shrink-0" aria-label={video.channel.name}>
+              <Avatar name={video.channel.name} url={video.channel.avatarUrl} size={28} />
+            </Link>
+            <p className="min-w-0 truncate text-[13px] leading-[18px] text-text-2">
+              <Link href={channelHref} className="hover:text-text">{video.channel.name}</Link>
+              <StaffBadge name={video.channel.handle} />
+            </p>
+          </div>
           <p className="mt-1 text-[13px] leading-[18px] text-text-2 sm:mt-1.5">
-            <span className="sm:flex sm:min-w-0 sm:items-center">
+            <span className="hidden sm:flex sm:min-w-0 sm:items-center">
               <Link href={channelHref} className="hover:text-text sm:truncate">
                 {video.channel.name}
               </Link>
               <StaffBadge name={video.channel.handle} />
             </span>
-            <span className="sm:hidden"> · </span>
-            {viewsLabel(video.views)} · {timeAgo(video.publishedAt, now)}
+            <span className="sm:hidden">{viewsLabel(video.views)} · {timeAgo(video.publishedAt, now)}</span>
+            <span className="hidden sm:inline">{viewsLabel(video.views)} · {timeAgo(video.publishedAt, now)}</span>
           </p>
         </div>
       </div>

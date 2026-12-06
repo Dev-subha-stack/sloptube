@@ -28,6 +28,7 @@ import { FlagPanel } from "@/components/flags/FlagPanel";
 import { SiteFooter } from "@/components/launch/SiteFooter";
 import { PathTracker } from "@/components/PathTracker";
 import { TopBar } from "@/components/TopBar";
+import { MobileNav } from "@/components/MobileNav";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { PlayerHost } from "@/components/watch/Player";
 import { Logo } from "@/components/Logo";
@@ -187,7 +188,7 @@ function RootComponent() {
             {session.flagPanel && <FlagPanel initial={session.flagPanel} />}
             <div className="flex">
               <Guide />
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0>
                 <main id="content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                   {down ? (
                     <Maintenance />
@@ -200,6 +201,7 @@ function RootComponent() {
                 <PlayerHost />
                 <SiteFooter />
               </div>
+              <MobileNav />
             </div>
           </>
         )}

@@ -20,7 +20,7 @@ const CHIPS: { href: string; label: string; kind?: string }[] = [
 /** YouTube-style chips under the top bar: quick jumps between feeds. */
 function Chips({ kind }: { kind: string }) {
   return (
-    <nav aria-label="Browse" className="chips sticky top-14 z-20 -mt-3 mb-5 flex gap-3 overflow-x-auto bg-[var(--page)] px-3 py-3 sm:px-0" data-feed-chips>
+    <nav aria-label="Browse" className="chips sticky top-14 z-20 -mt-3 mb-4 flex gap-2 overflow-x-auto bg-[var(--page)] px-3 py-3 sm:mb-5 sm:gap-3 sm:px-0" data-feed-chips>
       {CHIPS.map((c) => {
         const active = c.kind === kind;
         return (
@@ -29,7 +29,7 @@ function Chips({ kind }: { kind: string }) {
             href={c.href}
             data-chip
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-[8px] px-3 py-1.5 text-[14px] font-medium ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium transition-colors duration-200 ${
               active ? "bg-text text-[var(--surface)]" : "bg-[var(--hover)] text-text hover:bg-[var(--active)]"
             }`}
           >
@@ -129,7 +129,7 @@ export function FeedView({
         <div className={frame} data-feed-state="ready">
           <Header title={title} kind={kind} />
           {featured && <FeaturedVideo video={featured} now={state.now} />}
-          {featured && <h2 className="mb-4 px-3 text-[20px] font-bold leading-7 text-text sm:px-0">Latest videos</h2>}
+          {featured && <h2 className="mb-3 mt-5 px-3 text-[19px] font-bold leading-7 text-text sm:mb-4 sm:mt-0 sm:px-0 sm:text-[20px]">Latest videos</h2>}
           <FeedGrid kind={kind} initial={page} now={state.now} ranked={kind === "trending"} shelf={shelf} />
         </div>
       );
