@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EmojiPicker } from "@/components/emojis/EmojiContext";
 import { Avatar } from "@/components/Avatar";
+import { GifButton } from "@/components/GifButton";
 import { BODY_MAX, bodyProblem, cleanBody } from "@/lib/comments/rules";
 
 /**
@@ -107,6 +108,7 @@ export function CommentBox({
                   ref.current?.focus();
                 }}
               />
+              <GifButton onAdd={(link) => setText((t) => (t && !/\s$/.test(t) ? `${t}\n${link}` : `${t}${link}`))} />
             {tooLong && (
               <span className="text-[12px] text-error" data-comment-too-long>
                 {[...cleanBody(text)].length.toLocaleString("en-US")} / {BODY_MAX.toLocaleString("en-US")}

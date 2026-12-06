@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
+import { GifButton } from "@/components/GifButton";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
@@ -348,6 +349,7 @@ function GroupsContent() {
                 )}
                 <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-divider p-3">
                   <EmojiPicker onPick={(code) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${code}`.slice(0, 2000))} />
+                  <GifButton onAdd={(link) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${link}`.slice(0, 2000))} onError={setNote} />
                   <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message"} aria-label="Message" className={`${field} rounded-full`} />
                   <button type="submit" disabled={!draft.trim()} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send

@@ -118,3 +118,24 @@ export async function relatedCards(videoId: string, limit = 12): Promise<FeedCar
   const publicBase = mediaPublicBase();
   return ((Array.isArray(data) ? data : []) as FeedRow[]).map((r) => rowToCard(r, publicBase));
 }
+
+export type HashtagCount = { tag: string; videos: number };
+
+/** The most used hashtags on public videos (recent ones first), for the Trending page. */
+export async function trendingHashtags(limit = 20): Promise<HashtagCount[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc("trending_hashtags", { lim: limit });
+  if (error || !Array.isArray(data)) return [];
+  return (data as { tag: string; videos: number }[]).map((r) => ({ tag: r.tag, videos: Number(r.videos) }));
+}
+
+/** Public videos carrying a hashtag (in the title, description or tags), most watched first. */
+export async function hashtagCards(tag: string): Promise<{ cards: FeedCard[]; now: number }> {
+  const supabase = await createClient();
+  if (!supabase) return { cards: [], now: Date.now() };
+  const { data, error } = await supabase.rpc("hashtag_videos", { _tag: tag, lim: 200 });
+  if (error || !Array.isArray(data)) return { cards: [], now: Date.now() };
+  const publicBase = mediaPublicBase();
+  return { cards: (data as FeedRow[]).map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null })), now: Date.now() };
+}

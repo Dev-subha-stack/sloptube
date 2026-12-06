@@ -3,7 +3,7 @@
 // one feature at a time (Trending appears when feed goes on, and so on).
 // No imports on purpose, so `node --test` can load it directly.
 
-export type GuideKey = "home" | "shorts" | "posts" | "trending" | "subscriptions" | "library" | "history" | "watchLater" | "playlists" | "topRated" | "ratings" | "bugs" | "suggestions" | "updates" | "studio" | "messages" | "admin" | "groups" | "support" | "slopPlus" | "apply";
+export type GuideKey = "home" | "shorts" | "posts" | "trending" | "subscriptions" | "library" | "history" | "watchLater" | "playlists" | "topRated" | "ratings" | "bugs" | "suggestions" | "updates" | "studio" | "messages" | "admin" | "groups" | "support" | "slopPlus" | "apply" | "live" | "collabs";
 
 export type ShellFlags = {
   feed?: boolean;
@@ -19,6 +19,7 @@ export function mainGuide(f: ShellFlags): GuideKey[] {
   if (f.shorts) out.push("shorts");
   out.push("posts");
   if (f.feed) out.push("trending");
+  out.push("live");
   if (f.subscriptions) out.push("subscriptions");
   return out;
 }
@@ -41,7 +42,7 @@ export function searchShown(f: ShellFlags): boolean {
 
 /** Signed-in shortcuts: sloptube Studio and Messages. */
 export function accountGuide(signedIn: boolean): GuideKey[] {
-  return signedIn ? ["studio", "messages", "groups"] : [];
+  return signedIn ? ["studio", "collabs", "messages", "groups"] : [];
 }
 
 /** Extra links: Top rated and your ratings (with engagement), then What's new, Report a bug and Suggest a feature, which are always there. */

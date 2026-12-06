@@ -8,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
-import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, dmErrorText, dmProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
+import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
 import { useDmUnread } from "@/lib/store/dms";
 import { useSession } from "@/lib/store/session";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
@@ -34,8 +34,10 @@ type Message = {
   deleted_at: string | null;
   reactions: Record<string, string> | null;
   reply_to: string | null;
+  media_path: string | null;
+  media_type: "image" | "video" | null;
 };
-const MESSAGE_COLUMNS = "id, sender_id, recipient_id, body, created_at, read_at, edited_at, deleted_at, reactions, reply_to";
+const MESSAGE_COLUMNS = "id, sender_id, recipient_id, body, created_at, read_at, edited_at, deleted_at, reactions, reply_to, media_path, media_type";
 /** What a reply quote shows about the original message. */
 type Quote = { id: string; name: string; text: string; mine: boolean; found: boolean };
 
@@ -46,6 +48,37 @@ function ReplyIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+const mediaLinks = new Map<string, string>();
+
+/** A message's picture or video. Only the two people in the chat can get its link. */
+function DmMedia({ path, type }: { path: string; type: "image" | "video" }) {
+  const [url, setUrl] = useState<string | null>(() => mediaLinks.get(path) ?? null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (mediaLinks.has(path)) return setUrl(mediaLinks.get(path) ?? null);
+    let live = true;
+    void supabase.storage.from("dm-media").createSignedUrl(path, 3600).then(({ data }) => {
+      if (!live) return;
+      if (!data?.signedUrl) return setFailed(true);
+      mediaLinks.set(path, data.signedUrl);
+      setUrl(data.signedUrl);
+    });
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  if (failed) return <span className="mb-1 block text-[12px] italic opacity-80">Attachment unavailable</span>;
+  if (!url) return <span className="mb-1 block h-32 w-48 rounded-[10px] bg-black/10" aria-label="Loading attachment" />;
+  return type === "video" ? (
+    <video src={url} controls preload="metadata" className="mb-1 block max-h-72 max-w-full rounded-[10px]" onClick={(e) => e.stopPropagation()} data-dm-media="video" />
+  ) : (
+    <a href={url} target="_blank" rel="noopener noreferrer" data-external-ok onClick={(e) => e.stopPropagation()}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt="Attachment" loading="lazy" className="mb-1 block max-h-72 max-w-full rounded-[10px]" data-dm-media="image" />
+    </a>
+  );
+}
+
 type Person = { id: string; username: string; display_name: string; avatar_url: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -287,6 +320,7 @@ function MessageBubble({
               <span className={`line-clamp-2 block text-[13px] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
             </button>
           )}
+          {m.media_path && m.media_type && <DmMedia path={m.media_path} type={m.media_type} />}
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
@@ -314,7 +348,12 @@ function MessageBubble({
               </button>
               {confirmDelete ? (
                 <>
-                  <button type="button" onClick={() => void run(supabase.rpc("dm_delete", { _id: m.id }))} className={`${tool} font-medium text-[var(--error)]`} disabled={busy}>
+                  <button type="button" onClick={() => {
+                      const path = m.media_path;
+                      void run(supabase.rpc("dm_delete", { _id: m.id })).then((ok) => {
+                        if (ok && path) void supabase.storage.from("dm-media").remove([path]);
+                      });
+                    }} className={`${tool} font-medium text-[var(--error)]`} disabled={busy}>
                     Delete?
                   </button>
                   <button type="button" onClick={() => setConfirmDelete(false)} className={tool}>
@@ -404,6 +443,8 @@ function MessagesContent() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [replyId, setReplyId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const otherRef = useRef<string | null>(null);
@@ -449,6 +490,7 @@ function MessagesContent() {
     setError(null);
     setActiveId(null);
     setReplyId(null);
+    setAttachment(null);
     if (otherId) void loadThread(otherId);
   }, [otherId, loadThread]);
 
@@ -484,18 +526,37 @@ function MessagesContent() {
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!me || !otherId || sending) return;
-    const problem = dmProblem(draft);
+    const problem = dmSendProblem(draft, attachment !== null);
     if (problem) return setError(problem);
     setSending(true);
     setError(null);
+    let media: { media_path: string; media_type: "image" | "video" } | null = null;
+    if (attachment) {
+      const kind = dmMedia(attachment);
+      if (!kind.ok) {
+        setSending(false);
+        return setError(kind.error);
+      }
+      const path = `${me.id}/${Date.now()}.${kind.ext}`;
+      const up = await supabase.storage.from("dm-media").upload(path, attachment, { contentType: attachment.type });
+      if (up.error) {
+        setSending(false);
+        return setError("The attachment could not be uploaded. Try again.");
+      }
+      media = { media_path: path, media_type: kind.kind };
+    }
     const { data, error: err } = await supabase
       .from("direct_messages")
-      .insert({ sender_id: me.id, recipient_id: otherId, body: draft.trim(), reply_to: replyId })
+      .insert({ sender_id: me.id, recipient_id: otherId, body: draft.trim(), reply_to: replyId, ...(media ?? {}) })
       .select(MESSAGE_COLUMNS)
       .single();
     setSending(false);
-    if (err) return setError(dmErrorText(err.message));
+    if (err) {
+      if (media) void supabase.storage.from("dm-media").remove([media.media_path]);
+      return setError(dmErrorText(err.message));
+    }
     setDraft("");
+    setAttachment(null);
     setReplyId(null);
     setMessages((list) => (list && data && !list.some((x) => x.id === (data as Message).id) ? [...list, data as Message] : list));
     void loadConvos();
@@ -648,7 +709,35 @@ function MessagesContent() {
                 </button>
               </div>
             )}
-            <form onSubmit={send} className={`flex shrink-0 items-end gap-2 p-2 sm:p-3 ${replying ? "" : "border-t border-divider"}`}>
+            {attachment && (
+              <div className="flex shrink-0 items-center gap-3 border-t border-divider px-3 py-2 text-[13px] text-text sm:px-4" data-dm-attachment>
+                <span className="min-w-0 flex-1 truncate">Attached: {attachment.name}</span>
+                <button type="button" onClick={() => setAttachment(null)} className="text-[var(--link)]">
+                  Remove
+                </button>
+              </div>
+            )}
+            <form onSubmit={send} className={`flex shrink-0 items-end gap-2 p-2 sm:p-3 ${replying || attachment ? "" : "border-t border-divider"}`}>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  const kind = dmMedia(f);
+                  if (!kind.ok) return setError(kind.error);
+                  setError(null);
+                  setAttachment(f);
+                }}
+              />
+              <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a picture, GIF or video" title="Attach a picture, GIF or video (up to 25 MB)" className="grid h-10 w-9 shrink-0 place-items-center rounded-full text-icon hover:bg-hover" data-dm-attach>
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
+                  <path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5Z" />
+                </svg>
+              </button>
               <EmojiPicker
                 onPick={(code) => setDraft((current) => (current && !/\s$/.test(current) ? current + " " + code : current + code))}
               />
@@ -672,7 +761,7 @@ function MessagesContent() {
                 aria-label="Message"
                 className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
               />
-              <button type="submit" disabled={sending || !draft.trim()} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
+              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />
               </button>
             </form>

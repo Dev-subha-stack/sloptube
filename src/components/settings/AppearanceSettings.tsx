@@ -19,6 +19,7 @@ import {
   type FontSize,
 } from "@/lib/appearance";
 import { applyTheme, readTheme, type Theme } from "@/lib/theme";
+import { BadgeSettings } from "./BadgeSettings";
 
 const ACCENT_LABEL: Record<Accent, string> = { red: "Red", blue: "Blue", green: "Green", purple: "Purple", orange: "Orange" };
 const BACKGROUND_LABEL: Record<Background, string> = { default: "Default", ocean: "Ocean", sunset: "Sunset", aurora: "Aurora" };
@@ -198,6 +199,7 @@ export function AppearanceSettings() {
           <input type="checkbox" checked={a.reducedMotion} onChange={(e) => update({ reducedMotion: e.target.checked })} className="h-4 w-4 accent-[var(--link)]" />
           Fewer animations
         </label>
+        <BadgeSettings />
       </div>
     </section>
   );

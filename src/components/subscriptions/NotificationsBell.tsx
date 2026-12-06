@@ -72,6 +72,7 @@ async function fetchDb(): Promise<DbNotification[]> {
 function dbHref(n: DbNotification): string {
   if (n.type === "bug" && n.bug_report_id) return `/bugs/${n.bug_report_id}`;
   if (n.type === "slop_plus_gift") return "/slop-plus";
+  if (n.type === "collab") return "/collabs";
   if (n.type === "ticket") return "/support";
   if (n.type === "application") return "/apply";
   if (n.type === "timeout") return "/support";

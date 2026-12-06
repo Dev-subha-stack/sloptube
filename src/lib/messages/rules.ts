@@ -67,3 +67,46 @@ export function groupErrorText(message: string): string {
   if (message.includes("group_not_found")) return "That message is gone.";
   return "That didn't work. Try again.";
 }
+
+export const GIF_MAX_BYTES = 8 * 1024 * 1024;
+
+/** Why this file can't be added as a GIF, or null. */
+export function gifProblem(file: { type: string; size: number }): string | null {
+  if (file.type !== "image/gif") return "Pick a GIF file.";
+  if (file.size > GIF_MAX_BYTES) return "GIFs can be up to 8 MB.";
+  return null;
+}
+
+export const DM_MEDIA_MAX_BYTES = 25 * 1024 * 1024;
+const DM_MEDIA: Record<string, { kind: "image" | "video"; ext: string }> = {
+  "image/png": { kind: "image", ext: "png" },
+  "image/jpeg": { kind: "image", ext: "jpg" },
+  "image/webp": { kind: "image", ext: "webp" },
+  "image/gif": { kind: "image", ext: "gif" },
+  "video/mp4": { kind: "video", ext: "mp4" },
+  "video/webm": { kind: "video", ext: "webm" },
+};
+
+/** What a message attachment is (picture or video), or why it can't be sent. */
+export function dmMedia(file: { type: string; size: number }): { ok: true; kind: "image" | "video"; ext: string } | { ok: false; error: string } {
+  const m = DM_MEDIA[file.type];
+  if (!m) return { ok: false, error: "Attach a picture (PNG, JPG, WebP, GIF) or a video (MP4, WebM)." };
+  if (file.size > DM_MEDIA_MAX_BYTES) return { ok: false, error: "Attachments can be up to 25 MB." };
+  return { ok: true, ...m };
+}
+
+/** A message needs text or an attachment. */
+export function dmSendProblem(body: string, hasMedia: boolean): string | null {
+  if (hasMedia && !body.trim()) return null;
+  return dmProblem(body);
+}
+
+export function collabErrorText(message: string): string {
+  if (message.includes("collab_no_channel")) return "No channel has that handle.";
+  if (message.includes("collab_self")) return "You can't invite your own channel.";
+  if (message.includes("collab_limit")) return "A video can have up to 5 collaborators.";
+  if (message.includes("collab_already")) return "That channel is already invited.";
+  if (message.includes("timed_out")) return "You're timed out and can't invite collaborators right now.";
+  if (message.includes("collab_not_found")) return "That invitation is gone.";
+  return "That didn't work. Try again.";
+}

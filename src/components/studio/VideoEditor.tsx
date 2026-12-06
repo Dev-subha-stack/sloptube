@@ -1,5 +1,6 @@
 "use client";
 
+import { CollabEditor } from "@/components/collabs/Collabs";
 import Link from "next/link";
 import { ThumbnailEditor } from "@/components/upload/ThumbnailEditor";
 import { useRouter } from "next/navigation";
@@ -338,6 +339,12 @@ export function VideoEditor({
               }}
             />
           </Box>
+
+          {!preview && (
+            <Box title="Collaborators" hint="Invite up to 5 other channels by their handle. Each one shows on the video once they accept.">
+              <CollabEditor videoId={video.id} />
+            </Box>
+          )}
 
           <Box title="Tags" hint={`Tags help people find your video when they misspell a word. Separate them with commas, up to ${TAGS_MAX}.`}>
             <Field label="Tags" error={tagError}>

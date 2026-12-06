@@ -96,7 +96,7 @@ export function EmojiText({ text }: { text: string }) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt="" className="h-14 w-14 object-contain" />
-              <span className="mt-1 whitespace-nowrap text-[12px] text-text-2">:${p.name}:</span>
+              <span className="mt-1 whitespace-nowrap text-[12px] text-text-2">:{p.name}:</span>
             </span>
           </span>
         ),
@@ -157,7 +157,7 @@ export function EmojiPicker({ onPick }: { onPick: (code: string) => void }) {
             <div className="mt-2 flex items-center gap-3 border-t border-divider pt-2" data-emoji-live-preview={shown}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={map.get(shown)} alt="" className="h-12 w-12 object-contain" />
-              <span className="min-w-0 truncate text-[13px] text-text">:${shown}:</span>
+              <span className="min-w-0 truncate text-[13px] text-text">:{shown}:</span>
             </div>
           )}
       </PopoverContent>
