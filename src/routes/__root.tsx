@@ -188,7 +188,7 @@ function RootComponent() {
             {session.flagPanel && <FlagPanel initial={session.flagPanel} />}
             <div className="flex">
               <Guide />
-              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0>
+              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0">
                 <main id="content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                   {down ? (
                     <Maintenance />
