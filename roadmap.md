@@ -133,3 +133,18 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 - [ ] OG badge (joined before Nov 16); full username reset; admin panel, bug report, suggest in 3-line menu
 - [ ] Staff can reset titles/descriptions
 - [ ] Removed comments kept 30 days in a filter with undo
+
+
+## Dec 6 requested additions
+- [x] Group messages: reply/react/edit/delete; post comment replies — signed-in browser checks passed.
+- [x] Standard video uploads 100 MB; Slop+ stays 200 MB (user confirmed).
+- [x] External-link screen except sloptube and YouTube — browser-checked on the Patreon button.
+- [x] Hashtags in text, /hashtag pages, Trending hashtags — browser-checked.
+- [x] Live: Go live with OBS through YouTube Live (free), /live list and stream page with chat — start/list/end browser-checked.
+- [x] GIF uploads in video comments, post comments and group chats — browser-checked in a post comment; custom emoji hover label fixed.
+- [x] DM attachments (pictures, GIFs, videos up to 25 MB) — send/reload/delete browser-checked.
+- [x] Hide your own badges in Settings > Appearance — not tried in the browser (test account has no badges).
+- [x] Collaborations: invite from Studio video page, accept on /collabs, shown on the watch page — not tried end to end with two real channels; collaborator videos are not listed on the collaborator's channel page yet.
+- [x] 19 public videos with no picture got one made from the video.
+- [ ] Why those uploads lost their picture is not found yet.
+- [ ] Speed: database reads measured at a few ms each; no change made.
