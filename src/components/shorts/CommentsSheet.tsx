@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { CommentsSection } from "@/components/comments/CommentsSection";
-import { CloseIcon } from "@/components/icons";
 import type { CommentsInitial } from "@/lib/comments/types";
 import type { Short } from "@/lib/shorts/types";
 
@@ -44,16 +43,9 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
         role="dialog"
         aria-label="Comments"
         data-comments-sheet={current ? ("error" in current ? "error" : current.comments ? "ready" : "off") : "loading"}
-        className="fixed inset-x-0 bottom-0 z-50 flex h-[72dvh] flex-col rounded-t-xl bg-surface shadow-[var(--menu-shadow)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
+        className="fixed inset-x-0 bottom-0 z-50 flex h-[82dvh] flex-col overflow-hidden rounded-t-[22px] bg-[#0f0f0f] text-white shadow-[0_-12px_36px_rgba(0,0,0,0.5)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-divider pl-4 pr-2">
-          <span aria-hidden className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-[var(--active)] tab:hidden" />
-          <h2 className="text-[16px] font-medium text-text">Comments</h2>
-          <button type="button" aria-label="Close comments" onClick={onClose} data-comments-sheet-close className="grid h-10 w-10 place-items-center text-icon">
-            <CloseIcon className="h-6 w-6" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 [&_[data-comments]]:pt-2 [&_.sticky]:top-2">
+        <div className="min-h-0 flex-1 overflow-hidden [&_[data-comments]]:pt-0 [&_.sticky]:top-2">
           {!current && (
             <div className="mt-6 space-y-4" aria-hidden>
               {[0, 1, 2].map((i) => (
@@ -78,6 +70,8 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
               videoId={short.id}
               initial={current.comments}
               channel={{ name: short.channel.name, avatarUrl: short.channel.avatarUrl }}
+              embedded
+              onClose={onClose}
             />
           )}
         </div>
