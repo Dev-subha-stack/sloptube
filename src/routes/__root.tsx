@@ -79,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, interactive-widget=resizes-content" },
       { title: "sloptube" },
       { name: "description", content: "A video platform, built in the open one feature at a time." },
       { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" },
@@ -188,7 +188,7 @@ function RootComponent() {
             {session.flagPanel && <FlagPanel initial={session.flagPanel} />}
             <div className="flex">
               <Guide />
-              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0">
+              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0" data-messages-shell={pathname === "/messages" ? "" : undefined}>
                 <main id="content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                   {down ? (
                     <Maintenance />
@@ -199,7 +199,7 @@ function RootComponent() {
                   )}
                 </main>
                 <PlayerHost />
-                <SiteFooter />
+                {pathname === "/messages" ? null : <SiteFooter />}
               </div>
               <MobileNav />
             </div>

@@ -683,27 +683,43 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
     grid-template-areas: "player" "info" "comments" "side";
   }
 
-  /* The composer in the mobile comments sheet is a visible, touch-friendly pill. */
+  /* Keep the mobile comment field and its action row on separate lines.
+     A horizontal flex wrapper made the textarea collapse when GIF/Cancel/Comment appeared. */
   [data-mobile-comment-composer] [data-comment-box] {
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
   }
 
-  [data-mobile-comment-composer] [data-comment-box] > div {
-    display: flex;
+  [data-mobile-comment-composer] [data-comment-box] > div:last-child {
+    display: block;
     min-width: 0;
-    min-height: 48px;
+    min-height: 0;
     flex: 1;
-    align-items: center;
     border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  [data-mobile-comment-composer] [data-comment-box] > div:last-child > div:first-child {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    border: 0 !important;
     border-radius: 9999px;
     background: #272727;
     padding: 0 16px;
   }
 
-  [data-mobile-comment-composer] [data-comment-box] > div > div {
+  [data-mobile-comment-composer] [data-comment-box] > div:last-child > .mt-2 {
+    display: flex;
     width: 100%;
-    border: 0 !important;
+    min-height: 40px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
   }
 
   [data-mobile-comment-composer] [data-comment-box] textarea {
