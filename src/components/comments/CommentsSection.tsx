@@ -76,10 +76,15 @@ export function CommentsSection({
   videoId,
   initial,
   channel,
+  embedded = false,
+  onClose,
 }: {
   videoId: string;
   initial: CommentsInitial;
   channel: { name: string; avatarUrl: string | null };
+  /** Render directly inside a parent sheet (used by Snips). */
+  embedded?: boolean;
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const init = useComments((s) => s.init);
@@ -92,7 +97,7 @@ export function CommentsSection({
   const post = useComments((s) => s.post);
   const user = useSession((s) => s.user);
   const [now, setNow] = useState(initial.now);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(embedded);
   const sort = useComments((s) => s.sort);
   const setSort = useComments((s) => s.setSort);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -184,10 +189,10 @@ export function CommentsSection({
   // outside transformed page wrappers and above the site footer.
   const commentsPanel = (
     <>
-        {mobileOpen && <button type="button" aria-label="Close comments" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-[69] bg-black/60 tab:hidden" data-mobile-comments-backdrop />}
-        <section className={`px-3 pb-8 pt-6 tab:px-0 ${mobileOpen ? "fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] bottom-0 z-[70] flex flex-col overflow-hidden rounded-t-[18px] bg-[#0f0f0f] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200" : "hidden tab:block"} tab:static tab:top-auto tab:bottom-auto tab:h-auto tab:max-h-none tab:overflow-visible tab:rounded-none tab:bg-transparent tab:text-inherit tab:shadow-none tab:animate-none`} data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments" aria-modal={mobileOpen ? "true" : undefined} role={mobileOpen ? "dialog" : undefined} data-mobile-comments-sheet={mobileOpen ? "open" : "closed"}>
-          <button type="button" aria-label="Drag handle; swipe down to close comments" onClick={() => setMobileOpen(false)} onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => { const start = touchStartY.current; const end = event.changedTouches[0]?.clientY; touchStartY.current = null; if (start !== null && end !== undefined && end - start > 70) setMobileOpen(false); }} className="mx-auto mb-3 mt-2 h-5 w-full shrink-0 touch-pan-y tab:hidden" data-mobile-comments-drag-handle><span className="mx-auto block h-1 w-10 rounded-full bg-[#5f5f5f]" /></button>
-          <div className="mb-4 flex shrink-0 items-center justify-between tab:hidden"><h2 className="text-[22px] font-semibold">Comments <span className="text-[16px] font-normal text-[#aaa]">{view.count.toLocaleString("en-US")}</span></h2><div className="flex items-center gap-5"><span className="text-xl text-[#aaa]" aria-label="Comment information">ⓘ</span><button type="button" onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center text-[28px] leading-none text-white" aria-label="Close comments">×</button></div></div>
+        {mobileOpen && !embedded && <button type="button" aria-label="Close comments" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-[69] bg-black/60 tab:hidden" data-mobile-comments-backdrop />}
+        <section className={`px-3 pb-8 pt-6 tab:px-0 ${mobileOpen ? (embedded ? "relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0f0f0f] text-white" : "fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] bottom-0 z-[70] flex flex-col overflow-hidden rounded-t-[18px] bg-[#0f0f0f] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200") : "hidden tab:block"} tab:static tab:top-auto tab:bottom-auto tab:h-auto tab:max-h-none tab:overflow-visible tab:rounded-none tab:bg-transparent tab:text-inherit tab:shadow-none tab:animate-none`} data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments" aria-modal={mobileOpen ? "true" : undefined} role={mobileOpen ? "dialog" : undefined} data-mobile-comments-sheet={mobileOpen ? "open" : "closed"}>
+          <button type="button" aria-label="Drag handle; swipe down to close comments" onClick={() => (embedded ? onClose?.() : setMobileOpen(false))} onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => { const start = touchStartY.current; const end = event.changedTouches[0]?.clientY; touchStartY.current = null; if (start !== null && end !== undefined && end - start > 70) (embedded ? onClose?.() : setMobileOpen(false)); }} className="mx-auto mb-3 mt-2 h-5 w-full shrink-0 touch-pan-y tab:hidden" data-mobile-comments-drag-handle><span className="mx-auto block h-1 w-10 rounded-full bg-[#5f5f5f]" /></button>
+          <div className="mb-4 flex shrink-0 items-center justify-between tab:hidden"><h2 className="text-[22px] font-semibold">Comments <span className="text-[16px] font-normal text-[#aaa]">{view.count.toLocaleString("en-US")}</span></h2><div className="flex items-center gap-5"><span className="text-xl text-[#aaa]" aria-label="Comment information">ⓘ</span><button type="button" onClick={() => (embedded ? onClose?.() : setMobileOpen(false))} className="grid h-9 w-9 place-items-center text-[28px] leading-none text-white" aria-label="Close comments">×</button></div></div>
           <div className="mb-3 flex shrink-0 items-center gap-2 tab:hidden" data-mobile-comment-sorts>{(["top", "newest"] as const).map((value) => <button key={value} type="button" onClick={() => void setSort(value)} aria-pressed={sort === value} className={`rounded-full px-5 py-2 text-[14px] font-medium ${sort === value ? "bg-white text-black" : "bg-[#272727] text-white"}`}>{value === "top" ? "Top" : "Newest"}</button>)}</div>
           <div className="-mx-3 mb-4 shrink-0 bg-[#272727] px-4 py-3 text-[13px] leading-5 text-[#e5e5e5] tab:hidden">Remember to keep comments respectful by following the YouTube Community Guidelines. <span className="text-[#3ea6ff]">Learn more</span></div>
           {off ? (
@@ -276,7 +281,7 @@ export function CommentsSection({
       <div className="mb-3 flex items-center gap-2"><span className="text-[18px] font-semibold">Comments</span><span className="text-[14px] text-[#bdbdbd]">{view.count.toLocaleString("en-US")}</span><span className="ml-auto flex items-center gap-1.5" aria-hidden><span className="h-2 w-3 rounded-full bg-white" /><span className="h-2 w-2 rounded-full bg-[#777]" /><span className="h-2 w-2 rounded-full bg-[#777]" /></span></div>
       <div className="flex items-center gap-3">{viewer?.avatarUrl ? <Avatar name={viewer.name} url={viewer.avatarUrl} size={28} /> : <AccountCircleIcon className="h-8 w-8 shrink-0 text-[#aaa]" />}<span className="min-w-0 flex-1 truncate rounded-full bg-[#3f3f3f] px-4 py-2 text-[14px] text-[#bdbdbd]">Comment...</span></div>
     </button>}
-    {mobileOpen ? createPortal(commentsPanel, document.body) : commentsPanel}
+    {embedded ? commentsPanel : mobileOpen ? createPortal(commentsPanel, document.body) : commentsPanel}
     </>
     </EmojiProvider>
   );
