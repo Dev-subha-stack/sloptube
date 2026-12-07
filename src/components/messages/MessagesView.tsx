@@ -446,7 +446,7 @@ function MessagesContent() {
   const [attachment, setAttachment] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
   const otherRef = useRef<string | null>(null);
   otherRef.current = otherId;
 
@@ -520,7 +520,11 @@ function MessagesContent() {
   }, [me, loadConvos, refreshBadge]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    const list = thread.current;
+    if (!list) return;
+    // Scroll only the conversation list; scrollIntoView also moved the document
+    // and exposed the site footer underneath the fixed mobile navigation.
+    list.scrollTop = list.scrollHeight;
   }, [messages?.length]);
 
   async function send(e: FormEvent) {
@@ -598,7 +602,7 @@ function MessagesContent() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-56px)] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider" data-dm-view>
+    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] sm:rounded-[12px] sm:border sm:border-divider tab:h-[calc(100dvh-88px)]" data-dm-view>
       <aside className={`w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
         <h1 className="px-4 pb-1 pt-4 text-[20px] text-text">Messages</h1>
         <NewChat onPick={(p) => open(p.id)} />
@@ -659,7 +663,7 @@ function MessagesContent() {
                 <span className="h-4 w-32 bg-skeleton" />
               )}
             </header>
-            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-dm-thread>
+            <div ref={thread} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-dm-thread>
               {messages === null && <p className="text-center text-[14px] text-text-2">Loading...</p>}
               {messages?.length === 0 && <p className="text-center text-[14px] text-text-2">Say hi to {other?.display_name ?? "them"}.</p>}
               {messages?.map((m, i) => {
@@ -689,7 +693,6 @@ function MessagesContent() {
                   </div>
                 );
               })}
-              <div ref={bottom} />
             </div>
             {replying && (
               <div className="anim-in flex shrink-0 items-center gap-3 border-t border-divider bg-[var(--hover)] px-3 py-2 sm:px-4" data-dm-replying>
@@ -759,6 +762,7 @@ function MessagesContent() {
                 }}
                 placeholder={replying ? "Write a reply" : "Write a message"}
                 aria-label="Message"
+                data-dm-composer
                 className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
               />
               <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
