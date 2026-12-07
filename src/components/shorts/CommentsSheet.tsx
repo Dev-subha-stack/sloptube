@@ -48,6 +48,7 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
       <aside
         role="dialog"
         aria-label="Comments"
+        aria-modal="true"
         data-comments-sheet={current ? ("error" in current ? "error" : current.comments ? "ready" : "off") : "loading"}
         className="fixed inset-x-0 bottom-0 z-[70] flex h-[82dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] flex-col overflow-hidden rounded-t-[22px] bg-[#0f0f0f] text-white shadow-[0_-12px_36px_rgba(0,0,0,0.5)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
       >
