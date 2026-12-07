@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CommentsSection } from "@/components/comments/CommentsSection";
 import type { CommentsInitial } from "@/lib/comments/types";
 import type { Short } from "@/lib/shorts/types";
@@ -14,6 +15,11 @@ type Loaded = { id: string; comments: CommentsInitial | null } | { id: string; e
  */
 export function CommentsSheet({ short, onClose }: { short: Short; onClose: () => void }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     let stop = false;
@@ -36,14 +42,14 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
 
   const current = loaded && loaded.id === short.id ? loaded : null;
 
-  return (
+  const panel = (
     <>
-      <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/40 tab:hidden" />
+      <div aria-hidden onClick={onClose} className="fixed inset-0 z-[69] bg-black/60 tab:hidden" data-comments-sheet-backdrop />
       <aside
         role="dialog"
         aria-label="Comments"
         data-comments-sheet={current ? ("error" in current ? "error" : current.comments ? "ready" : "off") : "loading"}
-        className="fixed inset-x-0 bottom-0 z-50 flex h-[82dvh] flex-col overflow-hidden rounded-t-[22px] bg-[#0f0f0f] text-white shadow-[0_-12px_36px_rgba(0,0,0,0.5)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
+        className="fixed inset-x-0 bottom-0 z-[70] flex h-[82dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] flex-col overflow-hidden rounded-t-[22px] bg-[#0f0f0f] text-white shadow-[0_-12px_36px_rgba(0,0,0,0.5)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
       >
         <div className="min-h-0 flex-1 overflow-hidden [&_[data-comments]]:pt-0 [&_.sticky]:top-2">
           {!current && (
@@ -78,4 +84,6 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
       </aside>
     </>
   );
+
+  return portalReady ? createPortal(panel, document.body) : null;
 }
