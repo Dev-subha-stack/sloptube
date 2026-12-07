@@ -275,10 +275,10 @@ export function CommentsSection({
   return (
     <EmojiProvider videoId={videoId}>
     <>
-    {off ? <div className="mx-3 mt-5 rounded-2xl bg-[#272727] p-4 text-[14px] text-[#bdbdbd] tab:hidden" data-mobile-comments-off>Comments are turned off.</div> : <button type="button" onClick={() => setMobileOpen(true)} className="mx-3 mt-5 block w-[calc(100%-1.5rem)] rounded-2xl bg-[#272727] p-4 text-left text-white tab:hidden" aria-label={`Open comments, ${view.count} comments`} data-mobile-comments-preview>
+    {!embedded && (off ? <div className="mx-3 mt-5 rounded-2xl bg-[#272727] p-4 text-[14px] text-[#bdbdbd] tab:hidden" data-mobile-comments-off>Comments are turned off.</div> : <button type="button" onClick={() => setMobileOpen(true)} className="mx-3 mt-5 block w-[calc(100%-1.5rem)] rounded-2xl bg-[#272727] p-4 text-left text-white tab:hidden" aria-label={`Open comments, ${view.count} comments`} data-mobile-comments-preview>
       <div className="mb-3 flex items-center gap-2"><span className="text-[18px] font-semibold">Comments</span><span className="text-[14px] text-[#bdbdbd]">{view.count.toLocaleString("en-US")}</span><span className="ml-auto flex items-center gap-1.5" aria-hidden><span className="h-2 w-3 rounded-full bg-white" /><span className="h-2 w-2 rounded-full bg-[#777]" /><span className="h-2 w-2 rounded-full bg-[#777]" /></span></div>
       <div className="flex items-center gap-3">{viewer?.avatarUrl ? <Avatar name={viewer.name} url={viewer.avatarUrl} size={28} /> : <AccountCircleIcon className="h-8 w-8 shrink-0 text-[#aaa]" />}<span className="min-w-0 flex-1 truncate rounded-full bg-[#3f3f3f] px-4 py-2 text-[14px] text-[#bdbdbd]">Comment...</span></div>
-    </button>}
+    </button>)}
     {embedded ? commentsPanel : mobileOpen ? createPortal(commentsPanel, document.body) : commentsPanel}
     </>
     </EmojiProvider>
