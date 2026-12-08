@@ -369,6 +369,36 @@ export type Database = {
           },
         ]
       }
+      chat_presence: {
+        Row: {
+          last_seen_at: string
+          typing_at: string | null
+          typing_chat: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_seen_at?: string
+          typing_at?: string | null
+          typing_chat?: string | null
+          user_id: string
+        }
+        Update: {
+          last_seen_at?: string
+          typing_at?: string | null
+          typing_chat?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comment_likes: {
         Row: {
           comment_id: string
@@ -1080,6 +1110,8 @@ export type Database = {
           edited_at: string | null
           group_id: string
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           reply_to: string | null
           sender_id: string
@@ -1092,6 +1124,8 @@ export type Database = {
           edited_at?: string | null
           group_id: string
           id?: string
+          media_path?: string | null
+          media_type?: string | null
           reactions?: NonNullable<Json>
           reply_to?: string | null
           sender_id: string
@@ -1103,6 +1137,8 @@ export type Database = {
           edited_at?: string | null
           group_id?: string
           id?: string
+          media_path?: string | null
+          media_type?: string | null
           reactions?: NonNullable<Json>
           reply_to?: string | null
           sender_id?: string
@@ -1135,7 +1171,9 @@ export type Database = {
         Row: {
           avatar_path: string | null
           created_at: string
+          description: string
           id: string
+          is_public: boolean
           kind: string
           name: string
           owner_id: string | null
@@ -1146,7 +1184,9 @@ export type Database = {
         Insert: {
           avatar_path?: string | null
           created_at?: string
+          description?: string
           id?: string
+          is_public?: boolean
           kind?: string
           name: string
           owner_id?: string | null
@@ -1156,7 +1196,9 @@ export type Database = {
         Update: {
           avatar_path?: string | null
           created_at?: string
+          description?: string
           id?: string
+          is_public?: boolean
           kind?: string
           name?: string
           owner_id?: string | null
@@ -1169,6 +1211,33 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_invites: {
+        Row: {
+          code: string
+          created_at: string
+          group_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          group_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          group_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_invites_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "group_chats"
             referencedColumns: ["id"]
           },
         ]
@@ -1320,6 +1389,7 @@ export type Database = {
           comment_id: string | null
           created_at: string
           id: string
+          link: string | null
           message: string
           read: boolean
           read_at: string | null
@@ -1334,6 +1404,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          link?: string | null
           message: string
           read?: boolean
           read_at?: string | null
@@ -1347,6 +1418,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          link?: string | null
           message?: string
           read?: boolean
           read_at?: string | null
@@ -3690,6 +3762,42 @@ export type Database = {
           width: number
         }[]
       }
+      group_add_me: { Args: { p_group: string }; Returns: string }
+      group_browse: {
+        Args: { p_q?: string }
+        Returns: {
+          avatar_path: string
+          description: string
+          id: string
+          joined: boolean
+          members: number
+          name: string
+          theme_color: string
+        }[]
+      }
+      group_create: {
+        Args: { p_description?: string; p_name: string; p_public?: boolean }
+        Returns: string
+      }
+      group_invite_code: {
+        Args: { p_group: string; p_reset?: boolean }
+        Returns: string
+      }
+      group_invite_preview: {
+        Args: { p_code: string }
+        Returns: {
+          avatar_path: string
+          description: string
+          id: string
+          joined: boolean
+          members: number
+          name: string
+          theme_color: string
+        }[]
+      }
+      group_join: { Args: { p_code: string }; Returns: string }
+      group_join_public: { Args: { p_group: string }; Returns: string }
+      group_media_group: { Args: { _name: string }; Returns: string }
       group_message_edit: {
         Args: { _body: string; _id: string }
         Returns: {
@@ -3699,6 +3807,8 @@ export type Database = {
           edited_at: string | null
           group_id: string
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           reply_to: string | null
           sender_id: string
@@ -3719,6 +3829,8 @@ export type Database = {
           edited_at: string | null
           group_id: string
           id: string
+          media_path: string | null
+          media_type: string | null
           reactions: NonNullable<Json>
           reply_to: string | null
           sender_id: string
@@ -3730,6 +3842,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      group_new_code: { Args: Record<PropertyKey, never>; Returns: string }
       has_permission: { Args: { perm: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -3763,6 +3876,13 @@ export type Database = {
         Returns: boolean
       }
       history_paused: { Args: Record<PropertyKey, never>; Returns: boolean }
+      home_scores: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          score: number
+          video_id: string
+        }[]
+      }
       home_videos: {
         Args: { exclude_shorts?: boolean; lim?: number }
         Returns: {
@@ -4011,6 +4131,7 @@ export type Database = {
           comment_id: string
           created_at: string
           id: string
+          link: string
           message: string
           read: boolean
           type: string
@@ -4150,6 +4271,11 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      presence_online: { Args: { p_users: string[] }; Returns: string[] }
+      presence_sync: {
+        Args: { p_chat?: string; p_typing?: boolean }
+        Returns: Json
       }
       processing_flag_on: { Args: { uid: string }; Returns: boolean }
       purge_trash: { Args: { lim?: number }; Returns: number }
