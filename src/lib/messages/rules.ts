@@ -65,6 +65,15 @@ export function groupErrorText(message: string): string {
   if (message.includes("group_too_long")) return `Messages can be at most ${DM_MAX} characters.`;
   if (message.includes("group_bad_reply")) return "You can only reply to messages in this group.";
   if (message.includes("group_not_found")) return "That message is gone.";
+  if (message.includes("group_bad_name")) return "Give the group a name of 1 to 60 characters.";
+  if (message.includes("group_too_many")) return "You can own up to 25 groups.";
+  if (message.includes("group_not_allowed")) return "This account can't use groups.";
+  if (message.includes("group_bad_invite")) return "That invite link doesn't work any more.";
+  if (message.includes("group_full")) return "That group is full.";
+  if (message.includes("group_not_manager")) return "Only the group's owner or admins can do that.";
+  if (message.includes("group_not_signed_in")) return "Sign in first.";
+  if (message.includes("group_media_slop_plus")) return "Only Slop+ members can send pictures, videos and GIFs in this chat.";
+  if (message.includes("group_bad_media")) return "That attachment can't be sent.";
   return "That didn't work. Try again.";
 }
 
@@ -93,6 +102,23 @@ export function dmMedia(file: { type: string; size: number }): { ok: true; kind:
   if (!m) return { ok: false, error: "Attach a picture (PNG, JPG, WebP, GIF) or a video (MP4, WebM)." };
   if (file.size > DM_MEDIA_MAX_BYTES) return { ok: false, error: "Attachments can be up to 25 MB." };
   return { ok: true, ...m };
+}
+
+/** The size a chat picture is saved at: the longer side at most 1920, never bigger than the original. */
+export function chatImagePlan(width: number, height: number, maxSide = 1920): { width: number; height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height, 1));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+/** Who may send pictures, videos and GIFs in a group: in the Community chat only Slop+ members (and admins); everywhere else every member. */
+export function canSendGroupMedia(kind: "user" | "global_all" | "global_slop_plus", who: { slopPlus: boolean; admin: boolean }): boolean {
+  return kind !== "global_all" || who.slopPlus || who.admin;
+}
+
+/** The @name being typed at the end of the text ("" right after @), or null. */
+export function mentionQuery(text: string): string | null {
+  const m = /(?:^|[^A-Za-z0-9_@/.])@([A-Za-z0-9_]{0,30})$/.exec(text);
+  return m ? (m[1] ?? "").toLowerCase() : null;
 }
 
 /** A message needs text or an attachment. */

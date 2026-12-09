@@ -129,7 +129,7 @@ export function FeedView({
         <div className={frame} data-feed-state="ready">
           <Header title={title} kind={kind} />
           {featured && <FeaturedVideo video={featured} now={state.now} />}
-          {featured && <h2 className="mb-3 mt-5 px-3 text-[19px] font-bold leading-7 text-text sm:mb-4 sm:mt-0 sm:px-0 sm:text-[20px]">Latest videos</h2>}
+          {featured && <h2 className="mb-3 mt-5 px-3 text-[19px] font-bold leading-7 text-text sm:mb-4 sm:mt-0 sm:px-0 sm:text-[20px]">Recommended for you</h2>}
           <FeedGrid kind={kind} initial={page} now={state.now} ranked={kind === "trending"} shelf={shelf} />
         </div>
       );

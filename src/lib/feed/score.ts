@@ -21,3 +21,12 @@ export function trendingScore(views: number, publishedAt: string | number | Date
   if (hours > TRENDING_DAYS * 24) return 0;
   return v / Math.pow(Math.max(hours, 1), TRENDING_GRAVITY);
 }
+
+/** Cards in recommended order: highest score first; cards with no score keep their place at the end. */
+export function rankByScore<T extends { id: string }>(cards: readonly T[], scores: readonly { video_id: string; score: number }[]): T[] {
+  const by = new Map(scores.map((s) => [s.video_id, Number(s.score)]));
+  return cards
+    .map((c, i) => ({ c, i, s: by.get(c.id) }))
+    .sort((a, b) => (b.s ?? -1) - (a.s ?? -1) || a.i - b.i)
+    .map((x) => x.c);
+}

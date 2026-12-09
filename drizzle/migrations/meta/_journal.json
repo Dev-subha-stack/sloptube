@@ -372,6 +372,13 @@
       "when": 1796721641198,
       "tag": "0052_group_invites_media_mentions_presence_home_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796786567094,
+      "tag": "0053_community_gif_links_count_as_media",
+      "breakpoints": true
     }
   ]
 }

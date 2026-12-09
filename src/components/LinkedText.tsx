@@ -12,6 +12,16 @@ export function LinkedText({ text }: { text: string }) {
           <Link key={i} href={`/hashtag/${encodeURIComponent(p.tag)}`} className="text-[var(--link)] hover:underline" data-hashtag={p.tag}>
             {p.text}
           </Link>
+        ) : p.kind === "mention" ? (
+          p.name === "everyone" ? (
+            <strong key={i} className="rounded-[4px] bg-[var(--active)] px-1 font-medium" data-mention="everyone">
+              {p.text}
+            </strong>
+          ) : (
+            <Link key={i} href={`/@${p.name}`} className="rounded-[4px] bg-[var(--active)] px-1 font-medium text-[var(--link)] hover:underline" data-mention={p.name}>
+              {p.text}
+            </Link>
+          )
         ) : p.kind === "gif" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} src={p.src} alt="GIF" loading="lazy" className="my-1 block max-h-48 max-w-full rounded-[8px]" data-gif />

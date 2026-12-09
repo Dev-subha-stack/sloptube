@@ -55,6 +55,7 @@ type DbNotification = {
   created_at: string;
   actor_name: string | null;
   actor_avatar_url: string | null;
+  link?: string | null;
 };
 
 async function fetchUploads(): Promise<FeedCard[]> {
@@ -70,6 +71,7 @@ async function fetchDb(): Promise<DbNotification[]> {
 }
 
 function dbHref(n: DbNotification): string {
+  if (n.link && n.link.startsWith("/") && !n.link.startsWith("//")) return n.link;
   if (n.type === "bug" && n.bug_report_id) return `/bugs/${n.bug_report_id}`;
   if (n.type === "slop_plus_gift") return "/slop-plus";
   if (n.type === "collab") return "/collabs";

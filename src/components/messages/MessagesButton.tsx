@@ -63,6 +63,16 @@ export function MessagesButton({ userId }: { userId: string }) {
     };
   }, [userId, refresh]);
 
+  // Marks this account online while the site is open and in view.
+  useEffect(() => {
+    const beat = () => {
+      if (document.visibilityState === "visible" && !/^\/(messages|groups)/.test(window.location.pathname)) void supabase.rpc("presence_sync", {});
+    };
+    beat();
+    const t = setInterval(beat, 60_000);
+    return () => clearInterval(t);
+  }, [userId]);
+
   const label = count > 0 ? "Messages, " + count + " unread" : "Messages";
   return (
     <Link href="/messages" aria-label={label} title="Messages" className="press relative grid h-8 w-8 place-items-center rounded-full text-icon hover:bg-hover sm:h-10 sm:w-10" data-dm-button>

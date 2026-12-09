@@ -30,6 +30,7 @@ import { PathTracker } from "@/components/PathTracker";
 import { TopBar } from "@/components/TopBar";
 import { MobileNav } from "@/components/MobileNav";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
+import { GiftPopup } from "@/components/GiftPopup";
 import { PlayerHost } from "@/components/watch/Player";
 import { Logo } from "@/components/Logo";
 import { ErrorPage } from "@/components/launch/ErrorPage";
@@ -179,6 +180,7 @@ function RootComponent() {
             <AnnouncementBanner />
             <SessionExtras />
             <ExternalLinkGuard />
+            <GiftPopup />
             <Suspense fallback={null}>
               <OnboardingGuard />
             </Suspense>

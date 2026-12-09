@@ -32,12 +32,15 @@ export function linkify(text: string): TextPart[] {
   return parts;
 }
 
-export type RichPart = TextPart | { kind: "tag"; text: string; tag: string } | { kind: "gif"; src: string };
+export type RichPart = TextPart | { kind: "tag"; text: string; tag: string } | { kind: "gif"; src: string } | { kind: "mention"; text: string; name: string };
 
 const GIF_PATH = /^\/api\/public\/images\/gifs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.gif$/;
 
-/** The site's own address for an uploaded GIF link, or null. Only the path is used, so it always loads from this site. */
+const SNAP_GIF = /^https:\/\/media\.gifsnap\.com\/(?:gifs|stickers)\/[A-Za-z0-9_-]{1,120}\.(?:gif|webp)$/;
+
+/** The picture address for a GIF link, or null: a Gifsnap GIF as is, or the site's own path for an older uploaded GIF. */
 export function gifPath(href: string): string | null {
+  if (SNAP_GIF.test(href)) return href;
   try {
     const path = new URL(href).pathname;
     return GIF_PATH.test(path) ? path : null;
@@ -54,8 +57,28 @@ export function cleanHashtag(raw: string): string | null {
   return /^[\p{L}\p{N}_]{2,50}$/u.test(t) && !/^\d+$/.test(t) ? t : null;
 }
 
-/** linkify() plus #hashtags (links to the hashtag page) and uploaded GIFs (shown as pictures). */
+const MENTION_RE = /(^|[^A-Za-z0-9_@/.])@([A-Za-z0-9_]{3,30})/g;
+
+/** Splits @username pings out of plain text. */
+function withMentions(text: string): RichPart[] {
+  const out: RichPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MENTION_RE)) {
+    const start = (m.index ?? 0) + (m[1]?.length ?? 0);
+    if (start > last) out.push({ kind: "text", text: text.slice(last, start) });
+    out.push({ kind: "mention", text: `@${m[2]}`, name: (m[2] ?? "").toLowerCase() });
+    last = start + 1 + (m[2]?.length ?? 0);
+  }
+  if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return out;
+}
+
+/** linkify() plus #hashtags, @username pings, and GIFs (shown as pictures). */
 export function richParts(text: string): RichPart[] {
+  return richPartsNoMentions(text).flatMap((p) => (p.kind === "text" ? withMentions(p.text) : [p]));
+}
+
+function richPartsNoMentions(text: string): RichPart[] {
   const out: RichPart[] = [];
   for (const p of linkify(text)) {
     if (p.kind === "link") {

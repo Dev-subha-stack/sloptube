@@ -148,3 +148,15 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 - [x] 19 public videos with no picture got one made from the video.
 - [ ] Why those uploads lost their picture is not found yet.
 - [ ] Speed: database reads measured at a few ms each; no change made.
+
+## Dec 8-9 requested additions
+- [ ] FIRST: GIF picker from Gifsnap (safe GIFs only, no NSFW) — user asked Dec 9, before the rest
+- [x] Database: group invite links, browse, group attachments (Community = Slop+ only), pings, online/typing, Slop+ phase badge icons, Home scores (migration 0052)
+- [ ] Group creation fix (works in a browser check for onboarded accounts; move to group_create, show real errors)
+- [ ] Groups: invite link join page, browse page, public/invite-only switch
+- [ ] Media in group chats; GIFs in DMs; media compressor for chat attachments
+- [ ] Pings (@username) in groups with notification
+- [ ] Slop+ gift popup screen
+- [ ] Typing indicator and online status in DMs and groups
+- [ ] Stronger video compressor, same quality, 4K support
+- [ ] Home recommendation algorithm

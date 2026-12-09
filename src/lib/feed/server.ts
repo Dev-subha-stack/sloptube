@@ -103,6 +103,12 @@ export async function homeState(): Promise<FeedState> {
   const publicBase = mediaPublicBase();
   // Home never plays video in the grid: no hover clip source.
   const cards = rows.map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null }));
+  // Recommended order: home_scores() ranks by popularity, freshness and, when signed in, this person's subscriptions, history and likes.
+  const { data: scored } = await supabase.rpc("home_scores");
+  if (Array.isArray(scored) && scored.length) {
+    const { rankByScore } = await import("./score");
+    return { kind: "ready", page: { cards: rankByScore(cards, scored as { video_id: string; score: number }[]), next: null }, now: Date.now() };
+  }
   return { kind: "ready", page: { cards, next: null }, now: Date.now() };
 }
 
