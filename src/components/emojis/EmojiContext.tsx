@@ -130,7 +130,7 @@ export function EmojiPicker({ onPick }: { onPick: (code: string) => void }) {
         </svg>
       </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" collisionPadding={12} className="max-h-[min(320px,var(--radix-popover-content-available-height))] w-[248px] overflow-y-auto bg-surface p-2" role="menu" data-emoji-menu>
+      <PopoverContent side="top" align="start" collisionPadding={12} className="z-[80] max-h-[min(320px,var(--radix-popover-content-available-height))] w-[248px] max-w-[calc(100vw-24px)] overflow-y-auto bg-surface p-2" role="menu" data-emoji-menu>
           <div className="grid grid-cols-6 gap-1">
             {entries.map(([name, url]) => (
               <Button

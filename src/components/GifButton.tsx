@@ -64,7 +64,7 @@ export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (
           GIF
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" collisionPadding={12} className="flex max-h-[min(380px,var(--radix-popover-content-available-height))] w-[300px] flex-col bg-surface p-2" data-gif-menu>
+      <PopoverContent side="top" align="start" collisionPadding={12} className="z-[80] flex max-h-[min(380px,var(--radix-popover-content-available-height))] w-[300px] max-w-[calc(100vw-24px)] flex-col bg-surface p-2" data-gif-menu>
         <input
           value={q}
           autoFocus
