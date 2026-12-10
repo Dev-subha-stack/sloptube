@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { EmojiText } from "@/components/emojis/EmojiContext";
+import { ChatMedia } from "@/components/messages/ChatMedia";
 import { supabase } from "@/integrations/supabase/client";
 import { DM_MAX, DM_REACTIONS, dmProblem, groupErrorText, groupMessageActions, nextReaction, reactionChips } from "@/lib/messages/rules";
 import { timeAgo } from "@/lib/watch/format";
@@ -17,6 +18,8 @@ export type GroupMsg = {
   edited_at: string | null;
   reactions: Record<string, string> | null;
   reply_to: string | null;
+  media_path?: string | null;
+  media_type?: "image" | "video" | null;
   sender: { username: string; display_name: string; avatar_url: string | null } | null;
 };
 export type GroupQuote = { id: string; name: string; text: string; found: boolean };
@@ -132,7 +135,7 @@ export function GroupMessage({
               <button type="button" onClick={() => setEditing(false)} className="rounded-full px-3 py-1 text-[13px] text-text hover:bg-hover">
                 Cancel
               </button>
-              <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-[var(--link)] px-3 py-1 text-[13px] font-medium text-white disabled:opacity-40">
+              <button type="submit" disabled={busy || (!text.trim() && !m.media_path)} className="rounded-full bg-[var(--link)] px-3 py-1 text-[13px] font-medium text-white disabled:opacity-40">
                 Save
               </button>
             </div>
@@ -161,6 +164,7 @@ export function GroupMessage({
                 <span className={`line-clamp-2 block text-[13px] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
               </button>
             )}
+            {m.media_path && m.media_type && <ChatMedia bucket="group-media" path={m.media_path} type={m.media_type} />}
             <EmojiText text={m.body} />
             {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
           </div>
@@ -228,7 +232,11 @@ export function GroupMessage({
               <>
                 <button
                   type="button"
-                  onClick={() => void run(supabase.from("group_chat_messages").update({ deleted_at: new Date().toISOString() }).eq("id", m.id))}
+                  onClick={() =>
+                    void run(supabase.from("group_chat_messages").update({ deleted_at: new Date().toISOString() }).eq("id", m.id)).then((ok) => {
+                      if (ok && mine && m.media_path) void supabase.storage.from("group-media").remove([m.media_path]);
+                    })
+                  }
                   className={`${tool} font-medium text-[var(--error)]`}
                   disabled={busy}
                 >

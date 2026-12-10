@@ -24,3 +24,31 @@ describe("Gifsnap GIFs: no NSFW", () => {
     expect(groupErrorText("group_media_slop_plus")).toContain("Slop+");
   });
 });
+
+import { canSendGroupMedia, chatImagePlan, chatMediaPick, mentionQuery } from "@/lib/messages/rules";
+import { rankByScore } from "@/lib/feed/score";
+
+describe("chat media, pings and Home order", () => {
+  it("lets only Slop+ members (and admins) send media in the Community chat; everyone in the Slop+ Lounge and own groups", () => {
+    expect(canSendGroupMedia("global_all", { slopPlus: false, admin: false })).toBe(false);
+    expect(canSendGroupMedia("global_all", { slopPlus: true, admin: false })).toBe(true);
+    expect(canSendGroupMedia("global_slop_plus", { slopPlus: true, admin: false })).toBe(true);
+    expect(canSendGroupMedia("user", { slopPlus: false, admin: false })).toBe(true);
+  });
+  it("shrinks big chat pictures and never enlarges small ones", () => {
+    expect(chatImagePlan(4000, 2000)).toEqual({ width: 1920, height: 960 });
+    expect(chatImagePlan(800, 600)).toEqual({ width: 800, height: 600 });
+  });
+  it("accepts a big video to compress but not other files", () => {
+    expect(chatMediaPick({ type: "video/mp4", size: 120 * 1024 * 1024 })).toBeNull();
+    expect(chatMediaPick({ type: "application/pdf", size: 10 })).not.toBeNull();
+  });
+  it("finds the @name being typed and turns @username into a ping", () => {
+    expect(mentionQuery("hey @sub")).toBe("sub");
+    expect(mentionQuery("mail a@b")).toBeNull();
+    expect(richParts("hi @Subha_1 ok")[1]).toEqual({ kind: "mention", text: "@Subha_1", name: "subha_1" });
+  });
+  it("orders Home by score, highest first", () => {
+    expect(rankByScore([{ id: "a" }, { id: "b" }, { id: "c" }], [{ video_id: "b", score: 9 }, { video_id: "a", score: 2 }]).map((c) => c.id)).toEqual(["b", "a", "c"]);
+  });
+});

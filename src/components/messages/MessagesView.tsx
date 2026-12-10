@@ -6,9 +6,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
+import { GifButton } from "@/components/GifButton";
+import { ChatMedia } from "./ChatMedia";
+import { compressChatMedia } from "@/lib/messages/compressMedia";
+import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
-import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
+import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, chatMediaPick, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
 import { useDmUnread } from "@/lib/store/dms";
 import { useSession } from "@/lib/store/session";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
@@ -48,37 +52,6 @@ function ReplyIcon({ className }: { className?: string }) {
     </svg>
   );
 }
-const mediaLinks = new Map<string, string>();
-
-/** A message's picture or video. Only the two people in the chat can get its link. */
-function DmMedia({ path, type }: { path: string; type: "image" | "video" }) {
-  const [url, setUrl] = useState<string | null>(() => mediaLinks.get(path) ?? null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (mediaLinks.has(path)) return setUrl(mediaLinks.get(path) ?? null);
-    let live = true;
-    void supabase.storage.from("dm-media").createSignedUrl(path, 3600).then(({ data }) => {
-      if (!live) return;
-      if (!data?.signedUrl) return setFailed(true);
-      mediaLinks.set(path, data.signedUrl);
-      setUrl(data.signedUrl);
-    });
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  if (failed) return <span className="mb-1 block text-[12px] italic opacity-80">Attachment unavailable</span>;
-  if (!url) return <span className="mb-1 block h-32 w-48 rounded-[10px] bg-black/10" aria-label="Loading attachment" />;
-  return type === "video" ? (
-    <video src={url} controls preload="metadata" className="mb-1 block max-h-72 max-w-full rounded-[10px]" onClick={(e) => e.stopPropagation()} data-dm-media="video" />
-  ) : (
-    <a href={url} target="_blank" rel="noopener noreferrer" data-external-ok onClick={(e) => e.stopPropagation()}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="Attachment" loading="lazy" className="mb-1 block max-h-72 max-w-full rounded-[10px]" data-dm-media="image" />
-    </a>
-  );
-}
-
 type Person = { id: string; username: string; display_name: string; avatar_url: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -320,7 +293,7 @@ function MessageBubble({
               <span className={`line-clamp-2 block text-[13px] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
             </button>
           )}
-          {m.media_path && m.media_type && <DmMedia path={m.media_path} type={m.media_type} />}
+          {m.media_path && m.media_type && <ChatMedia bucket="dm-media" path={m.media_path} type={m.media_type} />}
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
@@ -444,6 +417,9 @@ function MessagesContent() {
   const [replyId, setReplyId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<File | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
+  const presence = usePresence<DmPresence>(otherId ? `dm:${otherId}` : null, draft);
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -452,7 +428,9 @@ function MessagesContent() {
 
   const loadConvos = useCallback(async () => {
     const { data } = await supabase.rpc("dm_conversations");
-    setConvos((data ?? []) as Conversation[]);
+    const list = (data ?? []) as Conversation[];
+    setConvos(list);
+    if (list.length) void supabase.rpc("presence_online", { p_users: list.slice(0, 100).map((c) => c.other_id) }).then(({ data: on }) => setOnlineIds(new Set((on ?? []) as string[])));
     setNow(Date.now());
   }, []);
 
@@ -536,15 +514,20 @@ function MessagesContent() {
     setError(null);
     let media: { media_path: string; media_type: "image" | "video" } | null = null;
     if (attachment) {
-      const kind = dmMedia(attachment);
+      setStatus("Making the attachment smaller...");
+      const file = await compressChatMedia(attachment, (f) => setStatus(`Making the attachment smaller... ${Math.round(f * 100)}%`));
+      setStatus("Sending...");
+      const kind = dmMedia(file);
       if (!kind.ok) {
         setSending(false);
+        setStatus(null);
         return setError(kind.error);
       }
       const path = `${me.id}/${Date.now()}.${kind.ext}`;
-      const up = await supabase.storage.from("dm-media").upload(path, attachment, { contentType: attachment.type });
+      const up = await supabase.storage.from("dm-media").upload(path, file, { contentType: file.type });
       if (up.error) {
         setSending(false);
+        setStatus(null);
         return setError("The attachment could not be uploaded. Try again.");
       }
       media = { media_path: path, media_type: kind.kind };
@@ -555,6 +538,7 @@ function MessagesContent() {
       .select(MESSAGE_COLUMNS)
       .single();
     setSending(false);
+    setStatus(null);
     if (err) {
       if (media) void supabase.storage.from("dm-media").remove([media.media_path]);
       return setError(dmErrorText(err.message));
@@ -617,7 +601,10 @@ function MessagesContent() {
               className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-hover ${otherId === c.other_id ? "bg-[var(--active)]" : ""}`}
               data-dm-convo={c.username}
             >
-              <Avatar name={c.display_name} url={c.avatar_url} size={44} />
+              <span className="relative shrink-0">
+                <Avatar name={c.display_name} url={c.avatar_url} size={44} />
+                {onlineIds.has(c.other_id) && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--surface,#fff)] bg-[#22c55e]" title="Online" data-dm-online />}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
                   <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}>{c.display_name}</span>
@@ -656,7 +643,9 @@ function MessagesContent() {
                       {other.display_name}
                       <StaffBadge name={other.username} />
                     </span>
-                    <span className="block truncate text-[12px] text-text-2">@{other.username}</span>
+                    <span className="block truncate text-[12px] text-text-2" data-dm-status>
+                      {presence?.typing ? <span className="text-[var(--link)]">typing...</span> : presence?.online ? <span className="text-[#22c55e]">online</span> : presence?.last_seen ? `last seen ${timeAgo(presence.last_seen, now)}` : `@${other.username}`}
+                    </span>
                   </span>
                 </Link>
               ) : (
@@ -724,19 +713,19 @@ function MessagesContent() {
               <input
                 ref={fileInput}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  const kind = dmMedia(f);
-                  if (!kind.ok) return setError(kind.error);
+                  const problem = chatMediaPick(f);
+                  if (problem) return setError(problem);
                   setError(null);
                   setAttachment(f);
                 }}
               />
-              <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a picture, GIF or video" title="Attach a picture, GIF or video (up to 25 MB)" className="grid h-10 w-9 shrink-0 place-items-center rounded-full text-icon hover:bg-hover" data-dm-attach>
+              <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a picture, GIF or video" title="Attach a picture, GIF or video" className="grid h-10 w-9 shrink-0 place-items-center rounded-full text-icon hover:bg-hover" data-dm-attach>
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
                   <path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5Z" />
                 </svg>
@@ -744,6 +733,7 @@ function MessagesContent() {
               <EmojiPicker
                 onPick={(code) => setDraft((current) => (current && !/\s$/.test(current) ? current + " " + code : current + code))}
               />
+              <span className="mb-1"><GifButton onAdd={(link) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${link}`.slice(0, DM_MAX))} onError={setError} /></span>
               <textarea
                 ref={composer}
                 value={draft}
@@ -769,6 +759,7 @@ function MessagesContent() {
                 <SendIcon className="h-5 w-5" />
               </button>
             </form>
+            {status && <p role="status" className="px-4 pb-2 text-[13px] text-text-2">{status}</p>}
             {error && <p role="alert" className="px-4 pb-2 text-[13px] text-[var(--error)]">{error}</p>}
           </>
         )}

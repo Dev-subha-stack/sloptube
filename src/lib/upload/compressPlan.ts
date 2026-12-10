@@ -7,16 +7,19 @@
 export const PLATFORM_LIMIT_BYTES = 100 * 1024 * 1024;
 
 /** Picture sizes tried, by the shorter side, biggest first. */
-export const SHORT_SIDES = [1080, 960, 900, 800, 720, 640, 600, 540, 480, 360, 240] as const;
+export const SHORT_SIDES = [2160, 1440, 1080, 960, 900, 800, 720, 640, 600, 540, 480, 360, 240] as const;
 /** Frames per second are capped here; very long videos drop to 24. */
-export const MAX_FPS = 30;
+export const MAX_FPS = 60;
+/** 60 fps is kept only when the size budget is at least this many bits per second; otherwise 30. */
+export const HIGH_FPS_BUDGET = 2_500_000;
+export const MID_FPS = 30;
 export const LOW_FPS = 24;
 /** Bits per pixel per frame: about where H.264 still looks clean. */
-export const GOOD_BPP = 0.08;
+export const GOOD_BPP = 0.1;
 /** Below this the picture gets blocky, so a smaller size is used first. */
 export const MIN_BPP = 0.035;
-/** Never above this: 1080p30 needs no more after a good encode. */
-export const MAX_VIDEO_BITRATE = 4_000_000;
+/** Never above this: enough for a clean 4K at 60 frames per second. */
+export const MAX_VIDEO_BITRATE = 45_000_000;
 /** Never below this: the floor for a watchable 240p. */
 export const MIN_VIDEO_BITRATE = 60_000;
 /** Room kept for the MP4 container and encoder overshoot. */
@@ -37,6 +40,7 @@ export type CompressPlan = {
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
 function audioFor(totalBudget: number): number {
+  if (totalBudget >= 3_000_000) return 160_000;
   if (totalBudget >= 600_000) return 96_000;
   if (totalBudget >= 250_000) return 64_000;
   return 32_000;
@@ -66,7 +70,7 @@ export function planCompression(
   const totalBudget = Math.floor((limitBytes * 8 * SAFETY) / duration);
   const audioBitrate = audioFor(totalBudget);
   const videoBudget = Math.min(MAX_VIDEO_BITRATE, totalBudget - audioBitrate);
-  const frameRate = Math.min(videoBudget < 400_000 ? LOW_FPS : MAX_FPS, srcFps);
+  const frameRate = Math.min(videoBudget < 400_000 ? LOW_FPS : videoBudget < HIGH_FPS_BUDGET ? MID_FPS : MAX_FPS, srcFps);
 
   // The biggest picture (never bigger than the source) that keeps enough bits per pixel.
   const top = Math.min(srcShort, SHORT_SIDES[0]);

@@ -115,6 +115,7 @@ async function compressOnce(
         codec,
         bitrate: plan.videoBitrate,
         keyFrameInterval: 2,
+        hardwareAcceleration: "no-preference",
         forceTranscode: true,
       },
       audio: audioCodec

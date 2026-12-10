@@ -1,53 +1,79 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { GifButton } from "@/components/GifButton";
-import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
+import { EmojiPicker, EmojiProvider } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
-import { groupErrorText, replySnippet } from "@/lib/messages/rules";
+import { compressChatMedia } from "@/lib/messages/compressMedia";
+import { usePresence, type GroupPresence } from "@/lib/messages/usePresence";
+import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
 import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
 
-type Group = { id: string; name: string; avatar_path: string | null; theme_color: string; owner_id: string | null; kind: "user" | "global_all" | "global_slop_plus" };
+type Group = { id: string; name: string; avatar_path: string | null; theme_color: string; owner_id: string | null; kind: "user" | "global_all" | "global_slop_plus"; is_public: boolean; description: string };
 type Member = { user_id: string; role: string; profile: { username: string; display_name: string } | null };
+type Listed = { id: string; name: string; avatar_path: string | null; theme_color: string; description: string; members: number; joined: boolean };
 
 const field = "block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const groupPicture = (path: string | null) => (path ? `/api/public/images/group-avatars/${path}` : null);
 const KIND_NOTE: Record<Group["kind"], string> = { user: "Group", global_all: "Official · everyone", global_slop_plus: "Official · Slop+ members" };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MEDIA_LOCKED = "Only Slop+ members can send pictures, videos and GIFs in this chat.";
 
 function GroupsContent() {
   const user = useSession((s) => s.user);
   const loaded = useSession((s) => s.loaded);
   const isAdmin = usePerms((s) => s.forUser === (user?.id ?? null) && s.isAdmin);
   const loadPerms = usePerms((s) => s.load);
+  const router = useRouter();
+  const params = useSearchParams();
+  const g = params.get("g");
+  const openId = g && UUID.test(g) ? g : null;
+  const inviteCode = params.get("invite");
+  const browsing = params.get("browse") !== null;
+  const setOpenId = (id: string | null) => router.push(id ? `/groups?g=${id}` : "/groups", { scroll: false });
+
   const [groups, setGroups] = useState<Group[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [draft, setDraft] = useState("");
   const [newName, setNewName] = useState("");
+  const [newPublic, setNewPublic] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [edit, setEdit] = useState({ name: "", color: "#1d9bf0" });
+  const [edit, setEdit] = useState({ name: "", color: "#1d9bf0", description: "", is_public: false });
   const [addName, setAddName] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [replyId, setReplyId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [slopPlus, setSlopPlus] = useState(false);
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [invite, setInvite] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [listed, setListed] = useState<Listed[] | null>(null);
+  const [browseQ, setBrowseQ] = useState("");
+  const [preview, setPreview] = useState<Listed | null | "bad">(null);
+  const [people, setPeople] = useState<{ username: string; display_name: string }[]>([]);
   const composer = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadPerms(user?.id ?? null);
-  }, [loadPerms, user?.id]);
+    if (!user) return setSlopPlus(false);
+    void supabase.rpc("is_slop_plus", { _user_id: user.id }).then(({ data }) => setSlopPlus(Boolean(data)));
+  }, [loadPerms, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadGroups = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from("group_chats").select("id, name, avatar_path, theme_color, owner_id, kind").order("kind").order("created_at");
+    const { data } = await supabase.from("group_chats").select("id, name, avatar_path, theme_color, owner_id, kind, is_public, description").order("kind").order("created_at");
     const list = (data ?? []) as Group[];
-    // Official chats first.
     list.sort((a, b) => Number(a.kind === "user") - Number(b.kind === "user"));
     setGroups(list);
   }, [user]);
@@ -55,14 +81,14 @@ function GroupsContent() {
     void loadGroups();
   }, [loadGroups]);
 
-  const group = groups?.find((g) => g.id === openId) ?? null;
+  const group = groups?.find((x) => x.id === openId) ?? null;
 
   const loadChat = useCallback(async () => {
     if (!openId) return;
     const [m, mem] = await Promise.all([
       supabase
         .from("group_chat_messages")
-        .select("id, body, created_at, sender_id, deleted_at, edited_at, reactions, reply_to, sender:profiles!group_chat_messages_sender_id_fkey(username, display_name, avatar_url)")
+        .select("id, body, created_at, sender_id, deleted_at, edited_at, reactions, reply_to, media_path, media_type, sender:profiles!group_chat_messages_sender_id_fkey(username, display_name, avatar_url)")
         .eq("group_id", openId)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -77,6 +103,9 @@ function GroupsContent() {
     setSettings(false);
     setReplyId(null);
     setActiveId(null);
+    setAttachment(null);
+    setInvite(null);
+    setNote(null);
     void loadChat();
     const t = setInterval(() => void loadChat(), 5000);
     return () => clearInterval(t);
@@ -85,35 +114,97 @@ function GroupsContent() {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs.length]);
 
+  // Invite link: show what the link leads to before joining.
+  useEffect(() => {
+    if (!inviteCode || !user) return setPreview(null);
+    void supabase.rpc("group_invite_preview", { p_code: inviteCode }).then(({ data }) => setPreview(((data ?? []) as Listed[])[0] ?? "bad"));
+  }, [inviteCode, user]);
+
+  // Browse: groups whose owners listed them.
+  useEffect(() => {
+    if (!browsing || !user) return;
+    const t = setTimeout(() => void supabase.rpc("group_browse", { p_q: browseQ }).then(({ data }) => setListed((data ?? []) as Listed[])), 200);
+    return () => clearTimeout(t);
+  }, [browsing, browseQ, user]);
+
+  const presence = usePresence<GroupPresence>(group ? `group:${group.id}` : null, draft);
   const myRole = members.find((m) => m.user_id === user?.id)?.role;
   const canManage = Boolean(group && user && (isAdmin || (group.kind === "user" && (group.owner_id === user.id || myRole === "owner" || myRole === "admin"))));
+  const mediaOk = group ? canSendGroupMedia(group.kind, { slopPlus, admin: isAdmin }) : false;
+
+  // @ping suggestions while typing a name.
+  const pingQ = mentionQuery(draft);
+  useEffect(() => {
+    if (pingQ === null || !group) return setPeople([]);
+    if (group.kind === "user") {
+      const list = members.flatMap((m) => (m.profile && m.user_id !== user?.id && m.profile.username.startsWith(pingQ) ? [m.profile] : []));
+      return setPeople([...(canManage && "everyone".startsWith(pingQ) ? [{ username: "everyone", display_name: "Notify the whole group" }] : []), ...list].slice(0, 6));
+    }
+    if (pingQ.length < 2) return setPeople([]);
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from("profiles").select("username, display_name").ilike("username", `${pingQ}%`).eq("onboarded", true).limit(6);
+      setPeople((data ?? []) as { username: string; display_name: string }[]);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [pingQ, group?.id, members.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create(e: FormEvent) {
     e.preventDefault();
     const name = newName.trim();
-    if (!user || !name) return;
-    const { data, error } = await supabase.from("group_chats").insert({ name, owner_id: user.id, kind: "user" }).select("id").single();
-    if (error || !data) return setNote("The group could not be created.");
-    await supabase.from("group_chat_members").insert({ group_id: data.id, user_id: user.id, role: "owner" });
+    if (!user || !name || creating) return;
+    setCreating(true);
+    const { data, error } = await supabase.rpc("group_create", { p_name: name, p_public: newPublic });
+    setCreating(false);
+    if (error || !data) return setNote(error ? groupErrorText(error.message).replace("That didn't work. Try again.", "The group could not be created. Try again.") : "The group could not be created. Try again.");
     setNewName("");
+    setNewPublic(false);
     setNote(null);
     await loadGroups();
-    setOpenId(data.id);
+    setOpenId(data as string);
+  }
+
+  async function join(call: PromiseLike<{ data: unknown; error: { message: string } | null }>) {
+    const { data, error } = await call;
+    if (error || !data) return setNote(groupErrorText(error?.message ?? ""));
+    setNote(null);
+    await loadGroups();
+    setOpenId(data as string);
   }
 
   async function send(e: FormEvent) {
     e.preventDefault();
     const body = draft.trim();
-    if (!user || !group || !body) return;
+    if (!user || !group || sending || (!body && !attachment)) return;
+    let media: { media_path: string; media_type: "image" | "video" } | null = null;
+    if (attachment) {
+      setSending("Making the attachment smaller...");
+      const file = await compressChatMedia(attachment, (f) => setSending(`Making the attachment smaller... ${Math.round(f * 100)}%`));
+      const kind = dmMedia(file);
+      if (!kind.ok) {
+        setSending(null);
+        return setNote(kind.error);
+      }
+      setSending("Sending...");
+      const path = `${group.id}/${user.id}/${Date.now()}.${kind.ext}`;
+      const up = await supabase.storage.from("group-media").upload(path, file, { contentType: file.type });
+      if (up.error) {
+        setSending(null);
+        return setNote(mediaOk ? "The attachment could not be uploaded. Try again." : MEDIA_LOCKED);
+      }
+      media = { media_path: path, media_type: kind.kind };
+    }
     setDraft("");
-    const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body, reply_to: replyId });
+    const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body, reply_to: replyId, ...(media ?? {}) });
+    setSending(null);
     if (error) {
       setDraft(body);
+      if (media) void supabase.storage.from("group-media").remove([media.media_path]);
       const text = groupErrorText(error.message);
       return setNote(text.startsWith("That didn't work") ? "The message didn't send. Try again." : text);
     }
     setNote(null);
     setReplyId(null);
+    setAttachment(null);
     void loadChat();
   }
 
@@ -122,7 +213,7 @@ function GroupsContent() {
     if (!id) return null;
     const o = byId.get(id);
     if (!o) return { id, name: "Earlier message", text: "This message is further back in the chat.", found: false };
-    return { id, name: o.sender_id === user?.id ? "You" : o.sender?.display_name || o.sender?.username || "User", text: replySnippet(o.body, Boolean(o.deleted_at)), found: true };
+    return { id, name: o.sender_id === user?.id ? "You" : o.sender?.display_name || o.sender?.username || "User", text: replySnippet(o.body || (o.media_path ? "Attachment" : ""), Boolean(o.deleted_at)), found: true };
   };
   const replying = quoteFor(replyId);
   const startReply = (id: string) => {
@@ -135,13 +226,25 @@ function GroupsContent() {
     setHighlightId(id);
     window.setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1600);
   };
+  const addToDraft = (piece: string) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${piece}`.slice(0, 2000));
 
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
     if (!group) return;
-    const { error } = await supabase.from("group_chats").update({ name: edit.name.trim() || group.name, theme_color: edit.color, updated_at: new Date().toISOString() }).eq("id", group.id);
+    const { error } = await supabase
+      .from("group_chats")
+      .update({ name: edit.name.trim() || group.name, theme_color: edit.color, ...(group.kind === "user" ? { description: edit.description.trim().slice(0, 300), is_public: edit.is_public } : {}), updated_at: new Date().toISOString() })
+      .eq("id", group.id);
     setNote(error ? "The group could not be saved." : null);
     void loadGroups();
+  }
+
+  async function loadInvite(reset = false) {
+    if (!group) return;
+    const { data, error } = await supabase.rpc("group_invite_code", { p_group: group.id, p_reset: reset });
+    if (error || !data) return setNote(groupErrorText(error?.message ?? ""));
+    setInvite(`${window.location.origin}/groups?invite=${data as string}`);
+    setCopied(false);
   }
 
   async function setPicture(file: File | undefined) {
@@ -186,42 +289,69 @@ function GroupsContent() {
   }
 
   if (loaded && !user) {
+    const next = inviteCode ? `/groups?invite=${inviteCode}` : "/groups";
     return (
       <div className="px-6 py-16 text-center">
         <h1 className="text-[20px] font-medium text-text">Group chats</h1>
-        <p className="mt-2 text-[14px] text-text-2">Sign in to join the community chat and make your own groups.</p>
-        <Link href="/login?next=/groups" className="btn-blue mt-4 inline-flex">
+        <p className="mt-2 text-[14px] text-text-2">{inviteCode ? "Sign in to join this group." : "Sign in to join the community chat and make your own groups."}</p>
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-blue mt-4 inline-flex">
           Sign in
         </Link>
       </div>
     );
   }
 
+  const side = !group && !browsing && !inviteCode;
+  const typing = presence?.typing ?? [];
+  const groupCard = (x: Listed, action: React.ReactNode) => (
+    <div key={x.id} className="flex items-center gap-3 rounded-[12px] border border-divider p-3" data-group-listed={x.name}>
+      <Avatar name={x.name} url={groupPicture(x.avatar_path)} size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-medium text-text">{x.name}</span>
+        <span className="block text-[12px] text-text-2">{x.members} {x.members === 1 ? "member" : "members"}</span>
+        {x.description && <span className="mt-0.5 line-clamp-2 block text-[13px] text-text-2">{x.description}</span>}
+      </span>
+      {action}
+    </div>
+  );
+
   return (
     <div className="mx-auto flex h-[calc(100dvh-56px)] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider" data-groups>
-      <aside className={`${group ? "hidden sm:flex" : "flex"} w-full shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
+      <aside className={`${side ? "flex" : "hidden sm:flex"} w-full shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
         <div className="flex h-14 items-center justify-between border-b border-divider px-4">
           <h1 className="text-[18px] font-medium text-text">Group chats</h1>
           <Link href="/messages" className="text-[13px] text-[var(--link)]">
             Direct messages
           </Link>
         </div>
-        <form onSubmit={create} className="flex gap-2 border-b border-divider p-3">
-          <input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="New group name" aria-label="New group name" className={field} />
-          <button type="submit" disabled={!newName.trim()} className="btn-blue shrink-0">
-            Create
-          </button>
+        <form onSubmit={create} className="space-y-2 border-b border-divider p-3">
+          <div className="flex gap-2">
+            <input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="New group name" aria-label="New group name" className={field} />
+            <button type="submit" disabled={!newName.trim() || creating} className="btn-blue shrink-0">
+              {creating ? "..." : "Create"}
+            </button>
+          </div>
+          {newName.trim() && (
+            <label className="flex items-center gap-2 text-[12px] text-text-2">
+              <input type="checkbox" checked={newPublic} onChange={(e) => setNewPublic(e.target.checked)} />
+              List it in Browse groups (otherwise people join only with your invite link)
+            </label>
+          )}
+          {note && side && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
         </form>
+        <Link href="/groups?browse" className={`flex items-center gap-3 border-b border-divider px-4 py-3 text-[14px] font-medium text-[var(--link)] hover:bg-hover ${browsing ? "bg-active" : ""}`} data-group-browse>
+          🔎 Browse groups
+        </Link>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {groups === null && <p className="px-4 py-4 text-[13px] text-text-2">Loading...</p>}
-          {groups?.map((g) => (
-            <button key={g.id} type="button" onClick={() => setOpenId(g.id)} data-group={g.kind} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover ${g.id === openId ? "bg-active" : ""}`}>
-              <Avatar name={g.name} url={groupPicture(g.avatar_path)} size={40} />
+          {groups?.map((x) => (
+            <button key={x.id} type="button" onClick={() => setOpenId(x.id)} data-group={x.kind} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover ${x.id === openId ? "bg-active" : ""}`}>
+              <Avatar name={x.name} url={groupPicture(x.avatar_path)} size={40} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-medium text-text">{g.name}</span>
-                <span className="block text-[12px] text-text-2">{KIND_NOTE[g.kind]}</span>
+                <span className="block truncate text-[14px] font-medium text-text">{x.name}</span>
+                <span className="block text-[12px] text-text-2">{x.kind === "user" ? (x.is_public ? "Group · listed" : "Group · invite only") : KIND_NOTE[x.kind]}</span>
               </span>
-              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: g.theme_color }} />
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: x.theme_color }} />
             </button>
           ))}
           <p className="px-4 py-4 text-[12px] leading-[18px] text-text-3">
@@ -229,9 +359,49 @@ function GroupsContent() {
           </p>
         </div>
       </aside>
-      <section className={`${group ? "flex" : "hidden sm:flex"} min-w-0 flex-1 flex-col`}>
-        {!group ? (
-          <p className="m-auto px-6 text-center text-[14px] text-text-2">Pick a group or make a new one.</p>
+      <section className={`${side ? "hidden sm:flex" : "flex"} min-w-0 flex-1 flex-col`}>
+        {inviteCode ? (
+          <div className="m-auto w-full max-w-[420px] space-y-4 p-6 text-center" data-group-invite>
+            <h2 className="text-[20px] font-medium text-text">Group invite</h2>
+            {preview === null && <p className="text-[14px] text-text-2">Loading...</p>}
+            {preview === "bad" && <p className="text-[14px] text-text-2">This invite link doesn't work any more. Ask for a new one.</p>}
+            {preview && preview !== "bad" &&
+              groupCard(
+                preview,
+                preview.joined ? (
+                  <button type="button" onClick={() => setOpenId(preview.id)} className="btn-blue shrink-0">Open</button>
+                ) : (
+                  <button type="button" onClick={() => void join(supabase.rpc("group_join", { p_code: inviteCode }))} className="btn-blue shrink-0">Join group</button>
+                ),
+              )}
+            {note && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
+            <Link href="/groups" className="inline-block text-[13px] text-[var(--link)]">Back to groups</Link>
+          </div>
+        ) : browsing ? (
+          <div className="flex min-h-0 flex-1 flex-col" data-group-browser>
+            <header className="flex h-14 shrink-0 items-center gap-3 border-b border-divider px-2 sm:px-4">
+              <Link href="/groups" aria-label="Back to groups" className="grid h-10 w-10 place-items-center rounded-full text-[20px] text-icon hover:bg-hover sm:hidden">←</Link>
+              <h2 className="text-[16px] font-medium text-text">Browse groups</h2>
+            </header>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+              <input value={browseQ} onChange={(e) => setBrowseQ(e.target.value)} placeholder="Search groups" aria-label="Search groups" className={`${field} rounded-full`} />
+              {listed === null && <p className="py-6 text-center text-[13px] text-text-2">Loading...</p>}
+              {listed?.length === 0 && <p className="py-6 text-center text-[13px] text-text-2">No listed groups yet. Make one and tick "List it in Browse groups".</p>}
+              {listed?.map((x) =>
+                groupCard(
+                  x,
+                  x.joined ? (
+                    <button type="button" onClick={() => setOpenId(x.id)} className="btn-text shrink-0">Open</button>
+                  ) : (
+                    <button type="button" onClick={() => void join(supabase.rpc("group_join_public", { p_group: x.id }))} className="btn-blue shrink-0">Join</button>
+                  ),
+                ),
+              )}
+              {note && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
+            </div>
+          </div>
+        ) : !group ? (
+          <p className="m-auto px-6 text-center text-[14px] text-text-2">Pick a group, make a new one, or browse groups.</p>
         ) : (
           <>
             <header className="flex h-14 shrink-0 items-center gap-3 border-b-2 px-2 sm:px-4" style={{ borderColor: group.theme_color }}>
@@ -241,12 +411,21 @@ function GroupsContent() {
               <Avatar name={group.name} url={groupPicture(group.avatar_path)} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium text-text">{group.name}</span>
-                <span className="block text-[12px] text-text-2">{group.kind === "user" ? `${members.length} members` : KIND_NOTE[group.kind]}</span>
+                <span className="block truncate text-[12px] text-text-2" data-group-status>
+                  {typing.length > 0 ? (
+                    <span className="text-[var(--link)]">{typing.slice(0, 2).join(", ")}{typing.length > 2 ? " and others" : ""} {typing.length === 1 ? "is" : "are"} typing...</span>
+                  ) : (
+                    <>
+                      {group.kind === "user" ? `${members.length} members` : KIND_NOTE[group.kind]}
+                      {group.kind === "user" && presence && presence.online > 0 && <span className="text-[#22c55e]"> · {presence.online} online</span>}
+                    </>
+                  )}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => {
-                  setEdit({ name: group.name, color: group.theme_color });
+                  setEdit({ name: group.name, color: group.theme_color, description: group.description, is_public: group.is_public });
                   setSettings((v) => !v);
                 }}
                 className="btn-text !px-2"
@@ -263,6 +442,18 @@ function GroupsContent() {
                       Group name
                       <input value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className={`${field} mt-1`} />
                     </label>
+                    {group.kind === "user" && (
+                      <>
+                        <label className="block text-[13px] text-text-2">
+                          About this group
+                          <input value={edit.description} maxLength={300} onChange={(e) => setEdit({ ...edit, description: e.target.value })} className={`${field} mt-1`} />
+                        </label>
+                        <label className="flex items-center gap-2 text-[13px] text-text">
+                          <input type="checkbox" checked={edit.is_public} onChange={(e) => setEdit({ ...edit, is_public: e.target.checked })} />
+                          List this group in Browse groups (anyone can join)
+                        </label>
+                      </>
+                    )}
                     <label className="block text-[13px] text-text-2">
                       Chat colour
                       <input type="color" value={edit.color} onChange={(e) => setEdit({ ...edit, color: e.target.value })} aria-label="Chat colour" className="mt-1 block h-9 w-14 cursor-pointer rounded-[4px] bg-transparent" />
@@ -275,6 +466,27 @@ function GroupsContent() {
                       Save
                     </button>
                   </form>
+                )}
+                {group.kind === "user" && canManage && (
+                  <div data-group-invite-box>
+                    <h2 className="text-[15px] font-medium text-text">Invite link</h2>
+                    <p className="mt-1 text-[13px] text-text-2">Anyone with this link can join. Reset it to stop the old link working.</p>
+                    {invite ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <input readOnly value={invite} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} className={`${field} min-w-0 flex-1`} />
+                        <button type="button" className="btn-blue shrink-0" onClick={() => void navigator.clipboard?.writeText(invite).then(() => setCopied(true))}>
+                          {copied ? "Copied" : "Copy"}
+                        </button>
+                        <button type="button" className="btn-text shrink-0" onClick={() => void loadInvite(true)}>
+                          Reset
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="btn-blue mt-2" onClick={() => void loadInvite()}>
+                        Show invite link
+                      </button>
+                    )}
+                  </div>
                 )}
                 {group.kind === "user" && (
                   <div>
@@ -335,7 +547,7 @@ function GroupsContent() {
                     ))}
                   <div ref={end} />
                 </div>
-                {note && <p className="px-4 pb-1 text-[13px] text-[var(--error)]">{note}</p>}
+                {(note || sending) && <p className={`px-4 pb-1 text-[13px] ${sending ? "text-text-2" : "text-[var(--error)]"}`} role={sending ? "status" : "alert"}>{sending ?? note}</p>}
                 {replying && (
                   <div className="anim-in flex shrink-0 items-center gap-3 border-t border-divider bg-[var(--hover)] px-3 py-2 sm:px-4" data-group-replying>
                     <button type="button" onClick={() => replying.found && jumpTo(replying.id)} className="min-w-0 flex-1 rounded-[8px] border-l-4 bg-surface px-3 py-1.5 text-left" style={{ borderColor: group.theme_color }}>
@@ -347,11 +559,59 @@ function GroupsContent() {
                     </button>
                   </div>
                 )}
+                {attachment && (
+                  <div className="flex shrink-0 items-center gap-3 border-t border-divider px-3 py-2 text-[13px] text-text sm:px-4" data-group-attachment>
+                    <span className="min-w-0 flex-1 truncate">Attached: {attachment.name}</span>
+                    <button type="button" onClick={() => setAttachment(null)} className="text-[var(--link)]">
+                      Remove
+                    </button>
+                  </div>
+                )}
+                {people.length > 0 && (
+                  <div className="shrink-0 border-t border-divider bg-surface py-1" role="listbox" aria-label="People to ping" data-ping-list>
+                    {people.map((p) => (
+                      <button
+                        key={p.username}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        onClick={() => {
+                          setDraft((t) => t.replace(/@[A-Za-z0-9_]{0,30}$/, `@${p.username} `));
+                          composer.current?.focus();
+                        }}
+                        className="flex w-full items-baseline gap-2 px-4 py-1.5 text-left text-[14px] text-text hover:bg-hover"
+                      >
+                        <span className="font-medium">@{p.username}</span>
+                        <span className="truncate text-[12px] text-text-2">{p.display_name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-divider p-3">
-                  <EmojiPicker onPick={(code) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${code}`.slice(0, 2000))} />
-                  <GifButton onAdd={(link) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${link}`.slice(0, 2000))} onError={setNote} />
-                  <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message"} aria-label="Message" className={`${field} rounded-full`} />
-                  <button type="submit" disabled={!draft.trim()} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      const problem = chatMediaPick(f);
+                      if (problem) return setNote(problem);
+                      setNote(null);
+                      setAttachment(f);
+                    }}
+                  />
+                  <button type="button" onClick={() => (mediaOk ? fileInput.current?.click() : setNote(MEDIA_LOCKED))} aria-label="Attach a picture or video" title={mediaOk ? "Attach a picture or video" : MEDIA_LOCKED} className={`grid h-9 w-8 shrink-0 place-items-center rounded-full text-icon hover:bg-hover ${mediaOk ? "" : "opacity-50"}`} data-group-attach>
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
+                      <path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5Z" />
+                    </svg>
+                  </button>
+                  <EmojiPicker onPick={addToDraft} />
+                  <GifButton onAdd={addToDraft} onError={setNote} disabled={!mediaOk} disabledNote={MEDIA_LOCKED} />
+                  <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"} aria-label="Message" className={`${field} rounded-full`} />
+                  <button type="submit" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send
                   </button>
                 </form>
@@ -364,7 +624,7 @@ function GroupsContent() {
   );
 }
 
-/** /groups: official community chats and groups people make. */
+/** /groups: official community chats, groups people make, invite links and the browse list. */
 export function GroupsView() {
   return (
     <EmojiProvider>

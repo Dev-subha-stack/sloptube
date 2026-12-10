@@ -35,7 +35,13 @@ describe("built-in compressor plan", () => {
     const p = planCompression({ width: 1920, height: 1080, fps: 30, durationS: 30 });
     expect(p.width).toBe(1920);
     expect(p.height).toBe(1080);
-    expect(p.videoBitrate).toBe(4_000_000);
+    expect(p.videoBitrate).toBe(Math.round(1920 * 1080 * 30 * 0.1));
+  });
+
+  it("keeps a short 4K 60 fps video at 4K 60 fps", () => {
+    const p = planCompression({ width: 3840, height: 2160, fps: 60, durationS: 15 });
+    expect([p.width, p.height, p.frameRate]).toEqual([3840, 2160, 60]);
+    expect(p.estimatedBytes).toBeLessThan(MAX_UPLOAD_BYTES);
   });
 
   it("uses a finer intermediate resolution before dropping straight to 540p", () => {

@@ -121,6 +121,17 @@ export function mentionQuery(text: string): string | null {
   return m ? (m[1] ?? "").toLowerCase() : null;
 }
 
+/** The biggest original that may be picked; the compressor then has to bring it under the 25 MB limit. */
+export const CHAT_PICK_MAX_BYTES = 300 * 1024 * 1024;
+
+/** Why this file can't be picked as a chat attachment, or null. Pictures and videos are made smaller before sending. */
+export function chatMediaPick(file: { type: string; size: number }): string | null {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) && !/^video\/(mp4|webm|quicktime)$/.test(file.type)) return "Attach a picture (PNG, JPG, WebP, GIF) or a video.";
+  if (file.type === "image/gif" && file.size > DM_MEDIA_MAX_BYTES) return "GIFs can be up to 25 MB.";
+  if (file.size > CHAT_PICK_MAX_BYTES) return "That file is too big to attach.";
+  return null;
+}
+
 /** A message needs text or an attachment. */
 export function dmSendProblem(body: string, hasMedia: boolean): string | null {
   if (hasMedia && !body.trim()) return null;
