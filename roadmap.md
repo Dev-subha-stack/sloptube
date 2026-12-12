@@ -150,13 +150,15 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 - [ ] Speed: database reads measured at a few ms each; no change made.
 
 ## Dec 8-9 requested additions
-- [ ] FIRST: GIF picker from Gifsnap (safe GIFs only, no NSFW) — user asked Dec 9, before the rest
+- [x] GIF picker from Gifsnap (safe GIFs only, no NSFW) — user asked Dec 9, before the rest
 - [x] Database: group invite links, browse, group attachments (Community = Slop+ only), pings, online/typing, Slop+ phase badge icons, Home scores (migration 0052)
-- [ ] Group creation fix (works in a browser check for onboarded accounts; move to group_create, show real errors)
-- [ ] Groups: invite link join page, browse page, public/invite-only switch
-- [ ] Media in group chats; GIFs in DMs; media compressor for chat attachments
-- [ ] Pings (@username) in groups with notification
-- [ ] Slop+ gift popup screen
-- [ ] Typing indicator and online status in DMs and groups
-- [ ] Stronger video compressor, same quality, 4K support
-- [ ] Home recommendation algorithm
+- [x] Group creation through group_create with real error messages — browser-checked
+- [x] Groups: invite link page, Browse groups, listed/invite-only switch — browser-checked
+- [x] Media in group chats (Community = Slop+ only) with chat compressor; Gifsnap GIFs in groups — browser-checked
+- [x] Pings (@username, @everyone) in groups — shown in the browser; the notification to another account not tried
+- [x] DMs: GIF button, attachment compressor, typing and online status — not tried with two accounts in the browser
+- [x] Slop+ gift popup — not tried in the browser (needs an admin gift)
+- [x] Compressor: up to 4K, 60 fps, higher quality — plan tested; no real 4K file encoded
+- [x] Home ordered by recommendation score — browser-checked
+- [x] Slop+ phase badge icons (✦ ⭐ 🔥 💎 👑)
+- [x] BUG (Dec 12): sending a staff application failed for everyone (database rule looped) — fixed; send works, a second waiting one is refused

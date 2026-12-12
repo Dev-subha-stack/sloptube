@@ -379,6 +379,20 @@
       "when": 1796786567094,
       "tag": "0053_community_gif_links_count_as_media",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797053804813,
+      "tag": "0054_allow_group_media_and_listing_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797053848011,
+      "tag": "0055_fix_staff_application_submit",
+      "breakpoints": true
     }
   ]
 }

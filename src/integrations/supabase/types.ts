@@ -3843,6 +3843,7 @@ export type Database = {
         }
       }
       group_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      has_pending_application: { Args: { _user: string }; Returns: boolean }
       has_permission: { Args: { perm: string }; Returns: boolean }
       has_role: {
         Args: {
