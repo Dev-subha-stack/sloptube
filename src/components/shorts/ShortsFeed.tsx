@@ -103,7 +103,10 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
     // Only while still on Snips: after leaving, a late update must not pull the address back here.
     const path = window.location.pathname;
     if (activeId && (path === "/shorts" || path === "/shorts/" || path.startsWith("/shorts/")) && path !== `/shorts/${activeId}`) {
-      window.history.replaceState(window.history.state, "", `/shorts/${activeId}`);
+      // Use the browser's own method, not the router's patched copy: the router must not
+      // treat this as a navigation, or it reloads and remounts the feed on every Snip
+      // (which restarted the Snip and reset the list: the "looping" bug).
+      History.prototype.replaceState.call(window.history, window.history.state, "", `/shorts/${activeId}`);
     }
   }, [activeId]);
 

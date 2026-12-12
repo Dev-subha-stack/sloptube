@@ -393,6 +393,13 @@
       "when": 1797053848011,
       "tag": "0055_fix_staff_application_submit",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797054785793,
+      "tag": "0056_name_styles_live_chat_staff_group_system_messages",
+      "breakpoints": true
     }
   ]
 }
