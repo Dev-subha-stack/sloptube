@@ -1,3 +1,4 @@
+import { StyledName } from "@/components/StyledName";
 import Link from "next/link";
 import { SpritePreview } from "@/components/feed/SpritePreview";
 import { HoverVideoPreview } from "@/components/feed/HoverVideoPreview";
@@ -70,14 +71,14 @@ export function VideoCard({
               <Avatar name={video.channel.name} url={video.channel.avatarUrl} size={28} />
             </Link>
             <p className="min-w-0 truncate text-[13px] leading-[18px] text-text-2">
-              <Link href={channelHref} className="hover:text-text">{video.channel.name}</Link>
+              <Link href={channelHref} className="hover:text-text"><StyledName name={video.channel.handle} text={video.channel.name} /></Link>
               <StaffBadge name={video.channel.handle} />
             </p>
           </div>
           <p className="mt-1 text-[13px] leading-[18px] text-text-2 sm:mt-1.5">
             <span className="hidden sm:flex sm:min-w-0 sm:items-center">
               <Link href={channelHref} className="hover:text-text sm:truncate">
-                {video.channel.name}
+                <StyledName name={video.channel.handle} text={video.channel.name} />
               </Link>
               <StaffBadge name={video.channel.handle} />
             </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { StyledName } from "@/components/StyledName";
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
@@ -107,7 +108,7 @@ export function GroupMessage({
       <div className={`flex min-w-0 max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
         {!mine && (
           <p className="mb-0.5 text-[12px] text-text-2">
-            {name}
+            <StyledName name={m.sender?.username} text={name} />
             <StaffBadge name={m.sender?.username} />
           </p>
         )}

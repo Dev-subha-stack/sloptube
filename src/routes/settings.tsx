@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { DbNotConnected, FeatureOff, FormSkeleton } from "@/components/auth/AuthCard";
 import { AddEmail } from "@/components/settings/AddEmail";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
+import { NameStyleSettings } from "@/components/settings/NameStyleSettings";
 import { Connections } from "@/components/settings/Connections";
 import { MessageSoundSettings } from "@/components/settings/MessageSoundSettings";
 import { SettingsForm, type SettingsProfile } from "@/components/settings/SettingsForm";
@@ -55,6 +56,7 @@ function SettingsGate() {
           bio: user.bio,
         }}
       />
+      <NameStyleSettings />
       <AppearanceSettings />
       <MessageSoundSettings />
       <Suspense fallback={null}>

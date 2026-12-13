@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { StaffBadge } from "@/components/admin/RoleBadge";
+import { StyledName } from "@/components/StyledName";
 import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
 import { GifButton } from "@/components/GifButton";
@@ -607,7 +608,7 @@ function MessagesContent() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}>{c.display_name}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}><StyledName name={c.username} text={c.display_name} /></span>
                   <span className="shrink-0 text-[12px] text-text-2">{timeAgo(c.last_at, now)}</span>
                 </span>
                 <span className={`block truncate text-[13px] ${c.unread ? "font-medium text-text" : "text-text-2"}`}>
@@ -640,7 +641,7 @@ function MessagesContent() {
                   <Avatar name={other.display_name} url={other.avatar_url} size={32} />
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-medium text-text">
-                      {other.display_name}
+                      <StyledName name={other.username} text={other.display_name} />
                       <StaffBadge name={other.username} />
                     </span>
                     <span className="block truncate text-[12px] text-text-2" data-dm-status>
