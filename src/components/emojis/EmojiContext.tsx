@@ -16,7 +16,7 @@ type SharedEmojiRow = {
 };
 
 // Treat one complete Unicode emoji (including flags, skin tones and ZWJ sequences) as a standalone message.
-const SINGLE_EMOJI_RE = /^(?:\\p{Extended_Pictographic}(?:\\uFE0F)?(?:\\p{Emoji_Modifier})?(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F)?(?:\\p{Emoji_Modifier})?)*|\\p{Regional_Indicator}{2}|[#*0-9]\\uFE0F?\\u20E3)$/u;
+const SINGLE_EMOJI_RE = /^(?:\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?)*|\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3)$/u;
 
 export function isSingleEmoji(text: string): boolean {
   return SINGLE_EMOJI_RE.test(text.trim());
