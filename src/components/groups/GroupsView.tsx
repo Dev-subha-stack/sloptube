@@ -324,8 +324,8 @@ function GroupsContent() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-56px-62px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface tab:my-4 tab:h-[calc(100dvh-88px)] tab:rounded-[12px] tab:border tab:border-divider" data-groups>
-      <aside className={`${side ? "flex" : "hidden sm:flex"} w-full shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
+    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] min-h-0 overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] tab:h-[calc(100dvh-88px)] tab:rounded-[12px] tab:border tab:border-divider" data-groups>
+      <aside className={`${side ? "flex" : "hidden sm:flex"} w-full min-h-0 shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
         <div className="flex h-14 items-center justify-between border-b border-divider px-4">
           <h1 className="text-[18px] font-medium text-text">Group chats</h1>
           <Link href="/messages" className="text-[13px] text-[var(--link)]">
@@ -367,7 +367,7 @@ function GroupsContent() {
           </p>
         </div>
       </aside>
-      <section className={`${side ? "hidden sm:flex" : "flex"} min-w-0 flex-1 flex-col`}>
+      <section className={`${side ? "hidden sm:flex" : "flex"} min-w-0 min-h-0 flex-1 flex-col`}>
         {inviteCode ? (
           <div className="m-auto w-full max-w-[420px] space-y-4 p-6 text-center" data-group-invite>
             <h2 className="text-[20px] font-medium text-text">Group invite</h2>
@@ -533,7 +533,7 @@ function GroupsContent() {
               </div>
             ) : (
               <>
-                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-group-thread>
+                <div className="min-h-0 w-full flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-group-thread>
                   {msgs.length === 0 && <p className="py-10 text-center text-[13px] text-text-2">No messages yet. Say hi.</p>}
                   {user &&
                     msgs.map((m) => (
@@ -633,7 +633,7 @@ function GroupsContent() {
                     }}
                     placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"}
                     aria-label="Message"
-                    className="min-h-10 max-h-32 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)]"
+                    className="min-h-10 max-h-32 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)] [overflow-wrap:anywhere] break-words"
                   />
                   <button type="submit" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send
