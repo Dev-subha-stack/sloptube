@@ -10,7 +10,7 @@ import { GifButton } from "@/components/GifButton";
 import { ChatMedia } from "./ChatMedia";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
-import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
+import { EmojiPicker, EmojiProvider, EmojiText, isSingleEmoji } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, chatMediaPick, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
 import { useDmUnread } from "@/lib/store/dms";
@@ -147,6 +147,7 @@ function MessageBubble({
   const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const chips = reactionChips(m.reactions, me);
   const myReaction = m.reactions?.[me] ?? null;
+  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body);
 
   useEffect(() => {
     if (!active) {
@@ -271,10 +272,13 @@ function MessageBubble({
         <div
           onClick={onToggle}
           onDoubleClick={onReply}
-          className={`anim-in max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
-            mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-white [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
+          className={`anim-in min-w-0 max-w-[78%] cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
+            emojiOnly
+              ? "px-0 py-0 text-[48px] leading-none"
+              : `rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-white [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"}`
           }`}
           data-dm-message={mine ? "mine" : "theirs"}
+          data-dm-emoji-only={emojiOnly ? "true" : undefined}
         >
           {quote && (
             <button
@@ -283,14 +287,14 @@ function MessageBubble({
                 e.stopPropagation();
                 if (quote.found) onJump(quote.id);
               }}
-              className={`mb-1.5 block w-full min-w-[140px] rounded-[10px] border-l-4 px-2.5 py-1.5 text-left ${
+              className={`mb-1.5 block w-full min-w-0 rounded-[10px] border-l-4 px-2.5 py-1.5 text-left ${
                 mine ? "border-white/80 bg-black/15" : "border-[var(--link)] bg-surface"
               }`}
               data-dm-quote
               aria-label={`Reply to ${quote.name}: ${quote.text}`}
             >
               <span className={`block text-[12px] font-medium ${mine ? "text-white" : "text-[var(--link)]"}`}>{quote.name}</span>
-              <span className={`line-clamp-2 block text-[13px] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
+              <span className={`line-clamp-2 block break-words text-[13px] [overflow-wrap:anywhere] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
             </button>
           )}
           {m.media_path && m.media_type && <ChatMedia bucket="dm-media" path={m.media_path} type={m.media_type} />}
@@ -425,6 +429,14 @@ function MessagesContent() {
   const thread = useRef<HTMLDivElement>(null);
   const otherRef = useRef<string | null>(null);
   otherRef.current = otherId;
+
+  // Grow the composer as text wraps, like a modern mobile messenger.
+  useEffect(() => {
+    const field = composer.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+  }, [draft]);
 
   const loadConvos = useCallback(async () => {
     const { data } = await supabase.rpc("dm_conversations");
@@ -753,7 +765,7 @@ function MessagesContent() {
                 placeholder={replying ? "Write a reply" : "Write a message"}
                 aria-label="Message"
                 data-dm-composer
-                className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
+                className="max-h-32 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)]"
               />
               <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />
