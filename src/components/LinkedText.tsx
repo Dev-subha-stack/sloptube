@@ -24,7 +24,7 @@ export function LinkedText({ text }: { text: string }) {
           )
         ) : p.kind === "gif" ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={p.src} alt="GIF" loading="lazy" className="my-1 block max-h-48 max-w-full rounded-[8px]" data-gif />
+          <img key={i} src={p.src} alt="GIF" loading="lazy" className="my-1 block h-auto max-h-64 w-full max-w-[320px] rounded-[10px] bg-black/10 object-contain" data-gif />
         ) : (
           <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-[var(--link)] hover:underline" data-desc-link>
             {p.text}

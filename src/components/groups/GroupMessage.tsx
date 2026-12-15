@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { StaffBadge } from "@/components/admin/RoleBadge";
-import { EmojiText } from "@/components/emojis/EmojiContext";
+import { EmojiText, isSingleEmoji } from "@/components/emojis/EmojiContext";
 import { ChatMedia } from "@/components/messages/ChatMedia";
 import { supabase } from "@/integrations/supabase/client";
 import { DM_MAX, DM_REACTIONS, dmProblem, groupErrorText, groupMessageActions, nextReaction, reactionChips } from "@/lib/messages/rules";
@@ -62,6 +62,7 @@ export function GroupMessage({
   const [busy, setBusy] = useState(false);
   const chips = reactionChips(m.reactions, me);
   const myReaction = m.reactions?.[me] ?? null;
+  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body);
 
   useEffect(() => {
     if (!active) {
@@ -144,10 +145,11 @@ export function GroupMessage({
           <div
             onClick={onToggle}
             onDoubleClick={onReply}
-            className={`cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
-            style={mine ? { backgroundColor: color } : undefined}
+            className={`w-fit min-w-0 max-w-full cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${emojiOnly ? "px-0 py-0 text-[48px] leading-none" : `rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}`}
+            style={mine && !emojiOnly ? { backgroundColor: color } : undefined}
             title={timeAgo(m.created_at)}
             data-group-bubble
+            data-group-emoji-only={emojiOnly ? "true" : undefined}
           >
             {quote && (
               <button
@@ -156,12 +158,12 @@ export function GroupMessage({
                   e.stopPropagation();
                   if (quote.found) onJump(quote.id);
                 }}
-                className={`mb-1.5 block w-full min-w-[140px] rounded-[10px] border-l-4 px-2.5 py-1.5 text-left ${mine ? "border-white/80 bg-black/15" : "border-[var(--link)] bg-surface"}`}
+                className={`mb-1.5 block w-full min-w-0 rounded-[10px] border-l-4 px-2.5 py-1.5 text-left ${mine ? "border-white/80 bg-black/15" : "border-[var(--link)] bg-surface"}`}
                 data-group-quote
                 aria-label={`Reply to ${quote.name}: ${quote.text}`}
               >
                 <span className={`block text-[12px] font-medium ${mine ? "text-white" : "text-[var(--link)]"}`}>{quote.name}</span>
-                <span className={`line-clamp-2 block text-[13px] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
+                <span className={`line-clamp-2 block break-words text-[13px] [overflow-wrap:anywhere] ${mine ? "text-white/85" : "text-text-2"}`}>{quote.text}</span>
               </button>
             )}
             {m.media_path && m.media_type && <ChatMedia bucket="group-media" path={m.media_path} type={m.media_type} />}

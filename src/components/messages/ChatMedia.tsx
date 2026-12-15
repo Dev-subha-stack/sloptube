@@ -26,11 +26,11 @@ export function ChatMedia({ bucket, path, type }: { bucket: "dm-media" | "group-
   if (failed) return <span className="mb-1 block text-[12px] italic opacity-80">Attachment unavailable</span>;
   if (!url) return <span className="mb-1 block h-32 w-48 rounded-[10px] bg-black/10" aria-label="Loading attachment" />;
   return type === "video" ? (
-    <video src={url} controls preload="metadata" className="mb-1 block max-h-72 max-w-full rounded-[10px]" onClick={(e) => e.stopPropagation()} data-dm-media="video" />
+    <video src={url} controls preload="metadata" className="mb-1 block h-auto max-h-72 w-full max-w-[320px] rounded-[10px] bg-black/10 object-contain" onClick={(e) => e.stopPropagation()} data-dm-media="video" />
   ) : (
-    <a href={url} target="_blank" rel="noopener noreferrer" data-external-ok onClick={(e) => e.stopPropagation()}>
+    <a href={url} target="_blank" rel="noopener noreferrer" data-external-ok onClick={(e) => e.stopPropagation()} className="mb-1 block w-full max-w-[320px] overflow-hidden rounded-[10px] bg-black/10">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="Attachment" loading="lazy" className="mb-1 block max-h-72 max-w-full rounded-[10px]" data-dm-media="image" />
+      <img src={url} alt="Attachment" loading="lazy" className="block h-auto max-h-72 w-full rounded-[10px] object-contain" data-dm-media="image" />
     </a>
   );
 }
