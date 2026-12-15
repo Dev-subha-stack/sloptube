@@ -195,7 +195,7 @@ function RootComponent() {
                   {down ? (
                     <Maintenance />
                   ) : (
-                    <div key={shownPath} className="page-in">
+                    <div key={shownPath.startsWith("/shorts") ? "/shorts" : shownPath} className="page-in">
                       <Outlet />
                     </div>
                   )}

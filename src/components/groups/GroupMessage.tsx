@@ -1,5 +1,6 @@
 "use client";
 
+import { StyledName } from "@/components/StyledName";
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CheckIcon, CloseIcon, DeleteIcon, EditIcon, ShareIcon, SmileIcon } from "@/components/icons";
@@ -111,7 +112,7 @@ export function GroupMessage({
         style={!mine ? { maxWidth: "min(78%, calc(100% - 36px))" } : undefined}>
         {!mine && (
           <p className="mb-0.5 text-[12px] text-text-2">
-            {name}
+            <StyledName name={m.sender?.username} text={name} />
             <StaffBadge name={m.sender?.username} />
           </p>
         )}

@@ -3,7 +3,7 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 // Channel pages live at /c/<handle>; people and links use /@<handle>, as on the original site.
-const AT = /^\/@([^/]+)(\/(?:videos|shorts|playlists|about))?\/?$/;
+const AT = /^\/@([^/]+)(\/(?:videos|shorts|posts|playlists|about))?\/?$/;
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.

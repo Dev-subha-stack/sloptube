@@ -212,7 +212,7 @@ export function ApplyView() {
     const qs = Array.isArray(cfg.questions) ? cfg.questions : [];
     if (qs.some((_, i) => !(answers[i] ?? "").trim())) return setNote("Answer every question.");
     const { error } = await supabase.from("staff_applications").insert({ applicant_id: user.id, answers: qs.map((question, i) => ({ question, answer: (answers[i] ?? "").trim().slice(0, 2000) })) });
-    if (error) return setNote("Your application could not be sent. You may already have one waiting.");
+    if (error) return setNote(error.code === "42501" ? "You already have an application waiting for review." : "Your application could not be sent. Try again.");
     setNote(null);
     void refresh();
   }

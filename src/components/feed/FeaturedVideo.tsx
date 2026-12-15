@@ -1,3 +1,4 @@
+import { StyledName } from "@/components/StyledName";
 import Link from "next/link";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { Avatar } from "@/components/Avatar";
@@ -42,7 +43,7 @@ export function FeaturedVideo({ video, now }: { video: FeedCard; now: number }) 
             </Link>
             <div className="min-w-0">
               <Link href={channelHref} className="block truncate text-[13px] font-medium text-text md:text-[14px]">
-                {video.channel.name}
+                <StyledName name={video.channel.handle} text={video.channel.name} />
                 <StaffBadge name={video.channel.handle} />
               </Link>
               <p className="text-[12px] text-text-2 md:text-[13px]">
