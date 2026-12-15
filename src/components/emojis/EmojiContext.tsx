@@ -5,7 +5,7 @@ import { LinkedText } from "@/components/LinkedText";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
-import { emojiUrl, isSingleEmoji, sharedEmojiName, splitEmojis } from "@/lib/emojis/rules";
+import { emojiUrl, sharedEmojiName, splitEmojis } from "@/lib/emojis/rules";
 export { isSingleEmoji } from "@/lib/emojis/rules";
 
 const EmojiMap = createContext<ReadonlyMap<string, string>>(new Map());
