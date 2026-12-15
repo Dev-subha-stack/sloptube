@@ -324,7 +324,7 @@ function GroupsContent() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-56px)] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider" data-groups>
+    <div className="mx-auto flex h-[calc(100dvh-56px-62px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface tab:my-4 tab:h-[calc(100dvh-88px)] tab:rounded-[12px] tab:border tab:border-divider" data-groups>
       <aside className={`${side ? "flex" : "hidden sm:flex"} w-full shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
         <div className="flex h-14 items-center justify-between border-b border-divider px-4">
           <h1 className="text-[18px] font-medium text-text">Group chats</h1>
