@@ -1,6 +1,5 @@
 "use client";
 
-import { StyledName } from "@/components/StyledName";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { StarRating } from "@/components/ratings/StarRating";
 import Link from "next/link";
@@ -198,7 +197,7 @@ export function VideoInfo({
           </Link>
           <div className="min-w-0 flex-1">
             <Link href={channelHref} className="block truncate text-[14px] font-medium leading-5 text-text">
-              <StyledName name={video.channel.handle} text={video.channel.name} />
+              {video.channel.name}
               <StaffBadge name={video.channel.handle} />
             </Link>
             <p className="text-[13px] leading-[18px] text-text-2">

@@ -27,17 +27,6 @@ export function sharedEmojiName(handle: string, name: string): string {
   return `${prefix}_${cleanEmojiName(name)}`;
 }
 
-// A complete Unicode emoji grapheme, including flags, keycaps, skin tones and ZWJ sequences.
-const SINGLE_UNICODE_EMOJI_RE = /^(?:\\p{Extended_Pictographic}(?:\\uFE0F)?(?:\\p{Emoji_Modifier})?(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F)?(?:\\p{Emoji_Modifier})?)*|\\p{Regional_Indicator}{2}|[#*0-9]\\uFE0F?\\u20E3)$/u;
-
-/** A one-emoji message has no chat bubble. Known custom emoji codes count as one emoji too. */
-export function isSingleEmoji(text: string, customEmojis?: ReadonlyMap<string, string>): boolean {
-  const value = text.trim();
-  if (SINGLE_UNICODE_EMOJI_RE.test(value)) return true;
-  const custom = /^:([a-z0-9_]{2,64}):$/i.exec(value)?.[1]?.toLowerCase();
-  return Boolean(custom && customEmojis?.has(custom));
-}
-
 export type EmojiPiece = string | { name: string; url: string };
 
 /** Splits text into plain parts and the channel's :name: emojis. Unknown names stay text. */

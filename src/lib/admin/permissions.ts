@@ -27,9 +27,7 @@ export type Permission = (typeof PERMISSIONS)[number]["key"];
 export const MODERATOR_PERMISSIONS: readonly Permission[] = ["manage_bugs", "manage_suggestions", "manage_comments"];
 
 /** Which power opens each admin tab. Roles is admins only. */
-export const TAB_PERMISSION: Record<string, Permission | "admin" | "staff"> = {
-  overview: "staff",
-  broadcast: "post_announcements",
+export const TAB_PERMISSION: Record<string, Permission | "admin"> = {
   users: "view_users",
   roles: "admin",
   videos: "manage_videos",
@@ -55,8 +53,6 @@ export function canOpenTab(tab: string, perms: ReadonlySet<string>, isAdmin: boo
   if (isAdmin) return true;
   const need = TAB_PERMISSION[tab];
   if (!need || need === "admin") return false;
-  // Overview: anyone with at least one staff power.
-  if (need === "staff") return perms.size > 0;
   return perms.has(need);
 }
 

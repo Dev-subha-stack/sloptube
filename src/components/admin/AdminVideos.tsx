@@ -56,12 +56,6 @@ export function AdminVideos() {
     setRows((r) => (r ?? []).filter((x) => x.id !== v.id));
   }
 
-  async function feature(v: Row) {
-    const { error: err } = await supabase.rpc("admin_set_featured", { p_video: v.id });
-    setError(err ? "That video can't be featured." : null);
-    if (!err) setNote(`"${v.title}" is now the featured video on Home.`);
-  }
-
   async function editDetails(v: Row) {
     const title = window.prompt("New title", v.title)?.trim();
     if (!title) return;
@@ -102,11 +96,6 @@ export function AdminVideos() {
                 {v.removed_at ? " · removed" : ""} · {Number(v.views).toLocaleString("en-US")} views · {formatDate(v.created_at)}
               </p>
             </div>
-            {v.status === "ready" && v.visibility === "public" && !v.deleted_at && !v.removed_at && !v.is_short && (
-              <button type="button" onClick={() => void feature(v)} className="btn-text" data-feature-video>
-                Feature on Home
-              </button>
-            )}
             <button type="button" onClick={() => void editDetails(v)} className="btn-text" data-edit-video>
               Edit title & description
             </button>

@@ -1,4 +1,3 @@
-import { StyledName } from "@/components/StyledName";
 import Image from "next/image";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import Link from "next/link";
@@ -80,7 +79,7 @@ export function ChannelHeader({
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[20px] font-normal leading-7 text-text sm:text-[24px] sm:leading-[30px]">
-              <StyledName name={channel.handle} text={channel.name} />
+              {channel.name}
               <StaffBadge name={channel.handle} />
             </h1>
             <p className="mt-0.5 truncate text-[14px] leading-5 text-text-2">

@@ -1,6 +1,5 @@
 "use client";
 
-import { StyledName } from "@/components/StyledName";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -157,7 +156,7 @@ export function PostCard({
       <div className="flex items-start gap-2 text-[13px]">
         <Avatar name={name} url={c.author?.avatar_url ?? null} size={24} />
         <div className="min-w-0 flex-1">
-          <span className="font-medium text-text"><StyledName name={c.author?.username} text={name} /></span>
+          <span className="font-medium text-text">{name}</span>
           {c.author?.username && <StaffBadge name={c.author.username} />}
           <span className="ml-1.5 text-[11px] text-text-2">{timeAgo(c.created_at)}</span>
           <p className="mt-0.5 whitespace-pre-wrap break-words text-text"><EmojiText text={c.body} /></p>
@@ -194,7 +193,7 @@ export function PostCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
               <Link href={`/@${post.channel.handle}`} className="font-medium text-text hover:underline">
-                <StyledName name={post.channel.handle} text={post.channel.name} />
+                {post.channel.name}
               </Link>
               <StaffBadge name={post.channel.handle} />
               <span className="text-text-2">· {timeAgo(post.createdAt)}</span>

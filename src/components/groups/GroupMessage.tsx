@@ -1,11 +1,9 @@
 "use client";
 
-import { StyledName } from "@/components/StyledName";
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
-import { CheckIcon, CloseIcon, DeleteIcon, EditIcon, ShareIcon, SmileIcon } from "@/components/icons";
 import { StaffBadge } from "@/components/admin/RoleBadge";
-import { EmojiText, isSingleEmoji, useEmojis } from "@/components/emojis/EmojiContext";
+import { EmojiText, isSingleEmoji } from "@/components/emojis/EmojiContext";
 import { ChatMedia } from "@/components/messages/ChatMedia";
 import { supabase } from "@/integrations/supabase/client";
 import { DM_MAX, DM_REACTIONS, dmProblem, groupErrorText, groupMessageActions, nextReaction, reactionChips } from "@/lib/messages/rules";
@@ -64,8 +62,7 @@ export function GroupMessage({
   const [busy, setBusy] = useState(false);
   const chips = reactionChips(m.reactions, me);
   const myReaction = m.reactions?.[me] ?? null;
-  const customEmojis = useEmojis();
-  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body, customEmojis);
+  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body);
 
   useEffect(() => {
     if (!active) {
@@ -99,20 +96,19 @@ export function GroupMessage({
     if (await run(supabase.rpc("group_message_edit", { _id: m.id, _body: text.trim() }))) setEditing(false);
   }
 
-  const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-hover hover:text-text disabled:opacity-40";
+  const tool = "grid h-8 min-w-8 place-items-center rounded-full px-2 text-[13px] text-text hover:bg-hover disabled:opacity-40";
 
   return (
     <div
       id={`gm-${m.id}`}
-      className={`group flex w-full min-w-0 max-w-full items-end gap-2 rounded-[12px] transition-colors duration-700 ${mine ? "flex-row-reverse" : ""} ${highlight ? "bg-[var(--active)]" : ""}`}
+      className={`group flex items-end gap-2 rounded-[12px] transition-colors duration-700 ${mine ? "flex-row-reverse" : ""} ${highlight ? "bg-[var(--active)]" : ""}`}
       data-group-message={mine ? "mine" : "theirs"}
     >
       {!mine && <Avatar name={name} url={m.sender?.avatar_url ?? null} size={28} />}
-      <div className={`flex min-w-0 w-fit max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}
-        style={!mine ? { maxWidth: "min(78%, calc(100% - 36px))" } : undefined}>
+      <div className={`flex min-w-0 max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
         {!mine && (
           <p className="mb-0.5 text-[12px] text-text-2">
-            <StyledName name={m.sender?.username} text={name} />
+            {name}
             <StaffBadge name={m.sender?.username} />
           </p>
         )}
@@ -149,7 +145,7 @@ export function GroupMessage({
           <div
             onClick={onToggle}
             onDoubleClick={onReply}
-            className={`block w-fit min-w-0 max-w-full cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${emojiOnly ? "!bg-transparent px-0 py-0 text-[48px] leading-none shadow-none" : `rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}`}
+            className={`w-fit min-w-0 max-w-full cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${emojiOnly ? "px-0 py-0 text-[48px] leading-none" : `rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}`}
             style={mine && !emojiOnly ? { backgroundColor: color } : undefined}
             title={timeAgo(m.created_at)}
             data-group-bubble
@@ -171,7 +167,7 @@ export function GroupMessage({
               </button>
             )}
             {m.media_path && m.media_type && <ChatMedia bucket="group-media" path={m.media_path} type={m.media_type} />}
-            <span className="block min-w-0 max-w-full whitespace-pre-wrap [overflow-wrap:anywhere]"><EmojiText text={m.body} large={emojiOnly} /></span>
+            <EmojiText text={m.body} />
             {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
           </div>
         )}
@@ -211,13 +207,13 @@ export function GroupMessage({
       {!editing && (can.reply || can.remove) && (
         <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} shrink-0 flex-wrap items-center gap-0.5`} data-group-actions>
           {can.reply && (
-            <button type="button" onClick={onReply} className={tool} aria-label="Reply" title="Reply">
-              <ShareIcon className="h-4 w-4 -scale-x-100" />
+            <button type="button" onClick={onReply} className={tool}>
+              Reply
             </button>
           )}
           {can.react && (
-            <button type="button" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy} aria-label="React" title="React">
-              <SmileIcon className="h-4 w-4" />
+            <button type="button" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy}>
+              React
             </button>
           )}
           {can.edit && (
@@ -229,10 +225,8 @@ export function GroupMessage({
               }}
               className={tool}
               disabled={busy}
-              aria-label="Edit"
-              title="Edit"
             >
-              <EditIcon className="h-4 w-4" />
+              Edit
             </button>
           )}
           {can.remove &&
@@ -245,20 +239,18 @@ export function GroupMessage({
                       if (ok && mine && m.media_path) void supabase.storage.from("group-media").remove([m.media_path]);
                     })
                   }
-                  className={`${tool} text-[var(--error)]`}
+                  className={`${tool} font-medium text-[var(--error)]`}
                   disabled={busy}
-                  aria-label="Confirm delete"
-                  title="Confirm delete"
                 >
-                  <CheckIcon className="h-4 w-4" />
+                  Delete?
                 </button>
-                <button type="button" onClick={() => setConfirmDelete(false)} className={tool} aria-label="Cancel delete" title="Cancel delete">
-                  <CloseIcon className="h-4 w-4" />
+                <button type="button" onClick={() => setConfirmDelete(false)} className={tool}>
+                  No
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className={`${tool} hover:text-[var(--error)]`} disabled={busy} aria-label="Delete" title="Delete">
-                <DeleteIcon className="h-4 w-4" />
+              <button type="button" onClick={() => setConfirmDelete(true)} className={tool} disabled={busy}>
+                Delete
               </button>
             ))}
         </div>

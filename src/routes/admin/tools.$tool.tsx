@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminShell, type AdminTab } from "@/components/admin/AdminShell";
-import { AdminBroadcast, AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminApplications, AdminTickets, DmReports, LinkedAccounts, PrivateVideos, RemovedComments, SlopPlusAdmin, UserTools } from "@/components/admin/AdminTools";
 
 const TOOLS: Record<string, { tab: AdminTab; title: string; hint: string; View: () => React.ReactNode }> = {
-  overview: { tab: "overview", title: "Overview", hint: "How the site is doing right now.", View: AdminOverview },
-  broadcast: { tab: "broadcast", title: "Official messages", hint: "Read-only messages from the SlopTube account to everyone.", View: AdminBroadcast },
   usertools: { tab: "usertools", title: "User tools", hint: "Find one account to time out, rename, or give Slop+.", View: UserTools },
   dmreports: { tab: "dmreports", title: "DM reports", hint: "Reported direct messages, with the last 10 messages of the chat.", View: DmReports },
   removed: { tab: "removed", title: "Removed comments", hint: "Deleted and removed comments from the last 30 days. Restore to undo.", View: RemovedComments },

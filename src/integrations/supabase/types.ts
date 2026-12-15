@@ -1242,106 +1242,13 @@ export type Database = {
           },
         ]
       }
-      live_chat_messages: {
-        Row: {
-          author_id: string
-          body: string
-          created_at: string
-          id: string
-          stream_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          author_id: string
-          body: string
-          created_at?: string
-          id?: string
-          stream_id: string
-        }
-        Update: {
-          author_id?: string
-          body?: string
-          created_at?: string
-          id?: string
-          stream_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "live_chat_messages_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "live_chat_messages_stream_id_fkey"
-            columns: ["stream_id"]
-            isOneToOne: false
-            referencedRelation: "live_streams"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      live_signals: {
-        Row: {
-          created_at: string
-          id: number
-          payload: NonNullable<Json>
-          recipient_id: string
-          sender_id: string
-          stream_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: never
-          payload: NonNullable<Json>
-          recipient_id: string
-          sender_id: string
-          stream_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          payload?: NonNullable<Json>
-          recipient_id?: string
-          sender_id?: string
-          stream_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "live_signals_recipient_id_fkey"
-            columns: ["recipient_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "live_signals_sender_id_fkey"
-            columns: ["sender_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "live_signals_stream_id_fkey"
-            columns: ["stream_id"]
-            isOneToOne: false
-            referencedRelation: "live_streams"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       live_streams: {
         Row: {
           channel_id: string
           description: string
           ended_at: string | null
-          external_ref: string | null
-          heartbeat_at: string | null
           id: string
           owner_id: string
-          provider: string
           started_at: string
           status: string
           title: string
@@ -1352,25 +1259,19 @@ export type Database = {
           channel_id: string
           description?: string
           ended_at?: string | null
-          external_ref?: string | null
-          heartbeat_at?: string | null
           id?: string
           owner_id: string
-          provider?: string
           started_at?: string
           status?: string
           title: string
-          youtube_id?: string
+          youtube_id: string
         }
         Update: {
           channel_id?: string
           description?: string
           ended_at?: string | null
-          external_ref?: string | null
-          heartbeat_at?: string | null
           id?: string
           owner_id?: string
-          provider?: string
           started_at?: string
           status?: string
           title?: string
@@ -1685,9 +1586,6 @@ export type Database = {
           email_placeholder: boolean
           history_paused: boolean
           id: string
-          name_color: string | null
-          name_color2: string | null
-          name_effect: string
           onboarded: boolean
           role: string
           username: string
@@ -1706,9 +1604,6 @@ export type Database = {
           email_placeholder?: boolean
           history_paused?: boolean
           id: string
-          name_color?: string | null
-          name_color2?: string | null
-          name_effect?: string
           onboarded?: boolean
           role?: string
           username: string
@@ -1726,9 +1621,6 @@ export type Database = {
           email_placeholder?: boolean
           history_paused?: boolean
           id?: string
-          name_color?: string | null
-          name_color2?: string | null
-          name_effect?: string
           onboarded?: boolean
           role?: string
           username?: string
@@ -2306,66 +2198,6 @@ export type Database = {
           {
             foreignKeyName: "support_tickets_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      system_message_reads: {
-        Row: {
-          read_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          read_at?: string
-          user_id: string
-        }
-        Update: {
-          read_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "system_message_reads_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      system_messages: {
-        Row: {
-          body: string
-          created_at: string
-          created_by: string | null
-          id: string
-          title: string
-          version: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          body: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          title: string
-          version?: string | null
-        }
-        Update: {
-          body?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          title?: string
-          version?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "system_messages_created_by_fkey"
-            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -3302,10 +3134,6 @@ export type Database = {
           signal_type: string
         }[]
       }
-      admin_broadcast: {
-        Args: { p_body: string; p_title: string }
-        Returns: string
-      }
       admin_clear_timeout: { Args: { p_user_id: string }; Returns: undefined }
       admin_contact_mark: {
         Args: { handled?: boolean; id: string }
@@ -3324,7 +3152,6 @@ export type Database = {
           topic: string
         }[]
       }
-      admin_delete_broadcast: { Args: { p_id: string }; Returns: undefined }
       admin_log: {
         Args: { before?: string; lim?: number }
         Returns: {
@@ -3431,7 +3258,6 @@ export type Database = {
         Args: { banned: boolean; reason?: string; target: string }
         Returns: undefined
       }
-      admin_set_featured: { Args: { p_video: string }; Returns: undefined }
       admin_set_role: {
         Args: {
           enabled: boolean
@@ -3453,7 +3279,6 @@ export type Database = {
         Args: { on?: boolean; word: string }
         Returns: undefined
       }
-      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_suspended: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4018,7 +3843,6 @@ export type Database = {
         }
       }
       group_new_code: { Args: Record<PropertyKey, never>; Returns: string }
-      has_pending_application: { Args: { _user: string }; Returns: boolean }
       has_permission: { Args: { perm: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -4083,7 +3907,6 @@ export type Database = {
       is_shared_with_me: { Args: { _video_id: string }; Returns: boolean }
       is_slop_plus: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
-      is_staff_user: { Args: { _user_id: string }; Returns: boolean }
       launch_flag_on: { Args: { uid: string }; Returns: boolean }
       like_comment: {
         Args: { comment_id: string; on?: boolean }
@@ -4194,22 +4017,6 @@ export type Database = {
           title: string
           url_hint: string
           video_id: string
-        }[]
-      }
-      live_now: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          channel_avatar: string
-          channel_handle: string
-          channel_id: string
-          channel_name: string
-          external_ref: string
-          id: string
-          owner_id: string
-          provider: string
-          started_at: string
-          title: string
-          youtube_id: string
         }[]
       }
       mark_notifications_read: { Args: { ids?: string[] }; Returns: undefined }
@@ -4394,16 +4201,6 @@ export type Database = {
           expires_at: string
           reason: string
           tier: number
-        }[]
-      }
-      name_styles: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          channel_handle: string
-          color: string
-          color2: string
-          effect: string
-          username: string
         }[]
       }
       owner_email: { Args: Record<PropertyKey, never>; Returns: string }
@@ -4595,10 +4392,6 @@ export type Database = {
         Returns: Json
       }
       set_history_paused: { Args: { on: boolean }; Returns: boolean }
-      set_name_style: {
-        Args: { p_color: string; p_color2: string; p_effect: string }
-        Returns: undefined
-      }
       set_notify: {
         Args: { channel_id: string; on: boolean }
         Returns: {
@@ -4869,12 +4662,6 @@ export type Database = {
         }[]
       }
       subscriptions_flag_on: { Args: { uid: string }; Returns: boolean }
-      system_mark_read: { Args: Record<PropertyKey, never>; Returns: undefined }
-      system_publish_changelog: {
-        Args: { p_body: string; p_title: string; p_version: string }
-        Returns: boolean
-      }
-      system_unread_count: { Args: Record<PropertyKey, never>; Returns: number }
       top_rated_videos: {
         Args: { lim?: number }
         Returns: {

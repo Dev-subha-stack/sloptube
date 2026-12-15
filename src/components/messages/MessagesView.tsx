@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { StaffBadge } from "@/components/admin/RoleBadge";
-import { StyledName } from "@/components/StyledName";
 import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
 import { GifButton } from "@/components/GifButton";
 import { ChatMedia } from "./ChatMedia";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
-import { EmojiPicker, EmojiProvider, EmojiText, isSingleEmoji, useEmojis } from "@/components/emojis/EmojiContext";
+import { EmojiPicker, EmojiProvider, EmojiText, isSingleEmoji } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, chatMediaPick, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
 import { useDmUnread } from "@/lib/store/dms";
@@ -148,8 +147,7 @@ function MessageBubble({
   const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const chips = reactionChips(m.reactions, me);
   const myReaction = m.reactions?.[me] ?? null;
-  const customEmojis = useEmojis();
-  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body, customEmojis);
+  const emojiOnly = !m.media_path && !quote && isSingleEmoji(m.body);
 
   useEffect(() => {
     if (!active) {
@@ -233,7 +231,7 @@ function MessageBubble({
   return (
     <div
       id={`dm-${m.id}`}
-      className={`group relative flex w-full min-w-0 flex-col rounded-[12px] transition-colors duration-700 ${mine ? "items-end" : "items-start"} ${highlight ? "bg-[var(--active)]" : ""}`}
+      className={`group relative flex flex-col rounded-[12px] transition-colors duration-700 ${mine ? "items-end" : "items-start"} ${highlight ? "bg-[var(--active)]" : ""}`}
     >
       {swipe > 0 && (
         <span
@@ -245,7 +243,7 @@ function MessageBubble({
         </span>
       )}
       <div
-        className={`flex w-full min-w-0 items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}
+        className={`flex w-full items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}
         style={swipe ? { transform: `translateX(${swipe}px)` } : { transition: "transform 150ms" }}
         onTouchStart={(e) => {
           const t = e.touches[0];
@@ -274,9 +272,9 @@ function MessageBubble({
         <div
           onClick={onToggle}
           onDoubleClick={onReply}
-          className={`anim-in block w-fit min-w-0 max-w-[78%] cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
+          className={`anim-in min-w-0 max-w-[78%] cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
             emojiOnly
-              ? "!bg-transparent px-0 py-0 text-[48px] leading-none shadow-none"
+              ? "px-0 py-0 text-[48px] leading-none"
               : `rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-white [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"}`
           }`}
           data-dm-message={mine ? "mine" : "theirs"}
@@ -300,7 +298,7 @@ function MessageBubble({
             </button>
           )}
           {m.media_path && m.media_type && <ChatMedia bucket="dm-media" path={m.media_path} type={m.media_type} />}
-          <span className="block min-w-0 max-w-full whitespace-pre-wrap [overflow-wrap:anywhere]"><EmojiText text={m.body} large={emojiOnly} /></span>
+          <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
         <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} shrink-0 items-center gap-0.5`} data-dm-actions>
@@ -600,8 +598,8 @@ function MessagesContent() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] min-h-0 overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] sm:rounded-[12px] sm:border sm:border-divider tab:h-[calc(100dvh-88px)]" data-dm-view>
-      <aside className={`w-full min-h-0 shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
+    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] sm:rounded-[12px] sm:border sm:border-divider tab:h-[calc(100dvh-88px)]" data-dm-view>
+      <aside className={`w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
         <h1 className="px-4 pb-1 pt-4 text-[20px] text-text">Messages</h1>
         <NewChat onPick={(p) => open(p.id)} />
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -621,7 +619,7 @@ function MessagesContent() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}><StyledName name={c.username} text={c.display_name} /></span>
+                  <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}>{c.display_name}</span>
                   <span className="shrink-0 text-[12px] text-text-2">{timeAgo(c.last_at, now)}</span>
                 </span>
                 <span className={`block truncate text-[13px] ${c.unread ? "font-medium text-text" : "text-text-2"}`}>
@@ -635,7 +633,7 @@ function MessagesContent() {
         </div>
       </aside>
 
-      <section className={`min-w-0 min-h-0 flex-1 flex-col ${otherId ? "flex" : "hidden sm:flex"}`}>
+      <section className={`min-w-0 flex-1 flex-col ${otherId ? "flex" : "hidden sm:flex"}`}>
         {!otherId ? (
           <div className="m-auto px-6 text-center text-text-2">
             <ChatIcon className="mx-auto h-16 w-16 text-text-3" />
@@ -654,7 +652,7 @@ function MessagesContent() {
                   <Avatar name={other.display_name} url={other.avatar_url} size={32} />
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-medium text-text">
-                      <StyledName name={other.username} text={other.display_name} />
+                      {other.display_name}
                       <StaffBadge name={other.username} />
                     </span>
                     <span className="block truncate text-[12px] text-text-2" data-dm-status>
@@ -767,7 +765,7 @@ function MessagesContent() {
                 placeholder={replying ? "Write a reply" : "Write a message"}
                 aria-label="Message"
                 data-dm-composer
-                className="max-h-32 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)] [overflow-wrap:anywhere] break-words"
+                className="max-h-32 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)]"
               />
               <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />

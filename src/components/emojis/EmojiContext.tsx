@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { emojiUrl, sharedEmojiName, splitEmojis } from "@/lib/emojis/rules";
-export { isSingleEmoji } from "@/lib/emojis/rules";
 
 const EmojiMap = createContext<ReadonlyMap<string, string>>(new Map());
 const cache = new Map<string, Map<string, string>>();
@@ -16,6 +15,12 @@ type SharedEmojiRow = {
   channels: { handle: string; suspended_at: string | null } | null;
 };
 
+// Treat one complete Unicode emoji (including flags, skin tones and ZWJ sequences) as a standalone message.
+const SINGLE_EMOJI_RE = /^(?:\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?)*|\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3)$/u;
+
+export function isSingleEmoji(text: string): boolean {
+  return SINGLE_EMOJI_RE.test(text.trim());
+}
 let sharedCache: Map<string, string> | null = null;
 let sharedCacheAt = 0;
 let sharedPending: Promise<Map<string, string>> | null = null;
@@ -80,7 +85,7 @@ export function useEmojis(): ReadonlyMap<string, string> {
 }
 
 /** Text with channel and globally shared :handle_name: emojis drawn as small pictures. */
-export function EmojiText({ text, large = false }: { text: string; large?: boolean }) {
+export function EmojiText({ text }: { text: string }) {
   const map = useEmojis();
   return (
     <>
@@ -90,7 +95,7 @@ export function EmojiText({ text, large = false }: { text: string; large?: boole
         ) : (
           <span key={i} className="group/emoji relative inline-block align-text-bottom">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={`:${p.name}:`} className={`inline-block ${large ? "h-12 w-12" : "h-6 w-6"} transition-transform duration-150 group-hover/emoji:scale-125`} loading="lazy" data-emoji={p.name} />
+            <img src={p.url} alt={`:${p.name}:`} className="inline-block h-6 w-6 transition-transform duration-150 group-hover/emoji:scale-125" loading="lazy" data-emoji={p.name} />
             <span
               role="tooltip"
               className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-1 hidden -translate-x-1/2 flex-col items-center rounded-[8px] bg-surface p-2 shadow-[var(--menu-shadow)] group-hover/emoji:flex"

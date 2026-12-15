@@ -1,6 +1,5 @@
 "use client";
 
-import { StyledName } from "@/components/StyledName";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -150,7 +149,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                     className={`mr-1 font-medium text-text ${comment.byOwner ? "rounded-full bg-[var(--sub-bg)] px-1.5 py-px" : ""}`}
                     data-comment-author
                   >
-                    <StyledName name={author.handle} text={author.name} />
+                    {author.name}
                   </Link>
                 )}
                 {author && (

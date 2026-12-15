@@ -125,7 +125,6 @@ import { Route as CHandleTabRouteImport } from './routes/c/$handle/$tab'
 import { Route as StudioContentIndexRouteImport } from './routes/studio/content/index'
 import { Route as StudioContentTrashRouteImport } from './routes/studio/content/trash'
 import { Route as ApiAdminVideosDeleteRouteImport } from './routes/api/admin/videos/delete'
-import { Route as ApiAdminVideosPurgeDeadRouteImport } from './routes/api/admin/videos/purge-dead'
 import { Route as ApiMediaVideoSplatRouteImport } from './routes/api/media/$video/$'
 import { Route as ApiPublicEncoderRpcRouteImport } from './routes/api/public/encoder/rpc'
 import { Route as ApiPublicJobsCleanupRouteImport } from './routes/api/public/jobs/cleanup'
@@ -717,11 +716,6 @@ const ApiAdminVideosDeleteRoute = ApiAdminVideosDeleteRouteImport.update({
   path: '/api/admin/videos/delete',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAdminVideosPurgeDeadRoute = ApiAdminVideosPurgeDeadRouteImport.update({
-  id: '/api/admin/videos/purge-dead',
-  path: '/api/admin/videos/purge-dead',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiMediaVideoSplatRoute = ApiMediaVideoSplatRouteImport.update({
   id: '/api/media/$video/$',
   path: '/api/media/$video/$',
@@ -892,7 +886,6 @@ export interface FileRoutesByFullPath {
   '/c/$handle/': typeof CHandleIndexRoute
   '/studio/content/': typeof StudioContentIndexRoute
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
-  '/api/admin/videos/purge-dead': typeof ApiAdminVideosPurgeDeadRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
   '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
@@ -1020,7 +1013,6 @@ export interface FileRoutesByTo {
   '/c/$handle': typeof CHandleIndexRoute
   '/studio/content': typeof StudioContentIndexRoute
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
-  '/api/admin/videos/purge-dead': typeof ApiAdminVideosPurgeDeadRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
   '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
@@ -1150,7 +1142,6 @@ export interface FileRoutesById {
   '/c/$handle/': typeof CHandleIndexRoute
   '/studio/content/': typeof StudioContentIndexRoute
   '/api/admin/videos/delete': typeof ApiAdminVideosDeleteRoute
-  '/api/admin/videos/purge-dead': typeof ApiAdminVideosPurgeDeadRoute
   '/api/media/$video/$': typeof ApiMediaVideoSplatRoute
   '/api/public/encoder/rpc': typeof ApiPublicEncoderRpcRoute
   '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
@@ -1281,7 +1272,6 @@ export interface FileRouteTypes {
     | '/c/$handle/'
     | '/studio/content/'
     | '/api/admin/videos/delete'
-    | '/api/admin/videos/purge-dead'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
     | '/api/public/jobs/cleanup'
@@ -1409,7 +1399,6 @@ export interface FileRouteTypes {
     | '/c/$handle'
     | '/studio/content'
     | '/api/admin/videos/delete'
-    | '/api/admin/videos/purge-dead'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
     | '/api/public/jobs/cleanup'
@@ -1538,7 +1527,6 @@ export interface FileRouteTypes {
     | '/c/$handle/'
     | '/studio/content/'
     | '/api/admin/videos/delete'
-    | '/api/admin/videos/purge-dead'
     | '/api/media/$video/$'
     | '/api/public/encoder/rpc'
     | '/api/public/jobs/cleanup'
@@ -1648,7 +1636,6 @@ export interface RootRouteChildren {
   AdminSuggestionsIndexRoute: typeof AdminSuggestionsIndexRoute
   CHandleIndexRoute: typeof CHandleIndexRoute
   ApiAdminVideosDeleteRoute: typeof ApiAdminVideosDeleteRoute
-  ApiAdminVideosPurgeDeadRoute: typeof ApiAdminVideosPurgeDeadRoute
   ApiMediaVideoSplatRoute: typeof ApiMediaVideoSplatRoute
   ApiPublicEncoderRpcRoute: typeof ApiPublicEncoderRpcRoute
   ApiPublicJobsCleanupRoute: typeof ApiPublicJobsCleanupRoute
@@ -2470,13 +2457,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminVideosDeleteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/admin/videos/purge-dead': {
-      id: '/api/admin/videos/purge-dead'
-      path: '/api/admin/videos/purge-dead'
-      fullPath: '/api/admin/videos/purge-dead'
-      preLoaderRoute: typeof ApiAdminVideosPurgeDeadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/media/$video/$': {
       id: '/api/media/$video/$'
       path: '/api/media/$video/$'
@@ -2783,7 +2763,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdminSuggestionsIndexRoute: AdminSuggestionsIndexRoute,
   CHandleIndexRoute: CHandleIndexRoute,
   ApiAdminVideosDeleteRoute: ApiAdminVideosDeleteRoute,
-  ApiAdminVideosPurgeDeadRoute: ApiAdminVideosPurgeDeadRoute,
   ApiMediaVideoSplatRoute: ApiMediaVideoSplatRoute,
   ApiPublicEncoderRpcRoute: ApiPublicEncoderRpcRoute,
   ApiPublicJobsCleanupRoute: ApiPublicJobsCleanupRoute,
