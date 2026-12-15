@@ -60,9 +60,17 @@ function GroupsContent() {
   const [browseQ, setBrowseQ] = useState("");
   const [preview, setPreview] = useState<Listed | null | "bad">(null);
   const [people, setPeople] = useState<{ username: string; display_name: string }[]>([]);
-  const composer = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+
+  // Auto-size the message field until its comfortable maximum height.
+  useEffect(() => {
+    const field = composer.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+  }, [draft]);
 
   useEffect(() => {
     loadPerms(user?.id ?? null);
@@ -587,7 +595,7 @@ function GroupsContent() {
                     ))}
                   </div>
                 )}
-                <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-divider p-3">
+                <form onSubmit={send} className="flex shrink-0 items-end gap-2 border-t border-divider p-3">
                   <input
                     ref={fileInput}
                     type="file"
@@ -610,7 +618,23 @@ function GroupsContent() {
                   </button>
                   <EmojiPicker onPick={addToDraft} />
                   <GifButton onAdd={addToDraft} onError={setNote} disabled={!mediaOk} disabledNote={MEDIA_LOCKED} />
-                  <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"} aria-label="Message" className={`${field} rounded-full`} />
+                  <textarea
+                    ref={composer}
+                    value={draft}
+                    maxLength={2000}
+                    rows={1}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                      if (e.key === "Escape") setReplyId(null);
+                    }}
+                    placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"}
+                    aria-label="Message"
+                    className="min-h-10 max-h-32 min-w-0 flex-1 resize-none overflow-y-auto rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)]"
+                  />
                   <button type="submit" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send
                   </button>
