@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
+import { CheckIcon, CloseIcon, DeleteIcon, EditIcon, ShareIcon, SmileIcon } from "@/components/icons";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { EmojiText, isSingleEmoji } from "@/components/emojis/EmojiContext";
 import { ChatMedia } from "@/components/messages/ChatMedia";
@@ -96,7 +97,7 @@ export function GroupMessage({
     if (await run(supabase.rpc("group_message_edit", { _id: m.id, _body: text.trim() }))) setEditing(false);
   }
 
-  const tool = "grid h-8 min-w-8 place-items-center rounded-full px-2 text-[13px] text-text hover:bg-hover disabled:opacity-40";
+  const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-hover hover:text-text disabled:opacity-40";
 
   return (
     <div
@@ -207,13 +208,13 @@ export function GroupMessage({
       {!editing && (can.reply || can.remove) && (
         <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} shrink-0 flex-wrap items-center gap-0.5`} data-group-actions>
           {can.reply && (
-            <button type="button" onClick={onReply} className={tool}>
-              Reply
+            <button type="button" onClick={onReply} className={tool} aria-label="Reply" title="Reply">
+              <ShareIcon className="h-4 w-4 -scale-x-100" />
             </button>
           )}
           {can.react && (
-            <button type="button" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy}>
-              React
+            <button type="button" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy} aria-label="React" title="React">
+              <SmileIcon className="h-4 w-4" />
             </button>
           )}
           {can.edit && (
@@ -225,8 +226,10 @@ export function GroupMessage({
               }}
               className={tool}
               disabled={busy}
+              aria-label="Edit"
+              title="Edit"
             >
-              Edit
+              <EditIcon className="h-4 w-4" />
             </button>
           )}
           {can.remove &&
@@ -239,18 +242,20 @@ export function GroupMessage({
                       if (ok && mine && m.media_path) void supabase.storage.from("group-media").remove([m.media_path]);
                     })
                   }
-                  className={`${tool} font-medium text-[var(--error)]`}
+                  className={`${tool} text-[var(--error)]`}
                   disabled={busy}
+                  aria-label="Confirm delete"
+                  title="Confirm delete"
                 >
-                  Delete?
+                  <CheckIcon className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => setConfirmDelete(false)} className={tool}>
-                  No
+                <button type="button" onClick={() => setConfirmDelete(false)} className={tool} aria-label="Cancel delete" title="Cancel delete">
+                  <CloseIcon className="h-4 w-4" />
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className={tool} disabled={busy}>
-                Delete
+              <button type="button" onClick={() => setConfirmDelete(true)} className={`${tool} hover:text-[var(--error)]`} disabled={busy} aria-label="Delete" title="Delete">
+                <DeleteIcon className="h-4 w-4" />
               </button>
             ))}
         </div>
