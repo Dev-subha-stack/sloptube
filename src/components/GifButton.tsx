@@ -2,47 +2,60 @@
 
 import { useEffect, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { gifTextBlocked, safeGifs, type SnapGif } from "@/lib/gifs/safe";
+import { parseKlipyGifs, type KlipyGif } from "@/lib/gifs/safe";
 import { useSession } from "@/lib/store/session";
 
-const API = "https://gifsnap.com/api/v1/gifs";
+const KLIPY_APP_KEY = (import.meta.env["VITE_KLIPY_APP_KEY"] as string | undefined)?.trim() ?? "";
+const KLIPY_API = "https://api.klipy.com/api/v1";
 
-/** Opens a GIF search (Gifsnap, safe results only) and hands back the picked GIF's link; the link shows as the moving picture wherever text is shown. */
+/** Opens the KLIPY GIF picker and returns the selected provider-hosted media URL. */
 export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (link: string) => void; onError?: (text: string) => void; disabled?: boolean; disabledNote?: string }) {
   const user = useSession((s) => s.user);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [gifs, setGifs] = useState<SnapGif[] | null>(null);
+  const [gifs, setGifs] = useState<KlipyGif[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    const term = q.trim();
-    if (term && gifTextBlocked(term)) {
+    if (!KLIPY_APP_KEY) {
       setGifs([]);
-      setNote("That search isn't allowed here.");
+      setNote("Klipy isn't configured yet. Add VITE_KLIPY_APP_KEY to your Vercel environment.");
       return;
     }
+
+    const term = q.trim();
+    setGifs(null);
+    setNote(null);
     const ctl = new AbortController();
-    const t = setTimeout(async () => {
+    const timeout = setTimeout(async () => {
       try {
-        const url = new URL(term ? `${API}/search` : `${API}/trending`);
+        const endpoint = term ? "search" : "trending";
+        const url = new URL(
+          KLIPY_API + "/" + encodeURIComponent(KLIPY_APP_KEY) + "/gifs/" + endpoint
+        );
+        url.searchParams.set("page", "1");
+        url.searchParams.set("per_page", "30");
+        url.searchParams.set("locale", "in");
+        url.searchParams.set("content_filter", "high");
+        url.searchParams.set("format_filter", "gif,webp");
         if (term) url.searchParams.set("q", term);
-        url.searchParams.set("limit", "30");
-        const res = await fetch(url, { signal: ctl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { data?: SnapGif[] };
-        const list = safeGifs(body.data ?? []);
+
+        const response = await fetch(url, { signal: ctl.signal });
+        if (!response.ok) throw new Error("KLIPY request failed: " + response.status);
+        const payload: unknown = await response.json();
+        const list = parseKlipyGifs(payload);
         setGifs(list);
         setNote(list.length ? null : "No GIFs found.");
       } catch {
         if (ctl.signal.aborted) return;
         setGifs([]);
-        setNote("GIFs couldn't load. Try again.");
+        setNote("Klipy GIFs couldn't load. Check the API key and try again.");
       }
     }, term ? 300 : 0);
+
     return () => {
-      clearTimeout(t);
+      clearTimeout(timeout);
       ctl.abort();
     };
   }, [open, q]);
@@ -69,23 +82,23 @@ export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (
           value={q}
           autoFocus
           maxLength={60}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search GIFs"
-          aria-label="Search GIFs"
+          onChange={(event) => setQ(event.target.value)}
+          placeholder="Search KLIPY"
+          aria-label="Search KLIPY"
           className="mb-2 block w-full shrink-0 rounded-full border border-[var(--input-border)] bg-transparent px-3 py-1.5 text-[13px] text-text outline-none focus:border-[var(--focus)]"
         />
         <div className="min-h-0 flex-1 overflow-y-auto">
           {gifs === null && <p className="py-6 text-center text-[13px] text-text-2">Loading...</p>}
           {note && <p className="py-6 text-center text-[13px] text-text-2">{note}</p>}
           <div className="grid grid-cols-3 gap-1">
-            {gifs?.map((g) => (
+            {gifs?.map((gif) => (
               <button
-                key={g.url}
+                key={gif.id + gif.url}
                 type="button"
-                title={g.title}
-                aria-label={g.title || "GIF"}
+                title={gif.title}
+                aria-label={gif.title || "GIF"}
                 onClick={() => {
-                  onAdd(g.url);
+                  onAdd(gif.url);
                   setOpen(false);
                   setQ("");
                 }}
@@ -93,12 +106,14 @@ export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (
                 data-gif-result
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img src={gif.preview_url} alt={gif.title} loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
         </div>
-        <p className="shrink-0 pt-1.5 text-right text-[10px] text-text-3">GIFs by GifSnap</p>
+        <p className="shrink-0 pt-1.5 text-right text-[10px] text-text-3">
+          Powered by <a href="https://klipy.com" target="_blank" rel="noopener noreferrer" className="font-semibold underline">KLIPY</a>
+        </p>
       </PopoverContent>
     </Popover>
   );
