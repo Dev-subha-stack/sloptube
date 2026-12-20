@@ -42,7 +42,9 @@ function GroupsContent() {
   const [members, setMembers] = useState<Member[]>([]);
   const [draft, setDraft] = useState("");
   const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
   const [newPublic, setNewPublic] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [settings, setSettings] = useState(false);
   const [edit, setEdit] = useState({ name: "", color: "#1d9bf0", description: "", is_public: false });
@@ -157,11 +159,13 @@ function GroupsContent() {
 
     setNote(null);
     setCreating(true);
-    const { data, error } = await supabase.rpc("group_create", { p_name: name, p_public: newPublic });
+    const { data, error } = await supabase.rpc("group_create", { p_name: name, p_public: newPublic, p_description: newDescription.trim() });
     setCreating(false);
     if (error || !data) return setNote(error ? groupErrorText(error.message).replace("That didn't work. Try again.", "The group could not be created. Try again.") : "The group could not be created. Try again.");
     setNewName("");
+    setNewDescription("");
     setNewPublic(false);
+    setCreateOpen(false);
     setNote(null);
     await loadGroups();
     setOpenId(data as string);
@@ -328,21 +332,19 @@ function GroupsContent() {
             Direct messages
           </Link>
         </div>
-        <form onSubmit={create} className="space-y-2 border-b border-divider p-3">
-          <div className="flex gap-2">
-            <input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="New group name" aria-label="New group name" className={field} />
-            <button type="submit" disabled={creating} className="btn-blue shrink-0">
-              {creating ? "..." : "Create"}
-            </button>
-          </div>
-          {newName.trim() && (
-            <label className="flex items-center gap-2 text-[12px] text-text-2">
-              <input type="checkbox" checked={newPublic} onChange={(e) => setNewPublic(e.target.checked)} />
-              List it in Browse groups (otherwise people join only with your invite link)
-            </label>
-          )}
-          {note && side && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
-        </form>
+        <div className="border-b border-divider p-3">
+          <button
+            type="button"
+            onClick={() => {
+              setNote(null);
+              setCreateOpen(true);
+            }}
+            className="btn-blue w-full"
+            data-create-group
+          >
+            Create
+          </button>
+        </div>
         <Link href="/groups?browse" className={`flex items-center gap-3 border-b border-divider px-4 py-3 text-[14px] font-medium text-[var(--link)] hover:bg-hover ${browsing ? "bg-active" : ""}`} data-group-browse>
           🔎 Browse groups
         </Link>
@@ -624,6 +626,86 @@ function GroupsContent() {
           </>
         )}
       </section>
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !creating) setCreateOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-group-title"
+            className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
+            data-create-group-dialog
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-divider p-4">
+              <div>
+                <h2 id="create-group-title" className="text-[18px] font-semibold text-text">Create a group</h2>
+                <p className="mt-1 text-[13px] text-text-2">Start a space to chat with your community.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                disabled={creating}
+                aria-label="Close create group dialog"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 hover:bg-hover disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </header>
+            <form onSubmit={create} className="space-y-4 p-4">
+              <label className="block text-[13px] font-medium text-text-2">
+                Group name
+                <input
+                  autoFocus
+                  value={newName}
+                  maxLength={60}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Gaming squad"
+                  aria-label="Group name"
+                  className={`${field} mt-1`}
+                />
+                <span className="mt-1 block text-[11px] text-text-3">{newName.trim().length}/60 characters</span>
+              </label>
+              <label className="block text-[13px] font-medium text-text-2">
+                About this group <span className="font-normal">(optional)</span>
+                <textarea
+                  value={newDescription}
+                  maxLength={300}
+                  rows={3}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  placeholder="What is this group about?"
+                  className={`${field} mt-1 resize-y`}
+                />
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-divider p-3">
+                <input
+                  type="checkbox"
+                  checked={newPublic}
+                  onChange={(e) => setNewPublic(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-text">List in Browse groups</span>
+                  <span className="mt-0.5 block text-[12px] text-text-2">Anyone can discover and join this group. Leave unchecked for an invite-only group.</span>
+                </span>
+              </label>
+              {note && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
+              <div className="flex justify-end gap-2 border-t border-divider pt-3">
+                <button type="button" onClick={() => setCreateOpen(false)} disabled={creating} className="btn-text">
+                  Cancel
+                </button>
+                <button type="submit" disabled={creating || !newName.trim()} className="btn-blue min-w-[112px]">
+                  {creating ? "Creating..." : "Create group"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
