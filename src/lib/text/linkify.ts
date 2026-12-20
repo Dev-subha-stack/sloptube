@@ -1,4 +1,5 @@
-// Splits plain text into text and safe links. No imports, so tests can load it.
+// Splits plain text into text and safe links.
+import { isGifProviderUrl } from "@/lib/gifs/safe";
 
 export type TextPart = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
 
@@ -36,11 +37,9 @@ export type RichPart = TextPart | { kind: "tag"; text: string; tag: string } | {
 
 const GIF_PATH = /^\/api\/public\/images\/gifs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.gif$/;
 
-const SNAP_GIF = /^https:\/\/media\.gifsnap\.com\/(?:gifs|stickers)\/[A-Za-z0-9_-]{1,120}\.(?:gif|webp)$/;
-
 /** The picture address for a GIF link, or null: a Gifsnap GIF as is, or the site's own path for an older uploaded GIF. */
 export function gifPath(href: string): string | null {
-  if (SNAP_GIF.test(href)) return href;
+  if (isGifProviderUrl(href)) return href;
   try {
     const path = new URL(href).pathname;
     return GIF_PATH.test(path) ? path : null;
