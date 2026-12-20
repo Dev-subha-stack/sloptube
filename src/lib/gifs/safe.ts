@@ -1,43 +1,118 @@
-// GIF search rules (Gifsnap). No imports, so tests can load it.
-// Gifsnap has no adult-content switch, so the app refuses adult searches and
-// drops results whose title reads as adult before anything is shown.
+// KLIPY GIF URL validation and response mapping. No imports, so tests can load it.
 
-export type SnapGif = { id: string; title: string; url: string; preview_url: string; width: number; height: number };
+export type KlipyGif = {
+  id: string;
+  title: string;
+  url: string;
+  preview_url: string;
+  width: number;
+  height: number;
+};
 
-/** Whole words that mark a search or a GIF title as adult. */
-const BLOCKED_WORDS = [
-  "nsfw", "porn", "porno", "pornhub", "xxx", "sex", "sexy", "sexual", "nude", "nudes", "naked", "nudity", "boob", "boobs", "tits", "titties",
-  "ass", "booty", "butt", "twerk", "twerking", "dick", "cock", "penis", "pussy", "vagina", "cum", "cumshot", "blowjob", "handjob", "bj",
-  "hentai", "ecchi", "lewd", "horny", "fetish", "bdsm", "kink", "kinky", "strip", "stripper", "striptease", "thong", "lingerie", "bikini",
-  "erotic", "erotica", "orgasm", "milf", "onlyfans", "escort", "hooker", "whore", "slut", "fuck", "fucking", "fap", "nipple", "nipples",
-  "topless", "upskirt", "camgirl", "hot", "thirst", "thirsty", "seduce", "seductive", "gore", "beheading",
-];
-/** Pieces that are adult wherever they sit inside a word. */
-const BLOCKED_PIECES = ["porn", "hentai", "nsfw", "xxx", "blowjob", "handjob", "cumshot", "onlyfans", "striptease"];
+type JsonRecord = Record<string, unknown>;
 
-const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const asRecord = (value: unknown): JsonRecord | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : null;
 
-/** True when this text (a search or a GIF title) reads as adult. */
-export function gifTextBlocked(text: string): boolean {
-  const lower = text.toLowerCase();
-  if (BLOCKED_PIECES.some((p) => lower.includes(p))) return true;
-  return words(text).some((w) => BLOCKED_WORDS.includes(w));
+const KLIPY_MEDIA_HOSTS = new Set([
+  "static.klipy.com",
+  "static1.klipy.com",
+  "static2.klipy.com",
+]);
+
+/** Accept only HTTPS media delivered by KLIPY's documented media hosts. */
+export function isKlipyGifUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      KLIPY_MEDIA_HOSTS.has(url.hostname.toLowerCase()) &&
+      /^\/.+\.(?:gif|webp)$/i.test(url.pathname)
+    );
+  } catch {
+    return false;
+  }
 }
 
-const SNAP_URL = /^https:\/\/media\.gifsnap\.com\/(?:gifs|stickers)\/[A-Za-z0-9_-]{1,120}\.(?:gif|webp)$/;
+const LEGACY_GIFSNAP_URL =
+  /^https:\/\/media\.gifsnap\.com\/(?:gifs|stickers)\/[A-Za-z0-9_-]{1,120}\.(?:gif|webp)$/;
 
-/** Only Gifsnap's own picture addresses are shown as GIFs. */
-export function isSnapGifUrl(url: string): boolean {
-  return SNAP_URL.test(url);
+/** Keep old Gifsnap posts renderable while newly selected GIFs use KLIPY. */
+export function isGifProviderUrl(value: string): boolean {
+  return isKlipyGifUrl(value) || LEGACY_GIFSNAP_URL.test(value);
 }
 
-/** The results that may be shown: safe title, a real Gifsnap picture, no repeats. */
-export function safeGifs(list: readonly SnapGif[]): SnapGif[] {
-  const seen = new Set<string>();
-  return list.filter((g) => {
-    if (!g || typeof g.url !== "string" || !isSnapGifUrl(g.url) || gifTextBlocked(`${g.title ?? ""} ${g.id ?? ""}`)) return false;
-    if (seen.has(g.url)) return false;
-    seen.add(g.url);
-    return true;
-  });
+type KlipyFile = { url: string; width: number; height: number };
+
+/** Read one rendition from KLIPY's file.hd/md/sm/xs response structure. */
+function rendition(file: JsonRecord | null, size: string, format: string): KlipyFile | null {
+  const dimension = asRecord(file?.[size]);
+  const media = asRecord(dimension?.[format]);
+  const url = media?.url;
+  if (typeof url !== "string" || !isKlipyGifUrl(url)) return null;
+  return {
+    url,
+    width: Number(media?.width) || 0,
+    height: Number(media?.height) || 0,
+  };
+}
+
+/**
+ * Map KLIPY's nested response in provider order. No client-side keyword/title
+ * filtering is applied; content_filter is set on the API request so KLIPY
+ * controls the returned safety level.
+ */
+export function parseKlipyGifs(payload: unknown): KlipyGif[] {
+  const envelope = asRecord(payload);
+  if (envelope?.result === false) return [];
+
+  const page = asRecord(envelope?.data);
+  const rows = Array.isArray(page?.data) ? page.data : [];
+  const mapped: KlipyGif[] = [];
+
+  for (const value of rows) {
+    const item = asRecord(value);
+    if (!item) continue;
+
+    const file = asRecord(item.file);
+    if (!file) continue;
+
+    const primary =
+      rendition(file, "hd", "gif") ??
+      rendition(file, "hd", "webp") ??
+      rendition(file, "md", "gif") ??
+      rendition(file, "md", "webp") ??
+      rendition(file, "sm", "gif") ??
+      rendition(file, "sm", "webp") ??
+      rendition(file, "xs", "gif") ??
+      rendition(file, "xs", "webp");
+
+    if (!primary) continue;
+
+    const preview =
+      rendition(file, "sm", "webp") ??
+      rendition(file, "xs", "webp") ??
+      rendition(file, "sm", "gif") ??
+      rendition(file, "xs", "gif") ??
+      primary;
+
+    const slug = typeof item.slug === "string" ? item.slug : "";
+    const title = typeof item.title === "string" ? item.title : "";
+
+    mapped.push({
+      id: slug || primary.url,
+      title,
+      url: primary.url,
+      preview_url: preview.url,
+      width: primary.width,
+      height: primary.height,
+    });
+  }
+
+  return mapped;
 }
