@@ -151,7 +151,11 @@ function GroupsContent() {
   async function create(e: FormEvent) {
     e.preventDefault();
     const name = newName.trim();
-    if (!user || !name || creating) return;
+    if (creating) return;
+    if (!user) return setNote("Sign in to create a group.");
+    if (!name) return setNote("Enter a group name to create your group.");
+
+    setNote(null);
     setCreating(true);
     const { data, error } = await supabase.rpc("group_create", { p_name: name, p_public: newPublic });
     setCreating(false);
@@ -327,7 +331,7 @@ function GroupsContent() {
         <form onSubmit={create} className="space-y-2 border-b border-divider p-3">
           <div className="flex gap-2">
             <input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="New group name" aria-label="New group name" className={field} />
-            <button type="submit" disabled={!newName.trim() || creating} className="btn-blue shrink-0">
+            <button type="submit" disabled={creating} className="btn-blue shrink-0">
               {creating ? "..." : "Create"}
             </button>
           </div>
