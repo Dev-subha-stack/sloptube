@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isGifProviderUrl,
   isKlipyGifUrl,
+  parseKlipyFavorites,
   parseKlipyGifs,
 } from "@/lib/gifs/safe";
 import { groupErrorText } from "@/lib/messages/rules";
@@ -60,6 +61,19 @@ describe("KLIPY GIFs and legacy Gifsnap links", () => {
       result: true,
       data: { data: [{ slug: "bad", title: "Bad", file: { hd: { gif: { url: "https://evil.example/a.gif" } } } }] },
     })).toEqual([]);
+  });
+
+  it("parses only safe, unique favourites from browser storage", () => {
+    const item = {
+      id: "wave",
+      title: "Wave",
+      url: "https://static.klipy.com/gifs/wave.gif",
+      preview_url: "https://static1.klipy.com/gifs/wave-preview.webp",
+      width: 640,
+      height: 480,
+    };
+    expect(parseKlipyFavorites([item, item, { ...item, id: "bad", url: "https://evil.example/a.gif" }])).toEqual([item]);
+    expect(parseKlipyFavorites("not an array")).toEqual([]);
   });
 
   it("renders KLIPY and old Gifsnap media as GIFs but rejects lookalike hosts", () => {

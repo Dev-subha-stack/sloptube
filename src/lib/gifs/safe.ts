@@ -39,10 +39,10 @@ export function isKlipyGifUrl(value: string): boolean {
   }
 }
 
+/** Keep old Gifsnap posts renderable while newly selected GIFs use KLIPY. */
 const LEGACY_GIFSNAP_URL =
   /^https:\/\/media\.gifsnap\.com\/(?:gifs|stickers)\/[A-Za-z0-9_-]{1,120}\.(?:gif|webp)$/;
 
-/** Keep old Gifsnap posts renderable while newly selected GIFs use KLIPY. */
 export function isGifProviderUrl(value: string): boolean {
   return isKlipyGifUrl(value) || LEGACY_GIFSNAP_URL.test(value);
 }
@@ -115,4 +115,45 @@ export function parseKlipyGifs(payload: unknown): KlipyGif[] {
   }
 
   return mapped;
+}
+
+/** Validate and de-duplicate browser-stored favourites before rendering them. */
+export function parseKlipyFavorites(payload: unknown): KlipyGif[] {
+  if (!Array.isArray(payload)) return [];
+
+  const favourites: KlipyGif[] = [];
+  const seen = new Set<string>();
+
+  for (const value of payload) {
+    const item = asRecord(value);
+    if (
+      !item ||
+      typeof item.id !== "string" ||
+      !item.id ||
+      typeof item.title !== "string" ||
+      typeof item.url !== "string" ||
+      typeof item.preview_url !== "string" ||
+      !isKlipyGifUrl(item.url) ||
+      !isKlipyGifUrl(item.preview_url)
+    ) {
+      continue;
+    }
+
+    const id = item.id.slice(0, 200);
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    favourites.push({
+      id,
+      title: item.title.slice(0, 200),
+      url: item.url,
+      preview_url: item.preview_url,
+      width: typeof item.width === "number" && Number.isFinite(item.width) ? Math.max(0, item.width) : 0,
+      height: typeof item.height === "number" && Number.isFinite(item.height) ? Math.max(0, item.height) : 0,
+    });
+
+    if (favourites.length >= 100) break;
+  }
+
+  return favourites;
 }
