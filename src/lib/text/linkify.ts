@@ -37,7 +37,7 @@ export type RichPart = TextPart | { kind: "tag"; text: string; tag: string } | {
 
 const GIF_PATH = /^\/api\/public\/images\/gifs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.gif$/;
 
-/** The picture address for a GIF link, or null: a Gifsnap GIF as is, or the site's own path for an older uploaded GIF. */
+/** The picture address for a GIF link, or null: a KLIPY or legacy Gifsnap GIF as-is, or the site's own path for an older uploaded GIF. */
 export function gifPath(href: string): string | null {
   if (isGifProviderUrl(href)) return href;
   try {
