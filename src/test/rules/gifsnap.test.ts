@@ -1,25 +1,77 @@
 import { describe, expect, it } from "vitest";
-import { gifTextBlocked, isSnapGifUrl, safeGifs, type SnapGif } from "@/lib/gifs/safe";
+import {
+  isGifProviderUrl,
+  isKlipyGifUrl,
+  parseKlipyGifs,
+} from "@/lib/gifs/safe";
 import { groupErrorText } from "@/lib/messages/rules";
 import { richParts } from "@/lib/text/linkify";
 
-const gif = (title: string, url = "https://media.gifsnap.com/gifs/waving-hi-19.webp"): SnapGif => ({ id: "x", title, url, preview_url: url, width: 1, height: 1 });
+const KLIPY_GIF = "https://static.klipy.com/gifs/waving-hi.webp";
 
-describe("Gifsnap GIFs: no NSFW", () => {
-  it("refuses adult searches and allows ordinary ones", () => {
-    for (const q of ["porn", "NSFW", "sexy dance", "hentai", "xxxvideos"]) expect(gifTextBlocked(q)).toBe(true);
-    for (const q of ["hello", "cat", "class", "happy birthday", "bass guitar"]) expect(gifTextBlocked(q)).toBe(false);
+describe("KLIPY GIFs and legacy Gifsnap links", () => {
+  it("accepts only secure KLIPY media hosts for new provider URLs", () => {
+    expect(isKlipyGifUrl(KLIPY_GIF)).toBe(true);
+    expect(isKlipyGifUrl("https://static1.klipy.com/gifs/a.gif?width=320")).toBe(true);
+    expect(isKlipyGifUrl("https://static2.klipy.com/gifs/a.webp")).toBe(true);
+    expect(isKlipyGifUrl("https://static.klipy.com.evil.example/gifs/a.gif")).toBe(false);
+    expect(isKlipyGifUrl("https://media.klipy.com/gifs/a.gif")).toBe(false);
+    expect(isKlipyGifUrl("http://static.klipy.com/gifs/a.gif")).toBe(false);
   });
-  it("drops results with adult titles, and anything not hosted by Gifsnap", () => {
-    const out = safeGifs([gif("Cartoon Sloth Waving Hello"), gif("Pornhub Intro", "https://media.gifsnap.com/gifs/a.gif"), gif("Cat", "https://evil.example/cat.gif")]);
-    expect(out.map((g) => g.title)).toEqual(["Cartoon Sloth Waving Hello"]);
+
+  it("maps the nested KLIPY response in provider order and keeps original URLs", () => {
+    const items = parseKlipyGifs({
+      result: true,
+      data: {
+        data: [
+          {
+            slug: "wave",
+            title: "Wave hello",
+            file: {
+              hd: { gif: { url: "https://static.klipy.com/gifs/wave.gif", width: 640, height: 480 } },
+              sm: { webp: { url: "https://static1.klipy.com/gifs/wave-preview.webp", width: 240, height: 180 } },
+            },
+          },
+          {
+            slug: "laugh",
+            title: "Laugh",
+            file: {
+              md: { webp: { url: "https://static2.klipy.com/gifs/laugh.webp", width: 320, height: 240 } },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(items.map((item) => item.id)).toEqual(["wave", "laugh"]);
+    expect(items[0]).toEqual({
+      id: "wave",
+      title: "Wave hello",
+      url: "https://static.klipy.com/gifs/wave.gif",
+      preview_url: "https://static1.klipy.com/gifs/wave-preview.webp",
+      width: 640,
+      height: 480,
+    });
+    expect(items[1]?.url).toBe("https://static2.klipy.com/gifs/laugh.webp");
   });
-  it("shows a Gifsnap link as a GIF, and other picture links as plain links", () => {
-    const url = "https://media.gifsnap.com/gifs/giphy_5YhsREVV1OuO5PpMcR.gif";
-    expect(isSnapGifUrl(url)).toBe(true);
-    expect(richParts(`hi ${url}`)[1]).toEqual({ kind: "gif", src: url });
+
+  it("does not render untrusted media hosts", () => {
+    expect(parseKlipyGifs({
+      result: true,
+      data: { data: [{ slug: "bad", title: "Bad", file: { hd: { gif: { url: "https://evil.example/a.gif" } } } }] },
+    })).toEqual([]);
+  });
+
+  it("renders KLIPY and old Gifsnap media as GIFs but rejects lookalike hosts", () => {
+    const old = "https://media.gifsnap.com/gifs/waving-hi-19.webp";
+    expect(isGifProviderUrl(KLIPY_GIF)).toBe(true);
+    expect(isGifProviderUrl(old)).toBe(true);
+    expect(richParts("hi " + KLIPY_GIF)[1]).toEqual({ kind: "gif", src: KLIPY_GIF });
+    expect(richParts("hi " + old)[1]).toEqual({ kind: "gif", src: old });
+    expect(richParts("https://static.klipy.com.evil.example/gifs/a.gif")[0]?.kind).toBe("link");
     expect(richParts("https://media.gifsnap.com.evil.example/gifs/a.gif")[0]?.kind).toBe("link");
   });
+
   it("explains that Community chat media is for Slop+ members", () => {
     expect(groupErrorText("group_media_slop_plus")).toContain("Slop+");
   });
@@ -49,6 +101,6 @@ describe("chat media, pings and Home order", () => {
     expect(richParts("hi @Subha_1 ok")[1]).toEqual({ kind: "mention", text: "@Subha_1", name: "subha_1" });
   });
   it("orders Home by score, highest first", () => {
-    expect(rankByScore([{ id: "a" }, { id: "b" }, { id: "c" }], [{ video_id: "b", score: 9 }, { video_id: "a", score: 2 }]).map((c) => c.id)).toEqual(["b", "a", "c"]);
+    expect(rankByScore([{ id: "a" }, { id: "b" }, { id: "c" }], [{ video_id: "b", score: 9 }, { video_id: "a", score: 2 }]).map((card) => card.id)).toEqual(["b", "a", "c"]);
   });
 });
