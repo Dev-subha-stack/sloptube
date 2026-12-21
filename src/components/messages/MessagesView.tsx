@@ -136,7 +136,8 @@ function MessageBubble({
   onToggle: () => void;
   onReply: () => void;
   onJump: (id: string) => void;
-  onChanged: (m: Message) => void;  onError: (text: string) => void;
+  onChanged: (m: Message) => void;
+  onError: (text: string) => void;
   onForward: () => void;
 }) {
   const mine = m.sender_id === me;
@@ -615,6 +616,7 @@ function MessagesContent() {
       setDnd(false);
     }
   }, [me?.id]);
+
   useEffect(() => {
     const term = forwardQuery.trim().replace(/^@/, "");
     if (term.length < 2 || !me?.id) {
@@ -893,7 +895,8 @@ function MessagesContent() {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider dm-messages-shell" data-dm-view>
-      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>        <div className="flex items-center justify-between px-5 pb-1 pt-5">
+      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
+        <div className="flex items-center justify-between px-5 pb-1 pt-5">
           <h1 className="text-[22px] font-semibold tracking-tight text-text">Messages</h1>
           <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover" data-dm-groups-link>
             Groups
