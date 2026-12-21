@@ -40,6 +40,7 @@ export function FeedGrid({
 }) {
   const [cards, setCards] = useState<FeedCard[]>(initial.cards);
   const cardsRef = useRef(cards);
+  const pendingCards = useRef<FeedCard[]>([]);
   cardsRef.current = cards;
   const [next, setNext] = useState<string | null>(initial.next);
   const [loading, setLoading] = useState(false);
@@ -69,15 +70,11 @@ export function FeedGrid({
       const page = (await res.json()) as FeedPage;
       lastRefreshAt.current = Date.now();
       if (!page.cards?.length) return;
-      const known = new Set(cardsRef.current.map((card) => card.id));
+      const known = new Set([...cardsRef.current, ...pendingCards.current].map((card) => card.id));
       const fresh = page.cards.filter((card) => !known.has(card.id));
       if (!fresh.length) return;
-      setNewVideosCount((count) => count + fresh.length);
-      setCards((old) => {
-        const seen = new Set(old.map((card) => card.id));
-        const incoming = page.cards.filter((card) => !seen.has(card.id));
-        return incoming.length ? [...incoming, ...old] : old;
-      });
+      pendingCards.current = [...fresh, ...pendingCards.current];
+      setNewVideosCount(pendingCards.current.length);
     } catch {
       // Keep the current feed intact; a later interval can retry.
     } finally {
@@ -148,6 +145,12 @@ export function FeedGrid({
       data-new-videos-notice
       aria-live="polite"
       onClick={() => {
+        const incoming = pendingCards.current;
+        pendingCards.current = [];
+        setCards((old) => {
+          const seen = new Set(old.map((card) => card.id));
+          return [...incoming.filter((card) => !seen.has(card.id)), ...old];
+        });
         setNewVideosCount(0);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
