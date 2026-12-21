@@ -368,22 +368,7 @@ function MessageBubble({
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
-        <button
-          type="button"
-          aria-label="More message actions"
-          title="More message actions"
-          className="hidden h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 hover:bg-hover [@media(hover:hover)]:group-hover:grid"
-          data-dm-context-trigger
-          onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            openMessageMenu(rect.left, rect.bottom + 4);
-          }}
-        >
-          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
-            <path d="M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
-          </svg>
-        </button>
-        <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} [@media(hover:hover)]:hidden shrink-0 items-center gap-0.5`} data-dm-actions>
+        <div className={`${active ? "flex" : "hidden"} [@media(hover:hover)]:!hidden shrink-0 items-center gap-0.5`} data-dm-actions>
           <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={tool}>
             <ReplyIcon className="h-[18px] w-[18px]" />
           </button>
