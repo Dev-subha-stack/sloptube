@@ -1286,3 +1286,46 @@ img, video { max-width: 100%; }
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(5px) scale(.985); }
 }
+
+
+/* Honour both the operating-system preference and SlopTube's in-app motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  [data-upload-zone="dragging"],
+  [data-upload-phase="done"],
+  [data-upload-phase="failed"],
+  [data-upload-ring][data-upload-indeterminate="true"] svg,
+  [data-share-backdrop],
+  [data-share-dialog],
+  [data-comments-sheet-backdrop],
+  [data-comments-sheet],
+  [data-player-slot][data-mini="1"] [data-player],
+  .slop-typing-dots i {
+    animation: none !important;
+  }
+  [data-upload-zone],
+  [data-drop-zone-icon],
+  [data-upload-ring] svg circle:last-child,
+  .studio-dashboard-card,
+  .studio-dashboard-card [data-subscribers] {
+    transition: none !important;
+  }
+}
+html[data-motion="reduced"] [data-upload-zone="dragging"],
+html[data-motion="reduced"] [data-upload-phase="done"],
+html[data-motion="reduced"] [data-upload-phase="failed"],
+html[data-motion="reduced"] [data-upload-ring][data-upload-indeterminate="true"] svg,
+html[data-motion="reduced"] [data-share-backdrop],
+html[data-motion="reduced"] [data-share-dialog],
+html[data-motion="reduced"] [data-comments-sheet-backdrop],
+html[data-motion="reduced"] [data-comments-sheet],
+html[data-motion="reduced"] [data-player-slot][data-mini="1"] [data-player],
+html[data-motion="reduced"] .slop-typing-dots i {
+  animation: none !important;
+}
+html[data-motion="reduced"] [data-upload-zone],
+html[data-motion="reduced"] [data-drop-zone-icon],
+html[data-motion="reduced"] [data-upload-ring] svg circle:last-child,
+html[data-motion="reduced"] .studio-dashboard-card,
+html[data-motion="reduced"] .studio-dashboard-card [data-subscribers] {
+  transition: none !important;
+}
