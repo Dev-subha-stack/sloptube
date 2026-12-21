@@ -1451,6 +1451,23 @@ html[data-motion="reduced"] .studio-dashboard-card [data-subscribers] {
 [data-group-reactions] button:active {
   transform: scale(.92);
 }
+[data-message-reaction-burst] {
+  position: absolute;
+  z-index: 2;
+  top: -24px;
+  right: 8px;
+  pointer-events: none;
+  font-size: 24px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .22));
+  animation: slop-message-reaction-float 620ms cubic-bezier(.16,.8,.25,1) both;
+}
+@keyframes slop-message-reaction-float {
+  0% { opacity: 0; transform: translate3d(0, 7px, 0) scale(.55) rotate(-10deg); }
+  32% { opacity: 1; transform: translate3d(2px, -2px, 0) scale(1.18) rotate(5deg); }
+  68% { opacity: 1; transform: translate3d(4px, -10px, 0) scale(1) rotate(0); }
+  100% { opacity: 0; transform: translate3d(6px, -19px, 0) scale(.88) rotate(4deg); }
+}
 @keyframes slop-reaction-pop {
   from { opacity: .5; scale: .78; }
   70% { opacity: 1; scale: 1.08; }
@@ -1506,4 +1523,25 @@ html[data-motion="reduced"] [data-short-progress] > div,
 html[data-motion="reduced"] [data-dm-reactions] button,
 html[data-motion="reduced"] [data-group-reactions] button {
   transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-message-reaction-burst],
+  html[data-theme-transition="true"],
+  html[data-theme-transition="true"] body,
+  html[data-theme-transition="true"] body * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-motion="reduced"] [data-message-reaction-burst] {
+  animation: none !important;
+}
+html[data-theme-transition="true"],
+html[data-theme-transition="true"] body,
+html[data-theme-transition="true"] body *,
+html[data-theme-transition="true"] body *::before,
+html[data-theme-transition="true"] body *::after {
+  transition-property: color, background-color, border-color, outline-color, fill, stroke, box-shadow !important;
+  transition-duration: 220ms !important;
+  transition-timing-function: ease !important;
 }

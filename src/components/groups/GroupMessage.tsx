@@ -62,6 +62,8 @@ export function GroupMessage({
   const [picker, setPicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reactionBurst, setReactionBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const reactionBurstSequence = useRef(0);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const chips = reactionChips(m.reactions, me);
@@ -110,8 +112,10 @@ export function GroupMessage({
   }
 
   const react = (emoji: string) => {
+    const next = nextReaction(myReaction, emoji);
     setPicker(false);
-    void run(supabase.rpc("group_message_react", { _id: m.id, _emoji: nextReaction(myReaction, emoji) ?? "" }));
+    if (next) setReactionBurst({ id: ++reactionBurstSequence.current, emoji: next });
+    void run(supabase.rpc("group_message_react", { _id: m.id, _emoji: next ?? "" }));
   };
 
   const openMessageMenu = (x: number, y: number) => {
@@ -207,7 +211,7 @@ export function GroupMessage({
           <div
             onClick={onToggle}
             onDoubleClick={onReply}
-            className={`dm-group-message-bubble cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
+            className={`dm-group-message-bubble relative cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
             style={mine ? { backgroundColor: color } : undefined}
             title={timeAgo(m.created_at)}
             data-group-bubble
@@ -230,6 +234,16 @@ export function GroupMessage({
             {m.media_path && m.media_type && <ChatMedia bucket="group-media" path={m.media_path} type={m.media_type} />}
             <EmojiText text={m.body} />
             {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
+            {reactionBurst && (
+              <span
+                key={reactionBurst.id}
+                aria-hidden="true"
+                data-message-reaction-burst
+                onAnimationEnd={() => setReactionBurst((current) => (current?.id === reactionBurst.id ? null : current))}
+              >
+                {reactionBurst.emoji}
+              </span>
+            )}
           </div>
         )}
         {picker && (
