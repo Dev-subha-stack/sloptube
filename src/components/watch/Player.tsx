@@ -775,6 +775,7 @@ export function Player({ videoId, title = "SlopTube video", channelName = "SlopT
       data-player
       style={miniStyle}
       data-player-state={ended ? "ended" : playing ? "playing" : "paused"}
+      data-mini-state={mini ? "docked" : "inline"}
       data-quality={summary}
       data-level={playingLevel}
       data-native={native ? "1" : undefined}

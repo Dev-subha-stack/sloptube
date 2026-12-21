@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
 import { GifButton } from "@/components/GifButton";
 import { ChatMedia } from "./ChatMedia";
+import { TypingIndicator } from "./TypingIndicator";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
@@ -983,7 +984,7 @@ function MessagesContent() {
                       <StaffBadge name={other.username} />
                     </span>
                     <span className="block truncate text-[12px] text-text-2" data-dm-status>
-                      {presence?.typing ? <span className="text-[var(--link)]">typing...</span> : presence?.online ? <span className="text-[#22c55e]">online</span> : presence?.last_seen ? `last seen ${timeAgo(presence.last_seen, now)}` : `@${other.username}`}
+                      {presence?.typing ? <TypingIndicator /> : presence?.online ? <span className="text-[#22c55e]">online</span> : presence?.last_seen ? `last seen ${timeAgo(presence.last_seen, now)}` : `@${other.username}`}
                     </span>
                   </span>
                 </Link>

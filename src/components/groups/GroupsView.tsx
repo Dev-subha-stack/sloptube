@@ -13,6 +13,7 @@ import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type GroupPresence } from "@/lib/messages/usePresence";
 import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
 import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
+import { TypingIndicator } from "@/components/messages/TypingIndicator";
 
 type Group = { id: string; name: string; avatar_path: string | null; theme_color: string; owner_id: string | null; kind: "user" | "global_all" | "global_slop_plus"; is_public: boolean; description: string };
 type Member = { user_id: string; role: string; profile: { username: string; display_name: string } | null };
@@ -421,7 +422,7 @@ function GroupsContent() {
                 <span className="block truncate text-[15px] font-medium text-text">{group.name}</span>
                 <span className="block truncate text-[12px] text-text-2" data-group-status>
                   {typing.length > 0 ? (
-                    <span className="text-[var(--link)]">{typing.slice(0, 2).join(", ")}{typing.length > 2 ? " and others" : ""} {typing.length === 1 ? "is" : "are"} typing...</span>
+                    <TypingIndicator label={[typing.slice(0, 2).join(", "), typing.length > 2 ? "and others" : ""].filter(Boolean).join(" ")} />
                   ) : (
                     <>
                       {group.kind === "user" ? `${members.length} members` : KIND_NOTE[group.kind]}

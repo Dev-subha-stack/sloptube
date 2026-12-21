@@ -11,7 +11,7 @@ function Card({ title, children, footer, state }: { title: string; children: Rea
   return (
     <section
       data-studio-card={state}
-      className="flex flex-col rounded-[2px] bg-surface shadow-[0_0_0_1px_var(--divider)]"
+      className="studio-dashboard-card flex flex-col rounded-[2px] bg-surface shadow-[0_0_0_1px_var(--divider)]"
     >
       <h2 className="px-6 pb-2 pt-5 text-[18px] font-normal leading-6 text-text">{title}</h2>
       <div className="flex-1 px-6 pb-4">{children}</div>

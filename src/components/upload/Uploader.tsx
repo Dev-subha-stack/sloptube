@@ -109,6 +109,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
         disabled={disabled}
         onClick={() => input.current?.click()}
         aria-label="Select a video file"
+        data-drop-zone-icon
         className={`grid h-24 w-24 place-items-center rounded-[28px] border border-divider bg-surface text-[var(--link)] shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-all duration-200 ${
           dragging ? "scale-105 border-[var(--mark)] text-[var(--mark)]" : "hover:-translate-y-1"
         }`}
@@ -397,6 +398,22 @@ function ProgressFooter() {
           : `Uploading ${percent}%`;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="grid h-10 w-10 shrink-0 place-items-center" data-upload-ring data-upload-indeterminate={phase === "checking" || phase === "signing" || phase === "finishing" ? "true" : undefined} aria-hidden="true">
+        <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="var(--progress-track)" strokeWidth="3" />
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke="var(--mark)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="94.25"
+            strokeDashoffset={94.25 * (1 - percent / 100)}
+          />
+        </svg>
+      </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 text-[13px] leading-5">
           <span className="font-medium text-text" data-testid="upload-percent">

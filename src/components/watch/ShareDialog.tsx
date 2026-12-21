@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, YapinIcon } from "@/components/icons";
 import { useFlag } from "@/lib/store/session";
 import { useWatch } from "@/lib/store/watch";
@@ -42,15 +42,31 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
   const [at] = useState(now);
   const [startOn, setStartOn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // The box only opens in the browser, after a click.
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    closeTimer.current = setTimeout(onClose, 180);
+  }, [onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [requestClose]);
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -62,12 +78,13 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
 
   return (
     <>
-      <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onClick={onClose}>
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" data-share-backdrop={closing ? "closing" : "open"} onClick={requestClose}>
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-title"
           data-share-dialog
+          data-share-state={closing ? "closing" : "open"}
           onClick={(e) => e.stopPropagation()}
           className="w-full max-w-[512px] rounded-[2px] bg-surface shadow-[var(--menu-shadow)]"
         >
@@ -75,7 +92,7 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
             <h2 id="share-title" className="text-[16px] font-normal text-text">
               Share
             </h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid h-10 w-10 place-items-center text-icon">
+            <button type="button" aria-label="Close" onClick={requestClose} className="-mr-2 grid h-10 w-10 place-items-center text-icon">
               <CloseIcon className="h-6 w-6" />
             </button>
           </div>
