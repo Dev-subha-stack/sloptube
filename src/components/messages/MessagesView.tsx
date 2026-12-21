@@ -766,7 +766,7 @@ function MessagesContent() {
         <div className="flex items-center justify-between px-5 pb-3">
           <p className="text-[12px] text-text-3">Your conversations</p>
           <button type="button" onClick={toggleDnd} aria-pressed={dnd} title={dnd ? "Turn message sounds back on" : "Mute message sounds"} className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${dnd ? "border-[var(--mark)] bg-[var(--active)] text-[var(--mark)]" : "border-divider text-text-2 hover:bg-hover"}`} data-dm-dnd>
-            {dnd ? "Do not disturb" : "Notifications on"}
+            {dnd ? "Sound muted" : "Sound on"}
           </button>
         </div>
         <div className="px-4 pb-3">
