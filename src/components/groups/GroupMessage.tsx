@@ -205,6 +205,18 @@ export function GroupMessage({
       </div>
       {!editing && (can.reply || can.remove) && (
         <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} shrink-0 flex-wrap items-center gap-0.5`} data-group-actions>
+          <button
+            type="button"
+            onClick={() => {
+              if (!m.body.trim()) return onError("There is no text to copy.");
+              if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(m.body).then(() => onError("Message copied.")).catch(() => onError("Could not copy the message."));
+              else onError("Clipboard access is unavailable.");
+            }}
+            className={tool}
+            disabled={busy || !m.body.trim()}
+          >
+            Copy
+          </button>
           {can.reply && (
             <button type="button" onClick={onReply} className={tool}>
               Reply

@@ -52,7 +52,13 @@ export function MessagesButton({ userId }: { userId: string }) {
         { event: "*", schema: "public", table: "direct_messages", filter: "recipient_id=eq." + userId },
         (payload) => {
           if (payload.eventType === "INSERT") {
-            playMessageNotificationSound(audioContext.current);
+            let quiet = false;
+            try {
+              quiet = localStorage.getItem("sloptube-dm-dnd:" + userId) === "1";
+            } catch {
+              quiet = false;
+            }
+            if (!quiet) playMessageNotificationSound(audioContext.current);
           }
           void refresh();
         },

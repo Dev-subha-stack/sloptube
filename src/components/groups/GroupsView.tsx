@@ -47,7 +47,7 @@ function GroupsContent() {
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [edit, setEdit] = useState({ name: "", color: "#1d9bf0", description: "", is_public: false });
+  const [edit, setEdit] = useState({ name: "", color: "#16a34a", description: "", is_public: false });
   const [addName, setAddName] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ function GroupsContent() {
   const [browseQ, setBrowseQ] = useState("");
   const [preview, setPreview] = useState<Listed | null | "bad">(null);
   const [people, setPeople] = useState<{ username: string; display_name: string }[]>([]);
-  const composer = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -162,6 +162,8 @@ function GroupsContent() {
     const { data, error } = await supabase.rpc("group_create", { p_name: name, p_public: newPublic, p_description: newDescription.trim() });
     setCreating(false);
     if (error || !data) return setNote(error ? groupErrorText(error.message).replace("That didn't work. Try again.", "The group could not be created. Try again.") : "The group could not be created. Try again.");
+    // Use SlopTube green for new groups; members can still customise it later.
+    await supabase.from("group_chats").update({ theme_color: "#16a34a", updated_at: new Date().toISOString() }).eq("id", data as string);
     setNewName("");
     setNewDescription("");
     setNewPublic(false);
@@ -340,6 +342,7 @@ function GroupsContent() {
               setCreateOpen(true);
             }}
             className="btn-blue w-full"
+            style={{ backgroundColor: "var(--logo-word)", color: "var(--page)" }}
             data-create-group
           >
             Create
@@ -616,7 +619,23 @@ function GroupsContent() {
                   </button>
                   <EmojiPicker onPick={addToDraft} />
                   <GifButton onAdd={addToDraft} onError={setNote} disabled={!mediaOk} disabledNote={MEDIA_LOCKED} />
-                  <input ref={composer} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setReplyId(null)} placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"} aria-label="Message" className={`${field} rounded-full`} />
+                  <textarea
+                    ref={composer}
+                    value={draft}
+                    maxLength={2000}
+                    rows={1}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                      if (e.key === "Escape") setReplyId(null);
+                    }}
+                    placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"}
+                    aria-label="Message"
+                    className="min-h-10 max-h-28 min-w-0 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
+                  />
                   <button type="submit" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
                     Send
                   </button>
@@ -628,7 +647,7 @@ function GroupsContent() {
       </section>
       {createOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !creating) setCreateOpen(false);
@@ -638,7 +657,7 @@ function GroupsContent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-group-title"
-            className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
+            className="anim-in w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
             data-create-group-dialog
           >
             <header className="flex items-start justify-between gap-4 border-b border-divider p-4">
@@ -698,7 +717,8 @@ function GroupsContent() {
                 <button type="button" onClick={() => setCreateOpen(false)} disabled={creating} className="btn-text">
                   Cancel
                 </button>
-                <button type="submit" disabled={creating || !newName.trim()} className="btn-blue min-w-[112px]">
+                <button type="submit" disabled={creating || !newName.trim()} className="btn-blue min-w-[112px]"
+                  style={{ backgroundColor: "var(--logo-word)", color: "var(--page)" }}>
                   {creating ? "Creating..." : "Create group"}
                 </button>
               </div>

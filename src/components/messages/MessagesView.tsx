@@ -126,6 +126,7 @@ function MessageBubble({
   onJump,
   onChanged,
   onError,
+  onForward,
 }: {
   m: Message;
   me: string;
@@ -137,6 +138,7 @@ function MessageBubble({
   onJump: (id: string) => void;
   onChanged: (m: Message) => void;
   onError: (text: string) => void;
+  onForward: () => void;
 }) {
   const mine = m.sender_id === me;
   const [editing, setEditing] = useState(false);
@@ -273,7 +275,7 @@ function MessageBubble({
           onClick={onToggle}
           onDoubleClick={onReply}
           className={`anim-in max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
-            mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-white [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
+            mine ? "rounded-br-[6px] bg-[var(--logo-word)] text-[var(--page)] [&_a]:text-[var(--page)] [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
           }`}
           data-dm-message={mine ? "mine" : "theirs"}
         >
@@ -302,6 +304,25 @@ function MessageBubble({
           <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={tool}>
             <ReplyIcon className="h-[18px] w-[18px]" />
           </button>
+          <button
+            type="button"
+            title="Copy message"
+            onClick={() => {
+              if (!m.body.trim()) return;
+              if (navigator.clipboard?.writeText) {
+                void navigator.clipboard.writeText(m.body).then(() => onError("Message copied.")).catch(() => onError("Could not copy the message."));
+              } else onError("Clipboard access is unavailable.");
+            }}
+            className={tool}
+            disabled={busy || !m.body.trim()}
+          >
+            Copy
+          </button>
+          {m.body.trim() && (
+            <button type="button" title="Forward message" onClick={onForward} className={tool} disabled={busy}>
+              Forward
+            </button>
+          )}
           <button type="button" aria-label="React" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy}>
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
               <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM12 17.5c2.3 0 4.3-1.4 5.1-3.5H6.9c.8 2.1 2.8 3.5 5.1 3.5Z" />
@@ -361,6 +382,7 @@ function MessageBubble({
           )}
         </div>
       </div>
+      {mine && <span className="pr-2 text-[11px] text-text-3" aria-label={m.read_at ? "Seen" : "Sent"}>{m.read_at ? "Seen" : "Sent"}</span>}
       {picker && (
         <div className="anim-in mt-1 flex gap-0.5 rounded-full bg-surface px-1.5 py-1 shadow-[var(--menu-shadow)]" role="menu" aria-label="Pick a reaction">
           {DM_REACTIONS.map((e) => (
@@ -420,12 +442,61 @@ function MessagesContent() {
   const [attachment, setAttachment] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
+  const [conversationQuery, setConversationQuery] = useState("");
+  const [conversationFilter, setConversationFilter] = useState<"all" | "unread">("all");
+  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [dnd, setDnd] = useState(false);
+  const [threadSearch, setThreadSearch] = useState("");
+  const [showThreadSearch, setShowThreadSearch] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [forwardMessage, setForwardMessage] = useState<Message | null>(null);
+  const [forwardQuery, setForwardQuery] = useState("");
+  const [forwardPeople, setForwardPeople] = useState<Person[]>([]);
+  const [forwarding, setForwarding] = useState(false);
   const presence = usePresence<DmPresence>(otherId ? `dm:${otherId}` : null, draft);
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
+  const preserveScroll = useRef(false);
   const otherRef = useRef<string | null>(null);
   otherRef.current = otherId;
+
+  useEffect(() => {
+    if (!me?.id) {
+      setPinnedIds([]);
+      setDnd(false);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem("sloptube-dm-pins:" + me.id) ?? "[]");
+      setPinnedIds(Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : []);
+      setDnd(localStorage.getItem("sloptube-dm-dnd:" + me.id) === "1");
+    } catch {
+      setPinnedIds([]);
+      setDnd(false);
+    }
+  }, [me?.id]);
+
+  useEffect(() => {
+    const term = forwardQuery.trim().replace(/^@/, "");
+    if (term.length < 2 || !me?.id) {
+      setForwardPeople([]);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      const safe = term.replace(/[%_,()]/g, "");
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .or(`username.ilike.${safe}%,display_name.ilike.${safe}%`)
+        .eq("onboarded", true)
+        .neq("id", me.id)
+        .limit(8);
+      setForwardPeople((data ?? []) as Person[]);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [forwardQuery, me?.id]);
 
   const loadConvos = useCallback(async () => {
     const { data } = await supabase.rpc("dm_conversations");
@@ -449,7 +520,9 @@ function MessagesContent() {
       ]);
       if (otherRef.current !== id) return;
       setOther((person as Person | null) ?? null);
-      setMessages(((rows ?? []) as Message[]).reverse());
+      const history = (rows ?? []) as Message[];
+      setMessages(history.slice().reverse());
+      setHasMore(history.length >= 200);
       const { data: marked } = await supabase.rpc("dm_mark_read", { other: id });
       if (Number(marked) > 0) {
         void refreshBadge();
@@ -470,8 +543,47 @@ function MessagesContent() {
     setActiveId(null);
     setReplyId(null);
     setAttachment(null);
+    setHasMore(false);
+    setLoadingOlder(false);
+    setThreadSearch("");
+    setShowThreadSearch(false);
+    setForwardMessage(null);
+    setForwardQuery("");
     if (otherId) void loadThread(otherId);
   }, [otherId, loadThread]);
+
+  async function loadOlder() {
+    const first = messages?.[0];
+    if (!me || !otherId || !first || loadingOlder) return;
+    const list = thread.current;
+    const oldHeight = list?.scrollHeight ?? 0;
+    const oldTop = list?.scrollTop ?? 0;
+    setLoadingOlder(true);
+    const { data, error: olderError } = await supabase
+      .from("direct_messages")
+      .select(MESSAGE_COLUMNS)
+      .or(`and(sender_id.eq.${me.id},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${me.id})`)
+      .lt("created_at", first.created_at)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    setLoadingOlder(false);
+    if (olderError) {
+      setError("Earlier messages could not be loaded. Try again.");
+      return;
+    }
+    const older = ((data ?? []) as Message[]).reverse();
+    setHasMore(older.length >= 200);
+    if (!older.length) return;
+    preserveScroll.current = true;
+    setMessages((current) => {
+      if (!current) return older;
+      const existing = new Set(current.map((m) => m.id));
+      return [...older.filter((m) => !existing.has(m.id)), ...current];
+    });
+    requestAnimationFrame(() => {
+      if (thread.current) thread.current.scrollTop = thread.current.scrollHeight - oldHeight + oldTop;
+    });
+  }
 
   // New messages arrive live; the database only sends this person's own.
   useEffect(() => {
@@ -503,6 +615,10 @@ function MessagesContent() {
     if (!list) return;
     // Scroll only the conversation list; scrollIntoView also moved the document
     // and exposed the site footer underneath the fixed mobile navigation.
+    if (preserveScroll.current) {
+      preserveScroll.current = false;
+      return;
+    }
     list.scrollTop = list.scrollHeight;
   }, [messages?.length]);
 
@@ -566,6 +682,57 @@ function MessagesContent() {
 
   const open = (id: string) => router.push(`/messages?to=${id}`, { scroll: false });
 
+  const togglePinned = (id: string) => {
+    const next = pinnedIds.includes(id) ? pinnedIds.filter((x) => x !== id) : [id, ...pinnedIds];
+    setPinnedIds(next);
+    try {
+      if (me?.id) localStorage.setItem("sloptube-dm-pins:" + me.id, JSON.stringify(next));
+    } catch {
+      // Keep the preference active for this view when storage is unavailable.
+    }
+  };
+  const toggleDnd = () => {
+    const next = !dnd;
+    setDnd(next);
+    try {
+      if (me?.id) localStorage.setItem("sloptube-dm-dnd:" + me.id, next ? "1" : "0");
+    } catch {
+      // The setting remains active for this view when storage is unavailable.
+    }
+  };
+  const forwardTo = async (person: Person) => {
+    if (!me || !forwardMessage || forwarding) return;
+    const original = forwardMessage.body.trim();
+    if (!original) {
+      setError("Only text messages can be forwarded right now.");
+      return;
+    }
+    setForwarding(true);
+    const source = forwardMessage.sender_id === me.id ? "you" : "@" + (other?.username ?? "another user");
+    const body = (`Forwarded from ${source}:\n` + original).slice(0, DM_MAX);
+    const { error: forwardError } = await supabase.from("direct_messages").insert({
+      sender_id: me.id,
+      recipient_id: person.id,
+      body,
+    });
+    setForwarding(false);
+    if (forwardError) {
+      setError(dmErrorText(forwardError.message));
+      return;
+    }
+    setForwardMessage(null);
+    setForwardQuery("");
+    setForwardPeople([]);
+    setStatus("Message forwarded to @" + person.username + ".");
+  };
+  const visibleConvos = [...(convos ?? [])]
+    .filter((c) => conversationFilter !== "unread" || c.unread > 0)
+    .filter((c) => {
+      const q = conversationQuery.trim().replace(/^@/, "").toLowerCase();
+      return !q || c.username.toLowerCase().includes(q) || c.display_name.toLowerCase().includes(q) || c.last_body.toLowerCase().includes(q);
+    })
+    .sort((a, b) => Number(pinnedIds.includes(b.other_id)) - Number(pinnedIds.includes(a.other_id)));
+
   const byId = new Map((messages ?? []).map((x) => [x.id, x]));
   const quoteFor = (id: string | null): Quote | null => {
     if (!id) return null;
@@ -575,6 +742,7 @@ function MessagesContent() {
     return { id, name: mine ? "You" : (other?.display_name ?? "Them"), text: replySnippet(o.body, Boolean(o.deleted_at)), mine, found: true };
   };
   const replying = quoteFor(replyId);
+  const matchingMessages = messages?.filter((m) => !threadSearch.trim() || m.body.toLowerCase().includes(threadSearch.trim().toLowerCase())) ?? null;
   const startReply = (id: string) => {
     setReplyId(id);
     setActiveId(null);
@@ -589,35 +757,58 @@ function MessagesContent() {
   return (
     <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] sm:rounded-[12px] sm:border sm:border-divider tab:h-[calc(100dvh-88px)]" data-dm-view>
       <aside className={`w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
-        <h1 className="px-4 pb-1 pt-4 text-[20px] text-text">Messages</h1>
+        <div className="flex items-center justify-between px-5 pb-1 pt-5">
+          <h1 className="text-[22px] font-semibold tracking-tight text-text">Messages</h1>
+          <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover" data-dm-groups-link>
+            Groups
+          </Link>
+        </div>
+        <div className="flex items-center justify-between px-5 pb-3">
+          <p className="text-[12px] text-text-3">Your conversations</p>
+          <button type="button" onClick={toggleDnd} aria-pressed={dnd} title={dnd ? "Turn message sounds back on" : "Mute message sounds"} className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${dnd ? "border-[var(--mark)] bg-[var(--active)] text-[var(--mark)]" : "border-divider text-text-2 hover:bg-hover"}`} data-dm-dnd>
+            {dnd ? "Do not disturb" : "Notifications on"}
+          </button>
+        </div>
+        <div className="px-4 pb-3">
+          <input value={conversationQuery} onChange={(e) => setConversationQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="block h-10 w-full rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none transition-colors placeholder:text-text-3 focus:border-[var(--mark)]" data-dm-conversation-search />
+        </div>
+        <div className="flex items-center gap-2 px-4 pb-3">
+          <button type="button" onClick={() => setConversationFilter("all")} aria-pressed={conversationFilter === "all"} className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "all" ? "bg-[var(--active)] text-[var(--mark)]" : "text-text-2 hover:bg-hover"}`}>
+            All
+          </button>
+          <button type="button" onClick={() => setConversationFilter("unread")} aria-pressed={conversationFilter === "unread"} className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "unread" ? "bg-[var(--active)] text-[var(--mark)]" : "text-text-2 hover:bg-hover"}`}>
+            Unread
+          </button>
+          <span className="ml-auto text-[11px] text-text-3">{visibleConvos.length} chats</span>
+        </div>
         <NewChat onPick={(p) => open(p.id)} />
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {convos === null && <p className="p-4 text-[14px] text-text-2">Loading...</p>}
-          {convos?.length === 0 && <p className="p-4 text-[14px] text-text-2">No messages yet. Search for someone above to start a chat.</p>}
-          {convos?.map((c) => (
-            <button
-              key={c.other_id}
-              type="button"
-              onClick={() => open(c.other_id)}
-              className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-hover ${otherId === c.other_id ? "bg-[var(--active)]" : ""}`}
-              data-dm-convo={c.username}
-            >
-              <span className="relative shrink-0">
-                <Avatar name={c.display_name} url={c.avatar_url} size={44} />
-                {onlineIds.has(c.other_id) && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--surface,#fff)] bg-[#22c55e]" title="Online" data-dm-online />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-2">
-                  <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-medium" : ""}`}><StyledName name={c.username} text={c.display_name} /></span>
-                  <span className="shrink-0 text-[12px] text-text-2">{timeAgo(c.last_at, now)}</span>
+          {convos?.length === 0 && <p className="p-5 text-[13px] leading-5 text-text-2">No messages yet. Search for someone above to start a conversation.</p>}
+          {convos && visibleConvos.length === 0 && convos.length > 0 && <p className="p-5 text-[13px] leading-5 text-text-2">No conversations match this filter.</p>}
+          {visibleConvos.map((c) => (
+            <div key={c.other_id} className={`group flex items-center gap-1 border-b border-divider/60 px-2 py-1 transition-colors hover:bg-hover ${otherId === c.other_id ? "bg-[var(--active)]" : ""}`}>
+              <button type="button" onClick={() => open(c.other_id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left" data-dm-convo={c.username}>
+                <span className="relative shrink-0">
+                  <Avatar name={c.display_name} url={c.avatar_url} size={46} />
+                  {onlineIds.has(c.other_id) && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--surface,#fff)] bg-[#22c55e]" title="Online" data-dm-online />}
                 </span>
-                <span className={`block truncate text-[13px] ${c.unread ? "font-medium text-text" : "text-text-2"}`}>
-                  {c.last_from_me ? "You: " : ""}
-                  <EmojiText text={c.last_body} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <span className={`min-w-0 flex-1 truncate text-[14px] text-text ${c.unread ? "font-semibold" : "font-medium"}`}><StyledName name={c.username} text={c.display_name} /></span>
+                    <span className="shrink-0 text-[11px] text-text-3">{timeAgo(c.last_at, now)}</span>
+                  </span>
+                  <span className={`mt-0.5 block truncate text-[12px] ${c.unread ? "font-medium text-text" : "text-text-2"}`}>
+                    {c.last_from_me ? "You: " : ""}<EmojiText text={c.last_body} />
+                  </span>
+                  {pinnedIds.includes(c.other_id) && <span className="mt-1 inline-flex rounded-full bg-[var(--active)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mark)]">Pinned</span>}
                 </span>
-              </span>
-              {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--link)] px-1 text-[11px] font-medium text-white">{c.unread}</span>}
-            </button>
+                {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--mark)] px-1 text-[11px] font-semibold text-white">{c.unread}</span>}
+              </button>
+              <button type="button" onClick={() => togglePinned(c.other_id)} aria-label={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} title={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] text-text-3 transition-all hover:bg-[var(--active)] hover:text-[var(--mark)] focus:opacity-100 sm:opacity-100">
+                {pinnedIds.includes(c.other_id) ? "📌" : "＋"}
+              </button>
+            </div>
           ))}
         </div>
       </aside>
@@ -652,12 +843,30 @@ function MessagesContent() {
               ) : (
                 <span className="h-4 w-32 bg-skeleton" />
               )}
+              <button type="button" onClick={() => setShowThreadSearch((v) => !v)} aria-pressed={showThreadSearch} className="ml-auto shrink-0 rounded-full px-3 py-2 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover">
+                Search
+              </button>
             </header>
+            {showThreadSearch && (
+              <div className="flex shrink-0 items-center gap-2 border-b border-divider px-3 py-2 sm:px-4">
+                <input value={threadSearch} onChange={(e) => setThreadSearch(e.target.value)} placeholder="Search loaded messages" aria-label="Search this conversation" className="h-9 min-w-0 flex-1 rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none focus:border-[var(--mark)]" />
+                <span className="shrink-0 text-[11px] text-text-3">{matchingMessages?.length ?? 0} found</span>
+                <button type="button" onClick={() => { setThreadSearch(""); setShowThreadSearch(false); }} aria-label="Close message search" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 hover:bg-hover">×</button>
+              </div>
+            )}
             <div ref={thread} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-dm-thread>
               {messages === null && <p className="text-center text-[14px] text-text-2">Loading...</p>}
               {messages?.length === 0 && <p className="text-center text-[14px] text-text-2">Say hi to {other?.display_name ?? "them"}.</p>}
-              {messages?.map((m, i) => {
-                const prev = messages[i - 1];
+              {hasMore && messages && messages.length > 0 && (
+                <div className="flex justify-center pb-3">
+                  <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="rounded-full border border-divider px-4 py-2 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover disabled:opacity-50">
+                    {loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}
+                  </button>
+                </div>
+              )}
+              {messages && matchingMessages?.length === 0 && threadSearch.trim() && <p className="py-5 text-center text-[13px] text-text-3">No loaded messages match your search.</p>}
+              {matchingMessages?.map((m, i) => {
+                const prev = matchingMessages[i - 1];
                 const gap = !prev || parseUtc(m.created_at) - parseUtc(prev.created_at) > 10 * 60_000;
                 return (
                   <div key={m.id}>
@@ -678,6 +887,11 @@ function MessagesContent() {
                           if (next.deleted_at || next.edited_at) void loadConvos();
                         }}
                         onError={setError}
+                        onForward={() => {
+                          setError(null);
+                          setForwardMessage(m);
+                          setForwardQuery("");
+                        }}
                       />
                     )}
                   </div>
@@ -756,7 +970,7 @@ function MessagesContent() {
                 data-dm-composer
                 className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
               />
-              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white disabled:opacity-40">
+              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--logo-word)] text-[var(--page)] transition-transform hover:scale-[1.03] disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />
               </button>
             </form>
@@ -765,6 +979,31 @@ function MessagesContent() {
           </>
         )}
       </section>
+      {forwardMessage && (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !forwarding) setForwardMessage(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="forward-message-title" className="anim-in w-full max-w-[420px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl">
+            <header className="flex items-center justify-between border-b border-divider px-5 py-4">
+              <div><h2 id="forward-message-title" className="text-[17px] font-semibold text-text">Forward message</h2><p className="mt-1 text-[12px] text-text-3">Choose a SlopTube user</p></div>
+              <button type="button" onClick={() => setForwardMessage(null)} disabled={forwarding} aria-label="Close forward dialog" className="grid h-9 w-9 place-items-center rounded-full text-text-2 hover:bg-hover">×</button>
+            </header>
+            <div className="space-y-3 p-4">
+              <p className="line-clamp-3 rounded-xl bg-[var(--hover)] px-3 py-2 text-[13px] text-text-2">{forwardMessage.body}</p>
+              <input value={forwardQuery} onChange={(e) => setForwardQuery(e.target.value)} autoFocus placeholder="Search by username or name" aria-label="Find a user to forward to" className="h-11 w-full rounded-full border border-[var(--input-border)] bg-transparent px-4 text-[13px] text-text outline-none focus:border-[var(--mark)]" />
+              <div className="max-h-60 overflow-y-auto">
+                {forwardPeople.map((person) => (
+                  <button key={person.id} type="button" onClick={() => void forwardTo(person)} disabled={forwarding} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-hover disabled:opacity-50">
+                    <Avatar name={person.display_name} url={person.avatar_url} size={38} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-text">{person.display_name}</span><span className="block truncate text-[12px] text-text-2">@{person.username}</span></span>
+                    <span className="text-[12px] font-semibold text-[var(--mark)]">{forwarding ? "Sending…" : "Forward"}</span>
+                  </button>
+                ))}
+                {forwardQuery.trim().length >= 2 && forwardPeople.length === 0 && <p className="px-2 py-4 text-center text-[12px] text-text-3">No users found.</p>}
+                {forwardQuery.trim().length < 2 && <p className="px-2 py-4 text-center text-[12px] text-text-3">Type at least two characters to find someone.</p>}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
