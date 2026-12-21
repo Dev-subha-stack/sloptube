@@ -67,6 +67,11 @@ export function ShortPlayer({
   const [progress, setProgress] = useState(0);
   const [heartBurst, setHeartBurst] = useState(0);
   const lastTapAt = useRef(0);
+
+  useEffect(() => {
+    lastTapAt.current = 0;
+    if (!active) setHeartBurst(0);
+  }, [active]);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(completed);
   const finishedRef = useRef(completed);

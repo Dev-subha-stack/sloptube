@@ -883,7 +883,7 @@ img, video { max-width: 100%; }
   .featured-video {
     animation: mobile-card-in 360ms cubic-bezier(.2,.8,.2,1) both;
   }
-              .featured-video .btn-blue:active,
+  .featured-video .btn-blue:active,
   .mobile-nav-link:active {
     transition-duration: 90ms;
   }

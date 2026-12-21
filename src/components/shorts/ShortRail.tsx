@@ -76,6 +76,7 @@ export function ShortRail({
     initialReaction({ reaction: s.reaction, likes: s.likes, dislikes: null }),
   );
   const busy = useRef(false);
+  const handledDoubleTap = useRef(0);
 
   useEffect(() => {
     const kind = nextReaction(state);
@@ -111,8 +112,14 @@ export function ShortRail({
   }, [signedIn, router, short.id]);
   const view = viewReaction(state);
   useEffect(() => {
-    // A double tap is a like gesture, never an accidental unlike.
-    if (doubleTapSignal > 0 && likesOn && view.reaction !== "like") click("like");
+    if (doubleTapSignal === 0) {
+      handledDoubleTap.current = 0;
+      return;
+    }
+    if (doubleTapSignal === handledDoubleTap.current) return;
+    handledDoubleTap.current = doubleTapSignal;
+    // A double tap is a like gesture, never an accidental unlike or a sticky toggle.
+    if (likesOn && view.reaction !== "like") click("like");
   }, [doubleTapSignal, likesOn, view.reaction, click]);
   const off = short.commentsMode === "off";
 
