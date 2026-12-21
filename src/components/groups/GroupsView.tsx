@@ -342,7 +342,6 @@ function GroupsContent() {
               setCreateOpen(true);
             }}
             className="btn-blue w-full"
-            style={{ backgroundColor: "var(--logo-word)", color: "var(--page)" }}
             data-create-group
           >
             Create
@@ -657,7 +656,7 @@ function GroupsContent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-group-title"
-            className="anim-in w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
+            className="dm-modal-enter w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
             data-create-group-dialog
           >
             <header className="flex items-start justify-between gap-4 border-b border-divider p-4">
@@ -718,7 +717,7 @@ function GroupsContent() {
                   Cancel
                 </button>
                 <button type="submit" disabled={creating || !newName.trim()} className="btn-blue min-w-[112px]"
-                  style={{ backgroundColor: "var(--logo-word)", color: "var(--page)" }}>
+>
                   {creating ? "Creating..." : "Create group"}
                 </button>
               </div>

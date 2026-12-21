@@ -940,3 +940,101 @@ img, video { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .name-shimmer, .name-wave-ch { animation: none; }
 }
+
+
+/* SlopTube Messages — fuller viewport layout and expressive, lightweight motion. */
+@keyframes dm-shell-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dm-message-enter {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dm-empty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.dm-messages-shell {
+  min-height: 0;
+  animation: dm-shell-enter 360ms cubic-bezier(.2,.8,.2,1) both;
+}
+.dm-conversation-sidebar,
+.dm-chat-panel {
+  min-height: 0;
+}
+.dm-messages-shell [data-dm-convo] {
+  transition: background-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1);
+}
+.dm-messages-shell [data-dm-convo]:hover {
+  transform: translateX(3px);
+}
+.dm-messages-shell [data-dm-convo] img {
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease;
+}
+.dm-messages-shell [data-dm-convo]:hover img {
+  transform: scale(1.045);
+  box-shadow: 0 5px 14px -8px rgba(0,0,0,.5);
+}
+.dm-filter-chip {
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+}
+.dm-filter-chip:hover {
+  transform: translateY(-1px);
+}
+.dm-filter-chip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 22%, transparent);
+}
+.dm-message-entry {
+  animation: dm-message-enter 260ms cubic-bezier(.2,.8,.2,1) both;
+}
+.dm-message-bubble,
+.dm-group-message-bubble {
+  transform-origin: 85% 100%;
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, filter 180ms ease;
+}
+.dm-message-bubble:hover,
+.dm-group-message-bubble:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px -12px rgba(0,0,0,.55);
+}
+.dm-send-button {
+  box-shadow: 0 5px 14px -7px color-mix(in srgb, var(--link) 75%, transparent);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, filter 180ms ease;
+}
+.dm-send-button:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.06);
+  filter: brightness(1.08);
+  box-shadow: 0 8px 20px -7px color-mix(in srgb, var(--link) 75%, transparent);
+}
+.dm-send-button:active:not(:disabled) {
+  transform: scale(.94);
+}
+.dm-messages-shell .btn-blue:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--link) 85%, transparent);
+}
+.dm-empty-state > svg {
+  animation: dm-empty-float 3.2s ease-in-out infinite;
+}
+.dm-modal-enter {
+  animation: anim-in 220ms cubic-bezier(.18,.9,.25,1.15) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-messages-shell,
+  .dm-message-entry,
+  .dm-empty-state > svg,
+  .dm-modal-enter {
+    animation: none !important;
+  }
+  .dm-messages-shell [data-dm-convo],
+  .dm-messages-shell [data-dm-convo] img,
+  .dm-filter-chip,
+  .dm-message-bubble,
+  .dm-group-message-bubble,
+  .dm-send-button {
+    transition: none !important;
+    transform: none !important;
+  }
+}

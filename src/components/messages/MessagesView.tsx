@@ -274,8 +274,8 @@ function MessageBubble({
         <div
           onClick={onToggle}
           onDoubleClick={onReply}
-          className={`anim-in max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
-            mine ? "rounded-br-[6px] bg-[var(--logo-word)] text-[var(--page)] [&_a]:text-[var(--page)] [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
+          className={`dm-message-bubble max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
+            mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-[var(--page)] [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
           }`}
           data-dm-message={mine ? "mine" : "theirs"}
         >
@@ -755,28 +755,28 @@ function MessagesContent() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-160px-env(safe-area-inset-bottom))] sm:rounded-[12px] sm:border sm:border-divider tab:h-[calc(100dvh-88px)]" data-dm-view>
-      <aside className={`w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
+    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider dm-messages-shell" data-dm-view>
+      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
         <div className="flex items-center justify-between px-5 pb-1 pt-5">
           <h1 className="text-[22px] font-semibold tracking-tight text-text">Messages</h1>
-          <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover" data-dm-groups-link>
+          <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover" data-dm-groups-link>
             Groups
           </Link>
         </div>
         <div className="flex items-center justify-between px-5 pb-3">
           <p className="text-[12px] text-text-3">Your conversations</p>
-          <button type="button" onClick={toggleDnd} aria-pressed={dnd} title={dnd ? "Turn message sounds back on" : "Mute message sounds"} className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${dnd ? "border-[var(--mark)] bg-[var(--active)] text-[var(--mark)]" : "border-divider text-text-2 hover:bg-hover"}`} data-dm-dnd>
+          <button type="button" onClick={toggleDnd} aria-pressed={dnd} title={dnd ? "Turn message sounds back on" : "Mute message sounds"} className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${dnd ? "border-[var(--link)] bg-[var(--active)] text-[var(--link)]" : "border-divider text-text-2 hover:bg-hover"}`} data-dm-dnd>
             {dnd ? "Sound muted" : "Sound on"}
           </button>
         </div>
         <div className="px-4 pb-3">
-          <input value={conversationQuery} onChange={(e) => setConversationQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="block h-10 w-full rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none transition-colors placeholder:text-text-3 focus:border-[var(--mark)]" data-dm-conversation-search />
+          <input value={conversationQuery} onChange={(e) => setConversationQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="block h-10 w-full rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none transition-colors placeholder:text-text-3 focus:border-[var(--link)]" data-dm-conversation-search />
         </div>
         <div className="flex items-center gap-2 px-4 pb-3">
-          <button type="button" onClick={() => setConversationFilter("all")} aria-pressed={conversationFilter === "all"} className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "all" ? "bg-[var(--active)] text-[var(--mark)]" : "text-text-2 hover:bg-hover"}`}>
+          <button type="button" onClick={() => setConversationFilter("all")} data-dm-filter="all" aria-pressed={conversationFilter === "all"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "all"} ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
             All
           </button>
-          <button type="button" onClick={() => setConversationFilter("unread")} aria-pressed={conversationFilter === "unread"} className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "unread" ? "bg-[var(--active)] text-[var(--mark)]" : "text-text-2 hover:bg-hover"}`}>
+          <button type="button" onClick={() => setConversationFilter("unread")} data-dm-filter="unread" aria-pressed={conversationFilter === "unread"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "unread"} ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
             Unread
           </button>
           <span className="ml-auto text-[11px] text-text-3">{visibleConvos.length} chats</span>
@@ -801,11 +801,11 @@ function MessagesContent() {
                   <span className={`mt-0.5 block truncate text-[12px] ${c.unread ? "font-medium text-text" : "text-text-2"}`}>
                     {c.last_from_me ? "You: " : ""}<EmojiText text={c.last_body} />
                   </span>
-                  {pinnedIds.includes(c.other_id) && <span className="mt-1 inline-flex rounded-full bg-[var(--active)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mark)]">Pinned</span>}
+                  {pinnedIds.includes(c.other_id) && <span className="mt-1 inline-flex rounded-full bg-[var(--active)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--link)]">Pinned</span>}
                 </span>
-                {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--mark)] px-1 text-[11px] font-semibold text-white">{c.unread}</span>}
+                {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--link)] px-1 text-[11px] font-semibold text-white">{c.unread}</span>}
               </button>
-              <button type="button" onClick={() => togglePinned(c.other_id)} aria-label={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} title={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] text-text-3 transition-all hover:bg-[var(--active)] hover:text-[var(--mark)] focus:opacity-100 sm:opacity-100">
+              <button type="button" onClick={() => togglePinned(c.other_id)} aria-label={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} title={pinnedIds.includes(c.other_id) ? "Unpin conversation" : "Pin conversation"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] text-text-3 transition-all hover:bg-[var(--active)] hover:text-[var(--link)] focus:opacity-100 sm:opacity-100">
                 {pinnedIds.includes(c.other_id) ? "📌" : "＋"}
               </button>
             </div>
@@ -813,9 +813,9 @@ function MessagesContent() {
         </div>
       </aside>
 
-      <section className={`min-w-0 flex-1 flex-col ${otherId ? "flex" : "hidden sm:flex"}`}>
+      <section className={`dm-chat-panel min-h-0 min-w-0 flex-1 flex-col ${otherId ? "flex" : "hidden sm:flex"}`}>
         {!otherId ? (
-          <div className="m-auto px-6 text-center text-text-2">
+          <div className="dm-empty-state m-auto px-6 text-center text-text-2">
             <ChatIcon className="mx-auto h-16 w-16 text-text-3" />
             <p className="mt-3 text-[14px]">Pick a chat or start a new one.</p>
           </div>
@@ -843,13 +843,13 @@ function MessagesContent() {
               ) : (
                 <span className="h-4 w-32 bg-skeleton" />
               )}
-              <button type="button" onClick={() => setShowThreadSearch((v) => !v)} aria-pressed={showThreadSearch} className="ml-auto shrink-0 rounded-full px-3 py-2 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover">
+              <button type="button" onClick={() => setShowThreadSearch((v) => !v)} aria-pressed={showThreadSearch} className="ml-auto shrink-0 rounded-full px-3 py-2 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover">
                 Search
               </button>
             </header>
             {showThreadSearch && (
               <div className="flex shrink-0 items-center gap-2 border-b border-divider px-3 py-2 sm:px-4">
-                <input value={threadSearch} onChange={(e) => setThreadSearch(e.target.value)} placeholder="Search loaded messages" aria-label="Search this conversation" className="h-9 min-w-0 flex-1 rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none focus:border-[var(--mark)]" />
+                <input value={threadSearch} onChange={(e) => setThreadSearch(e.target.value)} placeholder="Search loaded messages" aria-label="Search this conversation" className="h-9 min-w-0 flex-1 rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none focus:border-[var(--link)]" />
                 <span className="shrink-0 text-[11px] text-text-3">{matchingMessages?.length ?? 0} found</span>
                 <button type="button" onClick={() => { setThreadSearch(""); setShowThreadSearch(false); }} aria-label="Close message search" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 hover:bg-hover">×</button>
               </div>
@@ -859,7 +859,7 @@ function MessagesContent() {
               {messages?.length === 0 && <p className="text-center text-[14px] text-text-2">Say hi to {other?.display_name ?? "them"}.</p>}
               {hasMore && messages && messages.length > 0 && (
                 <div className="flex justify-center pb-3">
-                  <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="rounded-full border border-divider px-4 py-2 text-[12px] font-semibold text-[var(--mark)] transition-colors hover:bg-hover disabled:opacity-50">
+                  <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="rounded-full border border-divider px-4 py-2 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover disabled:opacity-50">
                     {loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}
                   </button>
                 </div>
@@ -869,7 +869,7 @@ function MessagesContent() {
                 const prev = matchingMessages[i - 1];
                 const gap = !prev || parseUtc(m.created_at) - parseUtc(prev.created_at) > 10 * 60_000;
                 return (
-                  <div key={m.id}>
+                  <div key={m.id} className="dm-message-entry">
                     {gap && <p className="py-2 text-center text-[11px] text-text-3">{timeAgo(m.created_at, now)}</p>}
                     {me && (
                       <MessageBubble
@@ -970,7 +970,7 @@ function MessagesContent() {
                 data-dm-composer
                 className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
               />
-              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--logo-word)] text-[var(--page)] transition-transform hover:scale-[1.03] disabled:opacity-40">
+              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white transition-transform hover:scale-[1.03] disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />
               </button>
             </form>
@@ -988,13 +988,13 @@ function MessagesContent() {
             </header>
             <div className="space-y-3 p-4">
               <p className="line-clamp-3 rounded-xl bg-[var(--hover)] px-3 py-2 text-[13px] text-text-2">{forwardMessage.body}</p>
-              <input value={forwardQuery} onChange={(e) => setForwardQuery(e.target.value)} autoFocus placeholder="Search by username or name" aria-label="Find a user to forward to" className="h-11 w-full rounded-full border border-[var(--input-border)] bg-transparent px-4 text-[13px] text-text outline-none focus:border-[var(--mark)]" />
+              <input value={forwardQuery} onChange={(e) => setForwardQuery(e.target.value)} autoFocus placeholder="Search by username or name" aria-label="Find a user to forward to" className="h-11 w-full rounded-full border border-[var(--input-border)] bg-transparent px-4 text-[13px] text-text outline-none focus:border-[var(--link)]" />
               <div className="max-h-60 overflow-y-auto">
                 {forwardPeople.map((person) => (
                   <button key={person.id} type="button" onClick={() => void forwardTo(person)} disabled={forwarding} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-hover disabled:opacity-50">
                     <Avatar name={person.display_name} url={person.avatar_url} size={38} />
                     <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-text">{person.display_name}</span><span className="block truncate text-[12px] text-text-2">@{person.username}</span></span>
-                    <span className="text-[12px] font-semibold text-[var(--mark)]">{forwarding ? "Sending…" : "Forward"}</span>
+                    <span className="text-[12px] font-semibold text-[var(--link)]">{forwarding ? "Sending…" : "Forward"}</span>
                   </button>
                 ))}
                 {forwardQuery.trim().length >= 2 && forwardPeople.length === 0 && <p className="px-2 py-4 text-center text-[12px] text-text-3">No users found.</p>}

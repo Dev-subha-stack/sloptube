@@ -101,7 +101,7 @@ export function GroupMessage({
   return (
     <div
       id={`gm-${m.id}`}
-      className={`group flex items-end gap-2 rounded-[12px] transition-colors duration-700 ${mine ? "flex-row-reverse" : ""} ${highlight ? "bg-[var(--active)]" : ""}`}
+      className={`dm-message-entry group flex items-end gap-2 rounded-[12px] transition-colors duration-700 ${mine ? "flex-row-reverse" : ""} ${highlight ? "bg-[var(--active)]" : ""}`}
       data-group-message={mine ? "mine" : "theirs"}
     >
       {!mine && <Avatar name={name} url={m.sender?.avatar_url ?? null} size={28} />}
@@ -145,7 +145,7 @@ export function GroupMessage({
           <div
             onClick={onToggle}
             onDoubleClick={onReply}
-            className={`cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
+            className={`dm-group-message-bubble cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${mine ? "text-white" : "bg-[var(--hover)] text-text"}`}
             style={mine ? { backgroundColor: color } : undefined}
             title={timeAgo(m.created_at)}
             data-group-bubble
