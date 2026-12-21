@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { StaffBadge } from "@/components/admin/RoleBadge";
 import { StyledName } from "@/components/StyledName";
 import { Avatar } from "@/components/Avatar";
@@ -227,6 +228,17 @@ function MessageBubble({
     });
   };
 
+  const openMessageMenu = (x: number, y: number) => {
+    setConfirmDelete(false);
+    setPicker(false);
+    const menuWidth = 232;
+    const menuHeight = mine ? 330 : 250;
+    setContextMenu({
+      x: Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)),
+      y: Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)),
+    });
+  };
+
   async function saveEdit(e?: FormEvent) {
     e?.preventDefault();
     const problem = dmProblem(text);
@@ -285,16 +297,6 @@ function MessageBubble({
     <div
       id={`dm-${m.id}`}
       className={`group relative flex flex-col rounded-[12px] transition-colors duration-700 ${mine ? "items-end" : "items-start"} ${highlight ? "bg-[var(--active)]" : ""}`}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        setConfirmDelete(false);
-        setPicker(false);
-        const menuHeight = mine ? 340 : 300;
-        setContextMenu({
-          x: Math.max(8, Math.min(event.clientX, window.innerWidth - 232)),
-          y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight)),
-        });
-      }}
     >
       {swipe > 0 && (
         <span
@@ -308,6 +310,11 @@ function MessageBubble({
       <div
         className={`flex w-full items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}
         style={swipe ? { transform: `translateX(${swipe}px)` } : { transition: "transform 150ms" }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openMessageMenu(event.clientX, event.clientY);
+        }}
         onTouchStart={(e) => {
           const t = e.touches[0];
           if (t) touch.current = { x: t.clientX, y: t.clientY, on: false };
@@ -361,6 +368,21 @@ function MessageBubble({
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
+        <button
+          type="button"
+          aria-label="More message actions"
+          title="More message actions"
+          className="hidden h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 hover:bg-hover [@media(hover:hover)]:group-hover:grid"
+          data-dm-context-trigger
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            openMessageMenu(rect.left, rect.bottom + 4);
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
+            <path d="M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+          </svg>
+        </button>
         <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} [@media(hover:hover)]:hidden shrink-0 items-center gap-0.5`} data-dm-actions>
           <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={tool}>
             <ReplyIcon className="h-[18px] w-[18px]" />
@@ -443,7 +465,7 @@ function MessageBubble({
           )}
         </div>
       </div>
-      {contextMenu && (
+      {contextMenu && typeof document !== "undefined" && createPortal(
         <div
           ref={menuRef}
           className="fixed z-[140] max-h-[min(70vh,420px)] min-w-[216px] overflow-y-auto rounded-[12px] border border-divider bg-surface py-1 shadow-[var(--menu-shadow)]"
@@ -519,7 +541,8 @@ function MessageBubble({
               )}
             </>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
       {mine && <span className="pr-2 text-[11px] text-text-3" aria-label={m.read_at ? "Seen" : "Sent"}>{m.read_at ? "Seen" : "Sent"}</span>}
       {picker && (
