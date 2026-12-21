@@ -136,8 +136,7 @@ function MessageBubble({
   onToggle: () => void;
   onReply: () => void;
   onJump: (id: string) => void;
-  onChanged: (m: Message) => void;
-  onError: (text: string) => void;
+  onChanged: (m: Message) => void;  onError: (text: string) => void;
   onForward: () => void;
 }) {
   const mine = m.sender_id === me;
@@ -147,6 +146,8 @@ function MessageBubble({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [swipe, setSwipe] = useState(0);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const chips = reactionChips(m.reactions, me);
   const myReaction = m.reactions?.[me] ?? null;
@@ -157,6 +158,25 @@ function MessageBubble({
       setConfirmDelete(false);
     }
   }, [active]);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const closeOnOutside = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setContextMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setContextMenu(null);
+        setConfirmDelete(false);
+      }
+    };
+    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [contextMenu]);
 
   async function run(call: PromiseLike<{ data: unknown; error: { message: string } | null }>) {
     setBusy(true);
@@ -174,6 +194,36 @@ function MessageBubble({
   const react = (emoji: string) => {
     setPicker(false);
     void run(supabase.rpc("dm_react", { _id: m.id, _emoji: nextReaction(myReaction, emoji) ?? "" }));
+  };
+
+  const copyMessage = () => {
+    setContextMenu(null);
+    if (!m.body.trim()) return;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(m.body).then(() => onError("Message copied.")).catch(() => onError("Could not copy the message."));
+    } else {
+      onError("Clipboard access is unavailable.");
+    }
+  };
+
+  const deleteMessage = () => {
+    const path = m.media_path;
+    void run(supabase.rpc("dm_delete", { _id: m.id })).then((ok) => {
+      if (ok && path) void supabase.storage.from("dm-media").remove([path]);
+      if (ok) {
+        setConfirmDelete(false);
+        setContextMenu(null);
+      }
+    });
+  };
+
+  const reportMessage = () => {
+    setContextMenu(null);
+    const reason = window.prompt("Why are you reporting this message? Staff will see the last 10 messages of this chat.")?.trim();
+    if (!reason) return;
+    void supabase.rpc("report_dm_message", { p_message_id: m.id, p_reason: reason }).then(({ error }) => {
+      onError(error ? "The report didn't send. Try again." : "Thanks. Staff will review this message.");
+    });
   };
 
   async function saveEdit(e?: FormEvent) {
@@ -234,6 +284,16 @@ function MessageBubble({
     <div
       id={`dm-${m.id}`}
       className={`group relative flex flex-col rounded-[12px] transition-colors duration-700 ${mine ? "items-end" : "items-start"} ${highlight ? "bg-[var(--active)]" : ""}`}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setConfirmDelete(false);
+        setPicker(false);
+        const menuHeight = mine ? 340 : 300;
+        setContextMenu({
+          x: Math.max(8, Math.min(event.clientX, window.innerWidth - 232)),
+          y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight)),
+        });
+      }}
     >
       {swipe > 0 && (
         <span
@@ -300,27 +360,27 @@ function MessageBubble({
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
         </div>
-        <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} shrink-0 items-center gap-0.5`} data-dm-actions>
+        <div className={`${active ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"} [@media(hover:hover)]:hidden shrink-0 items-center gap-0.5`} data-dm-actions>
           <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={tool}>
             <ReplyIcon className="h-[18px] w-[18px]" />
           </button>
           <button
             type="button"
+            aria-label="Copy message"
             title="Copy message"
-            onClick={() => {
-              if (!m.body.trim()) return;
-              if (navigator.clipboard?.writeText) {
-                void navigator.clipboard.writeText(m.body).then(() => onError("Message copied.")).catch(() => onError("Could not copy the message."));
-              } else onError("Clipboard access is unavailable.");
-            }}
+            onClick={copyMessage}
             className={tool}
             disabled={busy || !m.body.trim()}
           >
-            Copy
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
+              <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+            </svg>
           </button>
           {m.body.trim() && (
-            <button type="button" title="Forward message" onClick={onForward} className={tool} disabled={busy}>
-              Forward
+            <button type="button" aria-label="Forward message" title="Forward message" onClick={onForward} className={tool} disabled={busy}>
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
+                <path d="M14 3v4C7 7 4 11 3 17c2-3 5-4 11-4v4l7-7-7-7z" />
+              </svg>
             </button>
           )}
           <button type="button" aria-label="React" onClick={() => setPicker((v) => !v)} className={tool} disabled={busy}>
@@ -382,6 +442,84 @@ function MessageBubble({
           )}
         </div>
       </div>
+      {contextMenu && (
+        <div
+          ref={menuRef}
+          className="fixed z-[140] max-h-[min(70vh,420px)] min-w-[216px] overflow-y-auto rounded-[12px] border border-divider bg-surface py-1 shadow-[var(--menu-shadow)]"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          role="menu"
+          aria-label="Message actions"
+          data-dm-context-menu
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {confirmDelete ? (
+            <div className="px-3 py-2">
+              <p className="px-1 pb-2 text-[13px] font-medium text-text">Delete this message?</p>
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={() => { setConfirmDelete(false); setContextMenu(null); }} className="rounded-full px-3 py-1.5 text-[12px] text-text-2 hover:bg-hover">
+                  Cancel
+                </button>
+                <button type="button" onClick={deleteMessage} disabled={busy} className="rounded-full bg-[var(--error)] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40">
+                  Delete
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onReply(); }} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                <ReplyIcon className="h-[17px] w-[17px] text-icon" />
+                Reply
+              </button>
+              <button type="button" role="menuitem" onClick={() => { setContextMenu(null); setPicker(true); }} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] text-icon" fill="currentColor" aria-hidden>
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM12 17.5c2.3 0 4.3-1.4 5.1-3.5H6.9c.8 2.1 2.8 3.5 5.1 3.5Z" />
+                </svg>
+                React
+              </button>
+              {m.body.trim() && (
+                <>
+                  <button type="button" role="menuitem" onClick={copyMessage} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] text-icon" fill="currentColor" aria-hidden>
+                      <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+                    </svg>
+                    Copy
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onForward(); }} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] text-icon" fill="currentColor" aria-hidden>
+                      <path d="M14 3v4C7 7 4 11 3 17c2-3 5-4 11-4v4l7-7-7-7z" />
+                    </svg>
+                    Forward
+                  </button>
+                </>
+              )}
+              <div className="my-1 border-t border-divider" />
+              {mine ? (
+                <>
+                  <button type="button" role="menuitem" onClick={() => { setText(m.body); setEditing(true); setContextMenu(null); }} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] text-icon" fill="currentColor" aria-hidden>
+                      <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                    </svg>
+                    Edit
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => setConfirmDelete(true)} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-[var(--error)] hover:bg-hover disabled:opacity-40">
+                    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="currentColor" aria-hidden>
+                      <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                    </svg>
+                    Delete
+                  </button>
+                </>
+              ) : (
+                <button type="button" role="menuitem" onClick={reportMessage} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-text hover:bg-hover disabled:opacity-40">
+                  <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] text-icon" fill="currentColor" aria-hidden>
+                    <path d="M6 3h2v2h10l-2 4 2 4H8v8H6V3z" />
+                  </svg>
+                  Report
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {mine && <span className="pr-2 text-[11px] text-text-3" aria-label={m.read_at ? "Seen" : "Sent"}>{m.read_at ? "Seen" : "Sent"}</span>}
       {picker && (
         <div className="anim-in mt-1 flex gap-0.5 rounded-full bg-surface px-1.5 py-1 shadow-[var(--menu-shadow)]" role="menu" aria-label="Pick a reaction">
@@ -477,7 +615,6 @@ function MessagesContent() {
       setDnd(false);
     }
   }, [me?.id]);
-
   useEffect(() => {
     const term = forwardQuery.trim().replace(/^@/, "");
     if (term.length < 2 || !me?.id) {
@@ -756,8 +893,7 @@ function MessagesContent() {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider dm-messages-shell" data-dm-view>
-      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
-        <div className="flex items-center justify-between px-5 pb-1 pt-5">
+      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>        <div className="flex items-center justify-between px-5 pb-1 pt-5">
           <h1 className="text-[22px] font-semibold tracking-tight text-text">Messages</h1>
           <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover" data-dm-groups-link>
             Groups
