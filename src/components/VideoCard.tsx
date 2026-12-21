@@ -9,6 +9,7 @@ import { StaffBadge } from "@/components/admin/RoleBadge";
 import { Avatar } from "./Avatar";
 import { GRID_SIZES, Thumb } from "./Thumb";
 import { ThumbProgress } from "./ThumbProgress";
+import { PlayIcon } from "@/components/icons";
 
 // No "use client" on purpose: the server pages and the client grid both use
 // these, and videoGridClass must stay a plain string for server components.
@@ -42,8 +43,17 @@ export function VideoCard({
   const channelHref = `/@${video.channel.handle}`;
   return (
     <article className="min-w-0" data-feed-card={video.id}>
-      <Link href={href} className="card-thumb relative block aspect-video overflow-hidden bg-skeleton sm:rounded-xl" tabIndex={-1} aria-hidden>
+      <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden bg-skeleton sm:rounded-xl" tabIndex={-1} aria-hidden>
         <Thumb src={video.thumbnail} alt={video.title} sizes={GRID_SIZES} eager={eager} />
+        <span
+          aria-hidden="true"
+          data-feed-play-overlay
+          className="pointer-events-none absolute inset-0 grid place-items-center bg-black/0 opacity-0 group-hover:bg-black/10 group-hover:opacity-100"
+        >
+          <span className="grid h-12 w-12 scale-90 place-items-center rounded-full bg-black/65 text-white shadow-lg">
+            <PlayIcon className="h-6 w-6" />
+          </span>
+        </span>
         {video.spriteVtt && <SpritePreview vtt={video.spriteVtt} />}
         {hoverPreview && video.previewSrc && <HoverVideoPreview src={video.previewSrc} />}
         {rank !== undefined && (

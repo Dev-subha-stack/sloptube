@@ -37,6 +37,7 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
   const [muted, setMuted] = useState(false);
   const [comments, setComments] = useState<Short | null>(null);
   const [share, setShare] = useState<Short | null>(null);
+  const [doubleTap, setDoubleTap] = useState<{ id: string; count: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const activeIndex = useRef(0);
   // Keep completion outside ShortPlayer because off-screen players are unmounted.
@@ -167,6 +168,7 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
   }, [hasShorts]);
 
   const closeComments = useCallback(() => setComments(null), []);
+  useEffect(() => setDoubleTap(null), [active]);
 
   if (shorts.length === 0) {
     return (
@@ -202,6 +204,10 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
                   muted={muted}
                   pings={likesOn}
                   onUnmute={() => setMuted(false)}
+                  onDoubleTap={likesOn ? () => setDoubleTap((current) => ({
+                    id: s.id,
+                    count: current?.id === s.id ? current.count + 1 : 1,
+                  })) : undefined}
                   preload={i > active}
                   completed={completedShorts.current.has(s.id)}
                   onCompleted={() => completedShorts.current.add(s.id)}
@@ -223,6 +229,7 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
                 <ShortRail
                   short={s}
                   likesOn={likesOn}
+                  doubleTapSignal={doubleTap?.id === s.id ? doubleTap.count : 0}
                   commentsOpen={comments?.id === s.id}
                   onComments={() => setComments((c) => (c?.id === s.id ? null : s))}
                   onShare={() => setShare(s)}

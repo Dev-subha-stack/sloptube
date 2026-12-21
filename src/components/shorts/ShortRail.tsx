@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CommentIcon, ShareIcon, ThumbDownIcon, ThumbUpIcon } from "@/components/icons";
 import { initialReaction, nextReaction, reduceReaction, viewReaction } from "@/lib/engagement/reaction";
@@ -57,12 +57,14 @@ function RailButton({
 export function ShortRail({
   short,
   likesOn,
+  doubleTapSignal,
   commentsOpen,
   onComments,
   onShare,
 }: {
   short: Short;
   likesOn: boolean;
+  doubleTapSignal: number;
   commentsOpen: boolean;
   onComments: () => void;
   onShare: () => void;
@@ -100,14 +102,18 @@ export function ShortRail({
     })();
   }, [state, short.id, showToast]);
 
-  const view = viewReaction(state);
-  const click = (kind: Reaction) => {
+  const click = useCallback((kind: Reaction) => {
     if (!signedIn) {
       router.push(`/login?next=${encodeURIComponent(`/shorts/${short.id}`)}`);
       return;
     }
     dispatch({ type: "click", kind });
-  };
+  }, [signedIn, router, short.id]);
+  const view = viewReaction(state);
+  useEffect(() => {
+    // A double tap is a like gesture, never an accidental unlike.
+    if (doubleTapSignal > 0 && likesOn && view.reaction !== "like") click("like");
+  }, [doubleTapSignal, likesOn, view.reaction, click]);
   const off = short.commentsMode === "off";
 
   return (

@@ -39,9 +39,12 @@ export function FeedGrid({
   shelf?: Short[];
 }) {
   const [cards, setCards] = useState<FeedCard[]>(initial.cards);
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
   const [next, setNext] = useState<string | null>(initial.next);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [newVideosCount, setNewVideosCount] = useState(0);
   const sentinel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   // Sections use the viewer's calendar days. The server renders in UTC; the
@@ -66,10 +69,14 @@ export function FeedGrid({
       const page = (await res.json()) as FeedPage;
       lastRefreshAt.current = Date.now();
       if (!page.cards?.length) return;
+      const known = new Set(cardsRef.current.map((card) => card.id));
+      const fresh = page.cards.filter((card) => !known.has(card.id));
+      if (!fresh.length) return;
+      setNewVideosCount((count) => count + fresh.length);
       setCards((old) => {
         const seen = new Set(old.map((card) => card.id));
-        const fresh = page.cards.filter((card) => !seen.has(card.id));
-        return fresh.length ? [...fresh, ...old] : old;
+        const incoming = page.cards.filter((card) => !seen.has(card.id));
+        return incoming.length ? [...incoming, ...old] : old;
       });
     } catch {
       // Keep the current feed intact; a later interval can retry.
@@ -135,6 +142,21 @@ export function FeedGrid({
     }
   }, [next, fetchPage]);
 
+  const newVideosNotice = newVideosCount > 0 ? (
+    <button
+      type="button"
+      data-new-videos-notice
+      aria-live="polite"
+      onClick={() => {
+        setNewVideosCount(0);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+      className="fixed left-1/2 top-[68px] z-30 -translate-x-1/2 rounded-full border border-divider bg-surface px-4 py-2 text-[13px] font-semibold text-text shadow-lg"
+    >
+      {newVideosCount} new {newVideosCount === 1 ? "video" : "videos"} available
+    </button>
+  ) : null;
+
   useEffect(() => {
     if (!next || failed) return;
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
@@ -160,6 +182,7 @@ export function FeedGrid({
   if (kind === "channel_shorts") {
     return (
       <>
+        {newVideosNotice}
         <div className={shortsGridClass} data-feed-grid={kind} data-feed-count={cards.length}>
           {cards.map((c) => (
             <ShortCard key={c.id} video={c} />
@@ -175,6 +198,7 @@ export function FeedGrid({
     const g = groupShelf(cards, shelf, { at: SHELF_AFTER, max: SHELF_SIZE });
     return (
       <>
+        {newVideosNotice}
         <div data-feed-grid={kind} data-feed-count={g.before.length + g.after.length}>
           {/* dense: the shelf spans the row, and the cards around it fill the rows above and below. */}
           <div className={`${videoGridClass} grid-flow-row-dense`}>
@@ -207,6 +231,7 @@ export function FeedGrid({
 
   return (
     <>
+      {newVideosNotice}
       <div data-feed-grid={kind} data-feed-count={cards.length}>
         {sections.map((section, si) => (
           <section key={section.key} data-feed-section={kind === "subscriptions" ? section.key : undefined} className={si > 0 ? "mt-10 border-t border-divider pt-6" : ""}>
