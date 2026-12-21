@@ -1533,6 +1533,9 @@ html[data-motion="reduced"] .studio-dashboard-card [data-subscribers] {
 
 @media (prefers-reduced-motion: reduce) {
   [data-feed-enter="true"],
+  [data-short-like-burst],
+  [data-like-ripple],
+  [data-like-spark],
   [data-comments-sheet-state],
   [data-comments-sheet-backdrop],
   [data-thumbnail-field] [data-thumb-chosen],
@@ -1551,6 +1554,9 @@ html[data-motion="reduced"] .studio-dashboard-card [data-subscribers] {
   }
 }
 html[data-motion="reduced"] [data-feed-enter="true"],
+html[data-motion="reduced"] [data-short-like-burst],
+html[data-motion="reduced"] [data-like-ripple],
+html[data-motion="reduced"] [data-like-spark],
 html[data-motion="reduced"] [data-comments-sheet-state],
 html[data-motion="reduced"] [data-comments-sheet-backdrop],
 html[data-motion="reduced"] [data-thumbnail-field] [data-thumb-chosen],
