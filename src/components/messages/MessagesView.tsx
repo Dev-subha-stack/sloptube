@@ -149,6 +149,8 @@ function MessageBubble({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [swipe, setSwipe] = useState(0);
+  const [reactionBurst, setReactionBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const reactionBurstSequence = useRef(0);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
@@ -195,8 +197,10 @@ function MessageBubble({
   }
 
   const react = (emoji: string) => {
+    const next = nextReaction(myReaction, emoji);
     setPicker(false);
-    void run(supabase.rpc("dm_react", { _id: m.id, _emoji: nextReaction(myReaction, emoji) ?? "" }));
+    if (next) setReactionBurst({ id: ++reactionBurstSequence.current, emoji: next });
+    void run(supabase.rpc("dm_react", { _id: m.id, _emoji: next ?? "" }));
   };
 
   const copyMessage = () => {
@@ -343,7 +347,7 @@ function MessageBubble({
         <div
           onClick={onToggle}
           onDoubleClick={onReply}
-          className={`dm-message-bubble max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
+          className={`dm-message-bubble relative max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-5 ${
             mine ? "rounded-br-[6px] bg-[var(--link)] text-white [&_a]:text-[var(--page)] [&_a]:underline" : "rounded-bl-[6px] bg-[var(--hover)] text-text"
           }`}
           data-dm-message={mine ? "mine" : "theirs"}
@@ -368,6 +372,16 @@ function MessageBubble({
           {m.media_path && m.media_type && <ChatMedia bucket="dm-media" path={m.media_path} type={m.media_type} />}
           <EmojiText text={m.body} />
           {m.edited_at && <span className={`ml-1.5 text-[11px] ${mine ? "opacity-75" : "text-text-3"}`}>(edited)</span>}
+          {reactionBurst && (
+            <span
+              key={reactionBurst.id}
+              aria-hidden="true"
+              data-message-reaction-burst
+              onAnimationEnd={() => setReactionBurst((current) => (current?.id === reactionBurst.id ? null : current))}
+            >
+              {reactionBurst.emoji}
+            </span>
+          )}
         </div>
         <div className={`${active ? "flex" : "hidden"} sm:hidden shrink-0 items-center gap-0.5`} data-dm-actions>
           <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={tool}>
