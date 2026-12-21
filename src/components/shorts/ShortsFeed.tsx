@@ -182,10 +182,10 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
   }
 
   return (
-    <div className="relative bg-black tab:bg-page" data-shorts-feed="ready" data-shorts-count={shorts.length} data-shorts-active={activeId}>
+    <div className="relative bg-black tab:bg-page" data-shorts-feed="ready" data-shorts-count={shorts.length} data-shorts-active={activeId} data-shorts-comments-open={comments ? "true" : undefined}>
       <div
         ref={scroller}
-        className={`h-[calc(100dvh-56px)] snap-y snap-mandatory overflow-y-scroll overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${comments ? "tab:pr-[436px]" : ""}`}
+        className={`h-[calc(100dvh-56px)] snap-y snap-mandatory overflow-y-scroll overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${comments ? "lg:pr-[436px]" : ""}`}
       >
         {shorts.map((s, i) => (
           <section
@@ -243,7 +243,7 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
         </section>
       </div>
 
-      <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 flex-col gap-4 tab:flex" style={comments ? { right: 460 } : undefined}>
+      <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 flex-col gap-4 lg:flex" data-shorts-navigation>
         <button
           type="button"
           aria-label="Previous Snip"

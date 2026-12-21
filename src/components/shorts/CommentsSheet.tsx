@@ -65,7 +65,7 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
 
   const panel = (
     <>
-      <div aria-hidden onClick={requestClose} className="fixed inset-0 z-[69] bg-black/60 tab:hidden" data-comments-sheet-backdrop={closing ? "closing" : "open"} />
+      <div aria-hidden onClick={requestClose} className="fixed inset-0 z-[69] bg-black/60 lg:hidden" data-comments-sheet-backdrop={closing ? "closing" : "open"} />
       <aside
         role="dialog"
         aria-label="Comments"
@@ -73,7 +73,7 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
         data-comments-sheet={current ? ("error" in current ? "error" : current.comments ? "ready" : "off") : "loading"}
         data-comments-sheet-state={closing ? "closing" : "open"}
         data-comments-closing={closing ? "true" : undefined}
-        className="fixed inset-x-0 bottom-0 z-[70] flex h-[82dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] flex-col overflow-hidden rounded-t-[22px] bg-surface text-text shadow-[var(--menu-shadow)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
+        className="fixed inset-x-0 bottom-0 z-[70] flex h-[82dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] flex-col overflow-hidden rounded-t-[22px] bg-surface text-text shadow-[var(--menu-shadow)] lg:inset-x-auto lg:bottom-4 lg:right-4 lg:top-[72px] lg:h-auto lg:w-[420px] lg:rounded-lg"
       >
         <div className="min-h-0 flex-1 overflow-hidden [&_[data-comments]]:pt-0 [&_.sticky]:top-2">
           {!current && (
