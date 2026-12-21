@@ -700,6 +700,16 @@ function MessagesContent() {
     if (otherId) void loadThread(otherId);
   }, [otherId, loadThread]);
 
+  useEffect(() => {
+    const panel = thread.current;
+    if (!panel || !otherId || document.documentElement.dataset.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = panel.animate(
+      [{ opacity: 0.78, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+    return () => animation.cancel();
+  }, [otherId]);
+
   async function loadOlder() {
     const first = messages?.[0];
     if (!me || !otherId || !first || loadingOlder) return;

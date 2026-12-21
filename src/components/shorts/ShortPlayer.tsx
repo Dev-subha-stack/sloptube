@@ -443,8 +443,8 @@ export function ShortPlayer({
           <Heart data-heart-particle="four" className="left-[calc(50%-10px)] top-[calc(50%-10px)]" />
         </span>
       )}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-white/30">
-        <div className="h-full bg-[var(--mark)]" style={{ width: `${Math.round(progress * 1000) / 10}%` }} />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-white/30" data-short-progress>
+        <div className="h-full origin-left bg-[var(--mark)]" style={{ transform: `scaleX(${progress})` }} />
       </div>
     </div>
   );

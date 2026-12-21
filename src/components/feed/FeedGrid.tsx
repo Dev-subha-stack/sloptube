@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type AnimationEvent as ReactAnimationEvent } from "react";
 import { ShortCard, ShortCardSkeleton, shortsGridClass } from "@/components/shorts/ShortCard";
 import { ShortsShelf } from "@/components/shorts/ShortsShelf";
 import { SkeletonRow, VideoCard, videoGridClass } from "@/components/VideoCard";
@@ -39,9 +39,23 @@ export function FeedGrid({
   shelf?: Short[];
 }) {
   const [cards, setCards] = useState<FeedCard[]>(initial.cards);
+  const [enteringIds, setEnteringIds] = useState<Set<string>>(() => new Set());
   const cardsRef = useRef(cards);
   const pendingCards = useRef<FeedCard[]>([]);
   cardsRef.current = cards;
+  const finishCardEntry = (id: string) => {
+    setEnteringIds((ids) => {
+      if (!ids.has(id)) return ids;
+      const nextIds = new Set(ids);
+      nextIds.delete(id);
+      return nextIds;
+    });
+  };
+  const onCardAnimationEnd = (event: ReactAnimationEvent<HTMLDivElement>) => {
+    if (event.animationName !== "slop-feed-card-in") return;
+    const id = (event.target as HTMLElement).dataset.feedCard;
+    if (id) finishCardEntry(id);
+  };
   const [next, setNext] = useState<string | null>(initial.next);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -126,9 +140,12 @@ export function FeedGrid({
     setFailed(false);
     try {
       const page = await fetchPage(next);
+      const known = new Set(cardsRef.current.map((card) => card.id));
+      const incoming = page.cards.filter((card) => !known.has(card.id));
+      if (incoming.length) setEnteringIds((ids) => new Set([...ids, ...incoming.map((card) => card.id)]));
       setCards((old) => {
         const seen = new Set(old.map((c) => c.id));
-        return [...old, ...page.cards.filter((c) => !seen.has(c.id))];
+        return [...old, ...incoming.filter((card) => !seen.has(card.id))];
       });
       setNext(page.next);
     } catch {
@@ -147,6 +164,9 @@ export function FeedGrid({
       onClick={() => {
         const incoming = pendingCards.current;
         pendingCards.current = [];
+        const known = new Set(cardsRef.current.map((card) => card.id));
+        const arriving = incoming.filter((card) => !known.has(card.id));
+        if (arriving.length) setEnteringIds((ids) => new Set([...ids, ...arriving.map((card) => card.id)]));
         setCards((old) => {
           const seen = new Set(old.map((card) => card.id));
           return [...incoming.filter((card) => !seen.has(card.id)), ...old];
@@ -204,13 +224,13 @@ export function FeedGrid({
         {newVideosNotice}
         <div data-feed-grid={kind} data-feed-count={g.before.length + g.after.length}>
           {/* dense: the shelf spans the row, and the cards around it fill the rows above and below. */}
-          <div className={`${videoGridClass} grid-flow-row-dense`}>
+          <div className={`${videoGridClass} grid-flow-row-dense`} onAnimationEnd={onCardAnimationEnd}>
             {g.before.map((c, i) => (
-              <VideoCard key={c.id} video={c} now={now} eager={i < EAGER} heading="h2" />
+              <VideoCard key={c.id} video={c} now={now} eager={i < EAGER} heading="h2" entering={enteringIds.has(c.id)} />
             ))}
             <ShortsShelf shorts={g.shelf} />
             {g.after.map((c) => (
-              <VideoCard key={c.id} video={c} now={now} heading="h2" />
+              <VideoCard key={c.id} video={c} now={now} heading="h2" entering={enteringIds.has(c.id)} />
             ))}
             {loading && <SkeletonRow />}
           </div>
@@ -239,9 +259,9 @@ export function FeedGrid({
         {sections.map((section, si) => (
           <section key={section.key} data-feed-section={kind === "subscriptions" ? section.key : undefined} className={si > 0 ? "mt-10 border-t border-divider pt-6" : ""}>
             {section.label && <h2 className="mb-4 px-3 text-[16px] font-medium leading-[22px] text-text sm:px-0">{section.label}</h2>}
-            <div className={videoGridClass}>
+            <div className={videoGridClass} onAnimationEnd={onCardAnimationEnd}>
               {section.items.map((c, i) => (
-                <VideoCard key={c.id} video={c} now={now} rank={ranked ? i + 1 : undefined} eager={si === 0 && i < EAGER} heading={section.label ? "h3" : "h2"} />
+                <VideoCard key={c.id} video={c} now={now} rank={ranked ? i + 1 : undefined} eager={si === 0 && i < EAGER} heading={section.label ? "h3" : "h2"} entering={enteringIds.has(c.id)} />
               ))}
               {loading && si === sections.length - 1 && <SkeletonRow />}
             </div>

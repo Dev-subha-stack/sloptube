@@ -71,6 +71,7 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
         aria-label="Comments"
         aria-modal="true"
         data-comments-sheet={current ? ("error" in current ? "error" : current.comments ? "ready" : "off") : "loading"}
+        data-comments-sheet-state={closing ? "closing" : "open"}
         data-comments-closing={closing ? "true" : undefined}
         className="fixed inset-x-0 bottom-0 z-[70] flex h-[82dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] flex-col overflow-hidden rounded-t-[22px] bg-surface text-text shadow-[var(--menu-shadow)] tab:inset-x-auto tab:bottom-4 tab:right-4 tab:top-[72px] tab:h-auto tab:w-[420px] tab:rounded-lg"
       >

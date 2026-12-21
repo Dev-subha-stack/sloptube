@@ -29,6 +29,7 @@ export function VideoCard({
   eager = false,
   heading: Heading = "h3",
   hoverPreview = true,
+  entering = false,
 }: {
   video: FeedCard;
   now: number;
@@ -38,11 +39,17 @@ export function VideoCard({
   heading?: "h2" | "h3";
   /** false on Home: the grid shows pictures only and never loads a <video>. */
   hoverPreview?: boolean;
+  /** Set only for cards newly inserted by the feed; existing cards never replay this entrance. */
+  entering?: boolean;
 }) {
   const href = `/watch?v=${video.id}`;
   const channelHref = `/@${video.channel.handle}`;
   return (
-    <article className="min-w-0" data-feed-card={video.id}>
+    <article
+      className="min-w-0"
+      data-feed-card={video.id}
+      data-feed-enter={entering ? "true" : undefined}
+    >
       <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden bg-skeleton sm:rounded-xl" tabIndex={-1} aria-hidden>
         <Thumb src={video.thumbnail} alt={video.title} sizes={GRID_SIZES} eager={eager} />
         <span

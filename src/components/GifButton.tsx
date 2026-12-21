@@ -106,6 +106,7 @@ export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (
   }, [open, q, activeSection, isFavourites]);
 
   if (!user) return null;
+  const accountId = user.id;
 
   const cls = "grid h-8 shrink-0 place-items-center rounded-[6px] border border-divider px-1.5 text-[11px] font-bold tracking-wide text-icon hover:bg-hover disabled:opacity-50";
 
@@ -117,7 +118,7 @@ export function GifButton({ onAdd, onError, disabled, disabledNote }: { onAdd: (
 
     setFavourites(next);
     try {
-      window.localStorage.setItem(favouritesKey(user.id), JSON.stringify(next));
+      window.localStorage.setItem(favouritesKey(accountId), JSON.stringify(next));
     } catch {
       onError?.("Couldn't save this favourite on this device.");
     }
