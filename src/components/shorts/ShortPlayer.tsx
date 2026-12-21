@@ -3,8 +3,7 @@
 import type Hls from "hls.js";
 import { hlsXhrSetup } from "@/lib/auth-fetch";
 import { useEffect, useRef, useState } from "react";
-import { Heart } from "lucide-react";
-import { PlayIcon, VolumeOffIcon } from "@/components/icons";
+import { PlayIcon, ThumbUpIcon, VolumeOffIcon } from "@/components/icons";
 import { useWatchPings } from "@/lib/engagement/useWatchPings";
 import { connectMediaSession, isBackgroundPlaybackEnabled } from "@/lib/watch/media-session";
 import type { Short } from "@/lib/shorts/types";
@@ -65,12 +64,12 @@ export function ShortPlayer({
   const [paused, setPaused] = useState(false);
   const [loading, setLoading] = useState(active);
   const [progress, setProgress] = useState(0);
-  const [heartBurst, setHeartBurst] = useState(0);
+  const [likeBurst, setLikeBurst] = useState(0);
   const lastTapAt = useRef(0);
 
   useEffect(() => {
     lastTapAt.current = 0;
-    if (!active) setHeartBurst(0);
+    if (!active) setLikeBurst(0);
   }, [active]);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(completed);
@@ -323,7 +322,7 @@ export function ShortPlayer({
     if (onDoubleTap && now - lastTapAt.current < 280) {
       lastTapAt.current = 0;
       onDoubleTap();
-      setHeartBurst((current) => current + 1);
+      setLikeBurst((current) => current + 1);
       const video = videoRef.current;
       // The first tap may have paused the clip; resume at the same timestamp.
       if (active && video?.paused && !finishedRef.current && !failedRef.current) {
@@ -426,21 +425,24 @@ export function ShortPlayer({
       {failed && (
         <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-[14px] text-white">This Snip can&apos;t play right now.</p>
       )}
-      {heartBurst > 0 && (
+      {likeBurst > 0 && (
         <span
-          key={heartBurst}
+          key={likeBurst}
           aria-hidden="true"
-          data-short-heart-burst
+          data-short-like-burst
           onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget) setHeartBurst(0);
+            if (event.target === event.currentTarget) setLikeBurst(0);
           }}
           className="pointer-events-none absolute inset-0 z-[3] grid place-items-center"
         >
-          <Heart className="h-24 w-24 fill-current text-current" strokeWidth={1.25} />
-          <Heart data-heart-particle="one" className="left-[calc(50%-10px)] top-[calc(50%-10px)]" />
-          <Heart data-heart-particle="two" className="left-[calc(50%-10px)] top-[calc(50%-10px)]" />
-          <Heart data-heart-particle="three" className="left-[calc(50%-10px)] top-[calc(50%-10px)]" />
-          <Heart data-heart-particle="four" className="left-[calc(50%-10px)] top-[calc(50%-10px)]" />
+          <span data-like-ripple />
+          <span data-like-icon>
+            <ThumbUpIcon className="h-24 w-24 drop-shadow-[0_8px_22px_rgba(0,0,0,.4)]" />
+          </span>
+          <i data-like-spark="one" />
+          <i data-like-spark="two" />
+          <i data-like-spark="three" />
+          <i data-like-spark="four" />
         </span>
       )}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-white/30" data-short-progress>
