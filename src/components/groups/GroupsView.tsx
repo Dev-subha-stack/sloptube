@@ -394,6 +394,93 @@ function GroupsContent() {
     );
   }
 
+  if (inviteCode) {
+    return (
+      <main className="relative isolate flex min-h-[calc(100dvh-56px)] w-full items-center justify-center overflow-hidden bg-surface px-4 py-16" data-group-invite-page>
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(59,130,246,.14),_transparent_65%)]" />
+          <span className="absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-[var(--link)] opacity-[.04] blur-3xl" />
+          <span className="absolute -bottom-16 -right-20 h-72 w-72 rounded-full bg-violet-500 opacity-[.05] blur-3xl" />
+        </div>
+        <Link href="/groups" className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-divider bg-surface/80 px-3 py-2 text-[13px] font-medium text-text-2 shadow-sm backdrop-blur transition-[background-color,color,transform] hover:-translate-x-0.5 hover:bg-hover hover:text-text sm:left-7 sm:top-6">
+          <span aria-hidden>←</span> Back to groups
+        </Link>
+        <div className="relative z-10 m-auto w-full max-w-[480px]">
+          <div className="anim-in mb-5 text-center">
+            <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-[var(--hover)] text-[var(--link)] shadow-sm">
+              <LinkIcon className="h-5 w-5" />
+            </span>
+            <p className="text-[11px] font-bold uppercase tracking-[.16em] text-text-3">Group invitation</p>
+            <h2 className="mt-1 text-[24px] font-semibold tracking-[-.03em] text-text">You've been invited</h2>
+            <p className="mt-1 text-[13px] text-text-2">Join the conversation and meet the group.</p>
+          </div>
+          {preview === null && (
+            <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl" aria-live="polite">
+              <div className="h-24 animate-pulse bg-[var(--hover)]" />
+              <div className="space-y-3 px-5 pb-5 pt-4">
+                <div className="mx-auto h-5 w-40 animate-pulse rounded bg-[var(--hover)]" />
+                <div className="mx-auto h-3 w-24 animate-pulse rounded bg-[var(--hover)]" />
+                <div className="h-10 animate-pulse rounded-lg bg-[var(--hover)]" />
+              </div>
+              <span className="sr-only">Loading invite details...</span>
+            </div>
+          )}
+          {preview === "bad" && (
+            <div className="anim-in rounded-2xl border border-divider bg-surface p-6 text-center shadow-xl" data-group-invite-invalid>
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--hover)] text-text-3">
+                <LinkIcon className="h-6 w-6 rotate-[-24deg]" />
+              </span>
+              <h3 className="mt-4 text-[17px] font-semibold text-text">Invite unavailable</h3>
+              <p className="mx-auto mt-1 max-w-[320px] text-[13px] leading-5 text-text-2">This invite link may have expired or been reset. Ask a group member to send you a new one.</p>
+              <Link href="/groups" className="btn-blue mt-5 inline-flex w-full justify-center">Back to groups</Link>
+            </div>
+          )}
+          {preview && preview !== "bad" && (
+            <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl transition-transform duration-200 hover:-translate-y-0.5" data-group-invite-preview>
+              <div className="relative h-24 overflow-hidden bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500">
+                <span aria-hidden className="absolute -right-5 -top-12 h-36 w-36 rounded-full border-[20px] border-white/10" />
+                <span aria-hidden className="absolute -bottom-12 left-12 h-28 w-28 rounded-full bg-white/10 blur-xl" />
+                <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur-sm">You're invited</span>
+              </div>
+              <div className="relative px-5 pb-5 text-center">
+                <div className="-mt-10 flex justify-center">
+                  <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[5px] border-surface shadow-lg" style={{ backgroundColor: preview.theme_color }}>
+                    <Avatar name={preview.name} url={groupPicture(preview.avatar_path)} size={72} />
+                  </span>
+                </div>
+                <p className="mt-3 text-[10px] font-bold uppercase tracking-[.16em] text-text-3">You've been invited to</p>
+                <h3 className="mt-1 truncate text-[21px] font-semibold tracking-[-.02em] text-text">{preview.name}</h3>
+                <p className="mx-auto mt-1 min-h-[20px] max-w-[360px] text-[13px] leading-5 text-text-2">{preview.description || "Come say hi and join the conversation."}</p>
+                <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-divider bg-[var(--hover)] px-3 py-1.5 text-[12px] text-text-2">
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="font-semibold text-text">{preview.members}</span> {preview.members === 1 ? "member" : "members"}
+                </div>
+                {note && <p role="alert" className="mt-4 text-[13px] text-[var(--error)]">{note}</p>}
+                {preview.joined ? (
+                  <button type="button" onClick={() => setOpenId(preview.id)} className="btn-blue mt-5 flex w-full justify-center">Open group</button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={acceptingInvite}
+                    onClick={() => {
+                      if (acceptingInvite) return;
+                      setAcceptingInvite(true);
+                      void join(supabase.rpc("group_join", { p_code: inviteCode })).finally(() => setAcceptingInvite(false));
+                    }}
+                    className="btn-blue mt-5 flex w-full justify-center transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98] disabled:cursor-wait disabled:opacity-70"
+                  >
+                    {acceptingInvite ? "Joining..." : "Accept invite"}
+                  </button>
+                )}
+                <Link href="/groups" className="mt-4 inline-block text-[13px] font-medium text-[var(--link)] transition-opacity hover:opacity-75">Back to groups</Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   const side = !group && !browsing && !inviteCode;
   const typing = presence?.typing ?? [];
   const groupCard = (x: Listed, action: React.ReactNode) => (
@@ -486,80 +573,7 @@ function GroupsContent() {
         </div>
       </aside>
       <section className={`${side ? "hidden sm:flex" : "flex"} min-w-0 flex-1 flex-col`}>
-        {inviteCode ? (
-          <div className="m-auto w-full max-w-[480px] px-5 py-10 sm:px-8" data-group-invite>
-            <div className="anim-in mb-5 text-center">
-              <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-[var(--hover)] text-[var(--link)] shadow-sm">
-                <LinkIcon className="h-5 w-5" />
-              </span>
-              <p className="text-[11px] font-bold uppercase tracking-[.16em] text-text-3">Group invitation</p>
-              <h2 className="mt-1 text-[24px] font-semibold tracking-[-.03em] text-text">You've been invited</h2>
-              <p className="mt-1 text-[13px] text-text-2">Join the conversation and meet the group.</p>
-            </div>
-            {preview === null && (
-              <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl" aria-live="polite">
-                <div className="h-24 animate-pulse bg-[var(--hover)]" />
-                <div className="space-y-3 px-5 pb-5 pt-4">
-                  <div className="mx-auto h-5 w-40 animate-pulse rounded bg-[var(--hover)]" />
-                  <div className="mx-auto h-3 w-24 animate-pulse rounded bg-[var(--hover)]" />
-                  <div className="h-10 animate-pulse rounded-lg bg-[var(--hover)]" />
-                </div>
-                <span className="sr-only">Loading invite details...</span>
-              </div>
-            )}
-            {preview === "bad" && (
-              <div className="anim-in rounded-2xl border border-divider bg-surface p-6 text-center shadow-xl" data-group-invite-invalid>
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--hover)] text-text-3">
-                  <LinkIcon className="h-6 w-6 rotate-[-24deg]" />
-                </span>
-                <h3 className="mt-4 text-[17px] font-semibold text-text">Invite unavailable</h3>
-                <p className="mx-auto mt-1 max-w-[320px] text-[13px] leading-5 text-text-2">This invite link may have expired or been reset. Ask a group member to send you a new one.</p>
-                <Link href="/groups" className="btn-blue mt-5 inline-flex w-full justify-center">Back to groups</Link>
-              </div>
-            )}
-            {preview && preview !== "bad" && (
-              <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl transition-transform duration-200 hover:-translate-y-0.5" data-group-invite-preview>
-                <div className="relative h-24 overflow-hidden bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500">
-                  <span aria-hidden className="absolute -right-5 -top-12 h-36 w-36 rounded-full border-[20px] border-white/10" />
-                  <span aria-hidden className="absolute -bottom-12 left-12 h-28 w-28 rounded-full bg-white/10 blur-xl" />
-                  <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur-sm">You're invited</span>
-                </div>
-                <div className="relative px-5 pb-5 text-center">
-                  <div className="-mt-10 flex justify-center">
-                    <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[5px] border-surface shadow-lg" style={{ backgroundColor: preview.theme_color }}>
-                      <Avatar name={preview.name} url={groupPicture(preview.avatar_path)} size={72} />
-                    </span>
-                  </div>
-                  <p className="mt-3 text-[10px] font-bold uppercase tracking-[.16em] text-text-3">You've been invited to</p>
-                  <h3 className="mt-1 truncate text-[21px] font-semibold tracking-[-.02em] text-text">{preview.name}</h3>
-                  <p className="mx-auto mt-1 min-h-[20px] max-w-[360px] text-[13px] leading-5 text-text-2">{preview.description || "Come say hi and join the conversation."}</p>
-                  <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-divider bg-[var(--hover)] px-3 py-1.5 text-[12px] text-text-2">
-                    <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-400" />
-                    <span className="font-semibold text-text">{preview.members}</span> {preview.members === 1 ? "member" : "members"}
-                  </div>
-                  {note && <p role="alert" className="mt-4 text-[13px] text-[var(--error)]">{note}</p>}
-                  {preview.joined ? (
-                    <button type="button" onClick={() => setOpenId(preview.id)} className="btn-blue mt-5 flex w-full justify-center">Open group</button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={acceptingInvite}
-                      onClick={() => {
-                        if (acceptingInvite) return;
-                        setAcceptingInvite(true);
-                        void join(supabase.rpc("group_join", { p_code: inviteCode })).finally(() => setAcceptingInvite(false));
-                      }}
-                      className="btn-blue mt-5 flex w-full justify-center transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98] disabled:cursor-wait disabled:opacity-70"
-                    >
-                      {acceptingInvite ? "Joining..." : "Accept invite"}
-                    </button>
-                  )}
-                  <Link href="/groups" className="mt-4 inline-block text-[13px] font-medium text-[var(--link)] transition-opacity hover:opacity-75">Back to groups</Link>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : browsing ? (
+        {browsing ? (
           <div className="flex min-h-0 flex-1 flex-col" data-group-browser>
             <header className="flex h-14 shrink-0 items-center gap-3 border-b border-divider px-2 sm:px-4">
               <Link href="/groups" aria-label="Back to groups" className="grid h-10 w-10 place-items-center rounded-full text-[20px] text-icon hover:bg-hover sm:hidden">←</Link>
