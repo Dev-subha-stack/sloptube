@@ -746,7 +746,13 @@ img, video { max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .page-in, .anim-in, [role="menu"], [role="listbox"], [role="dialog"] { animation: none; }
+  [data-guide-link], [data-guide-link] svg { transition: none !important; }
+  [data-guide-link]:hover, [data-guide-link]:active { translate: none !important; scale: none !important; }
+  [data-guide-link]:hover svg { scale: none !important; rotate: none !important; }
 }
+html[data-motion="reduced"] [data-guide-link]:hover,
+html[data-motion="reduced"] [data-guide-link]:active { translate: none !important; scale: none !important; }
+html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important; rotate: none !important; }
 
 
 /* Hide native scrollbars across the app without disabling scrolling.

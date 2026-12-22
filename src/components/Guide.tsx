@@ -101,11 +101,14 @@ function GuideLink({ item, onClick }: { item: Item; onClick?: () => void }) {
       href={item.href}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`flex h-10 items-center px-6 text-[14px] ${
+      data-guide-link=""
+      className={`group flex h-10 items-center px-6 text-[14px] transition-[background-color,transform] duration-200 ease-out hover:translate-x-1 ${
         active ? "bg-active font-medium" : "hover:bg-hover"
       }`}
     >
-      <item.Icon className={`mr-6 h-6 w-6 shrink-0 ${active ? "text-[var(--mark)]" : "text-icon"}`} />
+      <item.Icon
+        className={`mr-6 h-6 w-6 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
+      />
       <span className="truncate">{item.label}</span>
     </Link>
   );
@@ -260,10 +263,13 @@ function MiniGuide() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className="flex flex-col items-center pb-[14px] pt-4 hover:bg-hover"
+            data-guide-link=""
+            className="group flex flex-col items-center pb-[14px] pt-4 transition-[background-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-hover active:scale-[.98]"
           >
-            <Icon className={`h-6 w-6 ${active ? "text-[var(--mark)]" : "text-icon"}`} />
-            <span className="mt-1.5 max-w-full truncate px-1 text-[10px] leading-[14px] text-text">
+            <Icon
+              className={`h-6 w-6 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
+            />
+            <span className="mt-1.5 max-w-full truncate px-1 text-[10px] leading-[14px] text-text transition-colors duration-200">
               {label}
             </span>
           </Link>

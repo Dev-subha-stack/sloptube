@@ -21,7 +21,7 @@ export function FeaturedVideo({ video, now }: { video: FeedCard; now: number }) 
   return (
     <section aria-label="Featured video" className="featured-video mb-6 px-0 sm:mb-8 sm:px-0" data-featured={video.id}>
       <div className="grid items-center gap-0 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-8">
-        <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden rounded-none bg-[var(--hover)] sm:rounded-[16px]">
+        <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden rounded-xl bg-[var(--hover)]">
           <Thumb src={video.thumbnail} alt={video.title} eager sizes="(min-width: 768px) 60vw, 100vw" />
           <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/25">
             <span className="grid h-16 w-16 scale-90 place-items-center rounded-full bg-black/60 text-white opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100">

@@ -3,7 +3,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { SkeletonRow, videoGridClass } from "@/components/VideoCard";
 import type { feedState } from "@/lib/feed/server";
 import type { shelfShorts } from "@/lib/shorts/server";
-import type { FeedKind } from "@/lib/feed/types";
+import { encodeCursor } from "@/lib/feed/cursor";
+import type { FeedCard, FeedKind } from "@/lib/feed/types";
 import { FeaturedVideo, pickFeatured } from "./FeaturedVideo";
 import { FeedGrid } from "./FeedGrid";
 
@@ -16,6 +17,18 @@ const CHIPS: { href: string; label: string; kind?: string }[] = [
   { href: "/feed/subscriptions", label: "Subscriptions" },
   { href: "/top-rated", label: "Top rated" },
 ];
+
+/** The home RPC caps its initial list at 1,000; continue with the existing feed endpoint at that boundary. */
+function homeContinuation(cards: FeedCard[]): string | null {
+  if (cards.length !== 1000) return null;
+  const oldest = [...cards].sort(
+    (a, b) =>
+      Date.parse(a.publishedAt) - Date.parse(b.publishedAt) ||
+      a.publishedAt.localeCompare(b.publishedAt) ||
+      a.id.localeCompare(b.id),
+  )[0];
+  return oldest ? encodeCursor({ publishedAt: oldest.publishedAt, id: oldest.id }) : null;
+}
 
 /** YouTube-style chips under the top bar: quick jumps between feeds. */
 function Chips({ kind }: { kind: string }) {
@@ -124,7 +137,11 @@ export function FeedView({
       }
       // Home opens with the most watched of the newest videos, big; the grid follows without it.
       const featured = kind === "newest" ? pickFeatured(state.page.cards) : null;
-      const page = featured ? { ...state.page, cards: state.page.cards.filter((c) => c.id !== featured.id) } : state.page;
+      const page = {
+        ...state.page,
+        cards: featured ? state.page.cards.filter((c) => c.id !== featured.id) : state.page.cards,
+        next: state.page.next ?? (kind === "newest" ? homeContinuation(state.page.cards) : null),
+      };
       return (
         <div className={frame} data-feed-state="ready">
           <Header title={title} kind={kind} />

@@ -50,7 +50,7 @@ export function VideoCard({
       data-feed-card={video.id}
       data-feed-enter={entering ? "true" : undefined}
     >
-      <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden bg-skeleton sm:rounded-xl" tabIndex={-1} aria-hidden>
+      <Link href={href} className="card-thumb group relative block aspect-video overflow-hidden rounded-xl bg-skeleton" tabIndex={-1} aria-hidden>
         <Thumb src={video.thumbnail} alt={video.title} sizes={GRID_SIZES} eager={eager} />
         <span
           aria-hidden="true"
@@ -112,7 +112,7 @@ export function VideoCard({
 export function VideoCardSkeleton({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={`min-w-0 ${className}`} data-card-skeleton>
-      <div className="aspect-video bg-skeleton sm:rounded-xl" />
+      <div className="aspect-video rounded-xl bg-skeleton" />
       <div className="mt-3 flex gap-3 px-3 sm:px-0">
         <div className="h-9 w-9 shrink-0 rounded-full bg-skeleton" />
         <div className="flex-1 pr-6">
