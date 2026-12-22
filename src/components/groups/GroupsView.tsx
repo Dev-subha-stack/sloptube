@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { GifButton } from "@/components/GifButton";
-import { SearchIcon, SendIcon } from "@/components/icons";
+import { LinkIcon, SearchIcon, SendIcon } from "@/components/icons";
 import { EmojiPicker, EmojiProvider } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
@@ -49,6 +49,11 @@ function GroupsContent() {
   const [newPublic, setNewPublic] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [joinInviteOpen, setJoinInviteOpen] = useState(false);
+  const [joinInviteLink, setJoinInviteLink] = useState("");
+  const [joiningInvite, setJoiningInvite] = useState(false);
+  const [joinInviteError, setJoinInviteError] = useState<string | null>(null);
+  const [acceptingInvite, setAcceptingInvite] = useState(false);
   const [settings, setSettings] = useState(false);
   const [edit, setEdit] = useState({ name: "", color: "#16a34a", description: "", is_public: false });
   const [addName, setAddName] = useState("");
@@ -128,8 +133,18 @@ function GroupsContent() {
 
   // Invite link: show what the link leads to before joining.
   useEffect(() => {
-    if (!inviteCode || !user) return setPreview(null);
-    void supabase.rpc("group_invite_preview", { p_code: inviteCode }).then(({ data }) => setPreview(((data ?? []) as Listed[])[0] ?? "bad"));
+    if (!inviteCode || !user) {
+      setPreview(null);
+      return;
+    }
+    let active = true;
+    setPreview(null);
+    void supabase.rpc("group_invite_preview", { p_code: inviteCode }).then(({ data, error }) => {
+      if (active) setPreview(error ? "bad" : ((data ?? []) as Listed[])[0] ?? "bad");
+    });
+    return () => {
+      active = false;
+    };
   }, [inviteCode, user]);
 
   // Browse: groups whose owners listed them.
@@ -189,6 +204,58 @@ function GroupsContent() {
     setNote(null);
     await loadGroups();
     setOpenId(data as string);
+  }
+
+  function closeJoinInvite() {
+    if (joiningInvite) return;
+    setJoinInviteOpen(false);
+    setJoinInviteLink("");
+    setJoinInviteError(null);
+  }
+
+  function getInviteCode(value: string): string | null {
+    const text = value.trim();
+    if (!text) return null;
+    const looksLikeLink = /^https?:\/\//i.test(text) || text.startsWith("/") || text.startsWith("?") || /[?&]invite=/i.test(text);
+    if (!looksLikeLink) return text;
+    try {
+      const url = new URL(text.startsWith("?") ? `/groups${text}` : text, window.location.origin);
+      if (url.pathname.replace(/\/+$/, "") !== "/groups") return null;
+      return url.searchParams.get("invite")?.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function joinFromInviteLink(e: FormEvent) {
+    e.preventDefault();
+    if (joiningInvite) return;
+    const code = getInviteCode(joinInviteLink);
+    if (!code) return setJoinInviteError("Paste a valid Sloptube group invite link or code.");
+
+    setJoiningInvite(true);
+    setJoinInviteError(null);
+    const { data, error } = await supabase.rpc("group_join", { p_code: code });
+    setJoiningInvite(false);
+    if (error || !data) return setJoinInviteError(groupErrorText(error?.message ?? ""));
+
+    setJoinInviteOpen(false);
+    setJoinInviteLink("");
+    setJoinInviteError(null);
+    setNote(null);
+    await loadGroups();
+    setOpenId(data as string);
+  }
+
+  async function pasteInviteLink() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) return setJoinInviteError("Your clipboard is empty. Paste the invite link into the field.");
+      setJoinInviteLink(text.trim());
+      setJoinInviteError(null);
+    } catch {
+      setJoinInviteError("Clipboard access is unavailable. Paste the invite link into the field.");
+    }
   }
 
   async function send(e: FormEvent) {
@@ -350,7 +417,7 @@ function GroupsContent() {
             Direct messages
           </Link>
         </div>
-        <div className="border-b border-divider p-3">
+        <div className="space-y-2 border-b border-divider p-3">
           <button
             type="button"
             onClick={() => {
@@ -361,6 +428,19 @@ function GroupsContent() {
             data-create-group
           >
             Create
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setJoinInviteLink("");
+              setJoinInviteError(null);
+              setJoinInviteOpen(true);
+            }}
+            className="group flex w-full items-center justify-center gap-2 rounded-lg border border-divider bg-[var(--hover)] px-3 py-2.5 text-[13px] font-semibold text-text-2 transition-[background-color,border-color,transform,color] duration-200 hover:-translate-y-0.5 hover:border-[var(--link)] hover:bg-active hover:text-[var(--link)] active:translate-y-0 active:scale-[.98]"
+            data-group-join-invite-open
+          >
+            <LinkIcon className="h-4 w-4 transition-transform duration-200 group-hover:rotate-[-12deg] group-hover:scale-110" />
+            Join with invite link
           </button>
         </div>
         <Link href="/groups?browse" className={`flex items-center gap-3 border-b border-divider px-4 py-3 text-[14px] font-medium text-[var(--link)] hover:bg-hover ${browsing ? "bg-active" : ""}`} data-group-browse>
@@ -407,21 +487,77 @@ function GroupsContent() {
       </aside>
       <section className={`${side ? "hidden sm:flex" : "flex"} min-w-0 flex-1 flex-col`}>
         {inviteCode ? (
-          <div className="m-auto w-full max-w-[420px] space-y-4 p-6 text-center" data-group-invite>
-            <h2 className="text-[20px] font-medium text-text">Group invite</h2>
-            {preview === null && <p className="text-[14px] text-text-2">Loading...</p>}
-            {preview === "bad" && <p className="text-[14px] text-text-2">This invite link doesn't work any more. Ask for a new one.</p>}
-            {preview && preview !== "bad" &&
-              groupCard(
-                preview,
-                preview.joined ? (
-                  <button type="button" onClick={() => setOpenId(preview.id)} className="btn-blue shrink-0">Open</button>
-                ) : (
-                  <button type="button" onClick={() => void join(supabase.rpc("group_join", { p_code: inviteCode }))} className="btn-blue shrink-0">Join group</button>
-                ),
-              )}
-            {note && <p role="alert" className="text-[13px] text-[var(--error)]">{note}</p>}
-            <Link href="/groups" className="inline-block text-[13px] text-[var(--link)]">Back to groups</Link>
+          <div className="m-auto w-full max-w-[480px] px-5 py-10 sm:px-8" data-group-invite>
+            <div className="anim-in mb-5 text-center">
+              <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-[var(--hover)] text-[var(--link)] shadow-sm">
+                <LinkIcon className="h-5 w-5" />
+              </span>
+              <p className="text-[11px] font-bold uppercase tracking-[.16em] text-text-3">Group invitation</p>
+              <h2 className="mt-1 text-[24px] font-semibold tracking-[-.03em] text-text">You've been invited</h2>
+              <p className="mt-1 text-[13px] text-text-2">Join the conversation and meet the group.</p>
+            </div>
+            {preview === null && (
+              <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl" aria-live="polite">
+                <div className="h-24 animate-pulse bg-[var(--hover)]" />
+                <div className="space-y-3 px-5 pb-5 pt-4">
+                  <div className="mx-auto h-5 w-40 animate-pulse rounded bg-[var(--hover)]" />
+                  <div className="mx-auto h-3 w-24 animate-pulse rounded bg-[var(--hover)]" />
+                  <div className="h-10 animate-pulse rounded-lg bg-[var(--hover)]" />
+                </div>
+                <span className="sr-only">Loading invite details...</span>
+              </div>
+            )}
+            {preview === "bad" && (
+              <div className="anim-in rounded-2xl border border-divider bg-surface p-6 text-center shadow-xl" data-group-invite-invalid>
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--hover)] text-text-3">
+                  <LinkIcon className="h-6 w-6 rotate-[-24deg]" />
+                </span>
+                <h3 className="mt-4 text-[17px] font-semibold text-text">Invite unavailable</h3>
+                <p className="mx-auto mt-1 max-w-[320px] text-[13px] leading-5 text-text-2">This invite link may have expired or been reset. Ask a group member to send you a new one.</p>
+                <Link href="/groups" className="btn-blue mt-5 inline-flex w-full justify-center">Back to groups</Link>
+              </div>
+            )}
+            {preview && preview !== "bad" && (
+              <div className="anim-in overflow-hidden rounded-2xl border border-divider bg-surface shadow-xl transition-transform duration-200 hover:-translate-y-0.5" data-group-invite-preview>
+                <div className="relative h-24 overflow-hidden bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500">
+                  <span aria-hidden className="absolute -right-5 -top-12 h-36 w-36 rounded-full border-[20px] border-white/10" />
+                  <span aria-hidden className="absolute -bottom-12 left-12 h-28 w-28 rounded-full bg-white/10 blur-xl" />
+                  <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-white backdrop-blur-sm">You're invited</span>
+                </div>
+                <div className="relative px-5 pb-5 text-center">
+                  <div className="-mt-10 flex justify-center">
+                    <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[5px] border-surface shadow-lg" style={{ backgroundColor: preview.theme_color }}>
+                      <Avatar name={preview.name} url={groupPicture(preview.avatar_path)} size={72} />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-[10px] font-bold uppercase tracking-[.16em] text-text-3">You've been invited to</p>
+                  <h3 className="mt-1 truncate text-[21px] font-semibold tracking-[-.02em] text-text">{preview.name}</h3>
+                  <p className="mx-auto mt-1 min-h-[20px] max-w-[360px] text-[13px] leading-5 text-text-2">{preview.description || "Come say hi and join the conversation."}</p>
+                  <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-divider bg-[var(--hover)] px-3 py-1.5 text-[12px] text-text-2">
+                    <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span className="font-semibold text-text">{preview.members}</span> {preview.members === 1 ? "member" : "members"}
+                  </div>
+                  {note && <p role="alert" className="mt-4 text-[13px] text-[var(--error)]">{note}</p>}
+                  {preview.joined ? (
+                    <button type="button" onClick={() => setOpenId(preview.id)} className="btn-blue mt-5 flex w-full justify-center">Open group</button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={acceptingInvite}
+                      onClick={() => {
+                        if (acceptingInvite) return;
+                        setAcceptingInvite(true);
+                        void join(supabase.rpc("group_join", { p_code: inviteCode })).finally(() => setAcceptingInvite(false));
+                      }}
+                      className="btn-blue mt-5 flex w-full justify-center transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98] disabled:cursor-wait disabled:opacity-70"
+                    >
+                      {acceptingInvite ? "Joining..." : "Accept invite"}
+                    </button>
+                  )}
+                  <Link href="/groups" className="mt-4 inline-block text-[13px] font-medium text-[var(--link)] transition-opacity hover:opacity-75">Back to groups</Link>
+                </div>
+              </div>
+            )}
           </div>
         ) : browsing ? (
           <div className="flex min-h-0 flex-1 flex-col" data-group-browser>
@@ -794,6 +930,85 @@ function GroupsContent() {
                 <button type="submit" disabled={creating || !newName.trim()} className="btn-blue min-w-[112px]"
 >
                   {creating ? "Creating..." : "Create group"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+      {joinInviteOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeJoinInvite();
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="join-group-invite-title"
+            className="dm-modal-enter w-full max-w-[440px] overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl"
+            data-join-group-invite-dialog
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-divider p-4">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--hover)] text-[var(--link)]">
+                  <LinkIcon className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <h2 id="join-group-invite-title" className="text-[18px] font-semibold text-text">Join a group</h2>
+                  <p className="mt-1 text-[13px] text-text-2">Enter an invite link and we'll take you straight there.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeJoinInvite}
+                disabled={joiningInvite}
+                aria-label="Close join group dialog"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-hover disabled:opacity-50"
+              >
+                ×
+              </button>
+            </header>
+            <form onSubmit={joinFromInviteLink} className="space-y-4 p-4">
+              <label htmlFor="group-invite-link" className="block text-[13px] font-medium text-text-2">Group invite link or code</label>
+              <div className="flex gap-2">
+                <input
+                  id="group-invite-link"
+                  autoFocus
+                  value={joinInviteLink}
+                  onChange={(e) => {
+                    setJoinInviteLink(e.target.value);
+                    setJoinInviteError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") closeJoinInvite();
+                  }}
+                  placeholder="https://sloptube.../groups?invite=..."
+                  aria-label="Group invite link or code"
+                  aria-invalid={Boolean(joinInviteError)}
+                  className={`${field} min-w-0 flex-1 rounded-lg`}
+                  data-group-invite-link-input
+                />
+                <button
+                  type="button"
+                  onClick={() => void pasteInviteLink()}
+                  disabled={joiningInvite}
+                  className="btn-text shrink-0 rounded-lg border border-divider px-3 transition-colors hover:bg-hover disabled:opacity-50"
+                  data-group-invite-paste
+                >
+                  Paste
+                </button>
+              </div>
+              <p className="text-[12px] text-text-3">You can paste a full Sloptube invite URL or just its invite code.</p>
+              {joinInviteError && <p role="alert" className="text-[13px] text-[var(--error)]">{joinInviteError}</p>}
+              <div className="flex justify-end gap-2 border-t border-divider pt-3">
+                <button type="button" onClick={closeJoinInvite} disabled={joiningInvite} className="btn-text disabled:opacity-50">
+                  Cancel
+                </button>
+                <button type="submit" disabled={joiningInvite || !joinInviteLink.trim()} className="btn-blue min-w-[126px] disabled:cursor-wait disabled:opacity-60">
+                  {joiningInvite ? "Joining..." : "Join group"}
                 </button>
               </div>
             </form>
