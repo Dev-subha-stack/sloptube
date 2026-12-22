@@ -102,12 +102,12 @@ function GuideLink({ item, onClick }: { item: Item; onClick?: () => void }) {
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       data-guide-link=""
-      className={`group flex h-10 items-center px-6 text-[14px] transition-[background-color,transform] duration-200 ease-out hover:translate-x-1 ${
+      className={`group origin-left flex h-10 items-center px-6 text-[14px] transition-[background-color,transform,translate,scale,box-shadow] duration-200 ease-out hover:translate-x-1 hover:scale-[1.025] hover:shadow-[0_8px_18px_-16px_rgba(0,0,0,.65)] ${
         active ? "bg-active font-medium" : "hover:bg-hover"
       }`}
     >
       <item.Icon
-        className={`mr-6 h-6 w-6 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
+        className={`mr-6 h-6 w-6 shrink-0 transition-[scale,rotate] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
       />
       <span className="truncate">{item.label}</span>
     </Link>
@@ -264,10 +264,10 @@ function MiniGuide() {
             href={href}
             aria-current={active ? "page" : undefined}
             data-guide-link=""
-            className="group flex flex-col items-center pb-[14px] pt-4 transition-[background-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-hover active:scale-[.98]"
+            className="group origin-center flex flex-col items-center pb-[14px] pt-4 transition-[background-color,transform,translate,scale,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.05] hover:bg-hover hover:shadow-[0_8px_18px_-16px_rgba(0,0,0,.65)] active:scale-[.98]"
           >
             <Icon
-              className={`h-6 w-6 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
+              className={`h-6 w-6 transition-[scale,rotate] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-6 ${active ? "text-[var(--mark)]" : "text-icon"}`}
             />
             <span className="mt-1.5 max-w-full truncate px-1 text-[10px] leading-[14px] text-text transition-colors duration-200">
               {label}
@@ -331,9 +331,10 @@ function GuideLayout() {
 
       {drawerOpen && (
         <div className="fixed inset-0 z-50">
-          <div onClick={close} aria-hidden className="absolute inset-0 bg-black/50" />
+          <div onClick={close} aria-hidden data-guide-backdrop="" className="absolute inset-0 bg-black/50" />
           <nav
             aria-label="Guide"
+            data-guide-drawer=""
             className="absolute inset-y-0 left-0 w-60 overflow-y-auto bg-surface"
           >
             <div className="flex h-14 items-center pl-4">

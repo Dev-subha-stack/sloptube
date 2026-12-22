@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { GifButton } from "@/components/GifButton";
+import { SearchIcon, SendIcon } from "@/components/icons";
 import { EmojiPicker, EmojiProvider } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
@@ -12,6 +13,7 @@ import { useSession } from "@/lib/store/session";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type GroupPresence } from "@/lib/messages/usePresence";
 import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
+import { parseUtc, timeAgo } from "@/lib/watch/format";
 import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
 import { TypingIndicator } from "@/components/messages/TypingIndicator";
 
@@ -57,6 +59,9 @@ function GroupsContent() {
   const [slopPlus, setSlopPlus] = useState(false);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [sending, setSending] = useState<string | null>(null);
+  const [groupSearch, setGroupSearch] = useState("");
+  const [threadSearch, setThreadSearch] = useState("");
+  const [showThreadSearch, setShowThreadSearch] = useState(false);
   const [invite, setInvite] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [listed, setListed] = useState<Listed[] | null>(null);
@@ -65,7 +70,7 @@ function GroupsContent() {
   const [people, setPeople] = useState<{ username: string; display_name: string }[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadPerms(user?.id ?? null);
@@ -109,12 +114,16 @@ function GroupsContent() {
     setAttachment(null);
     setInvite(null);
     setNote(null);
+    setThreadSearch("");
+    setShowThreadSearch(false);
     void loadChat();
     const t = setInterval(() => void loadChat(), 5000);
     return () => clearInterval(t);
   }, [loadChat]);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    const list = thread.current;
+    if (!list) return;
+    list.scrollTop = list.scrollHeight;
   }, [msgs.length]);
 
   // Invite link: show what the link leads to before joining.
@@ -227,6 +236,11 @@ function GroupsContent() {
     return { id, name: o.sender_id === user?.id ? "You" : o.sender?.display_name || o.sender?.username || "User", text: replySnippet(o.body || (o.media_path ? "Attachment" : ""), Boolean(o.deleted_at)), found: true };
   };
   const replying = quoteFor(replyId);
+  const searchTerm = threadSearch.trim().toLowerCase();
+  const matchingMsgs = msgs.filter((m) =>
+    !searchTerm || `${m.body} ${m.sender?.username ?? ""} ${m.sender?.display_name ?? ""}`.toLowerCase().includes(searchTerm),
+  );
+  const visibleGroups = groups?.filter((x) => x.name.toLowerCase().includes(groupSearch.trim().toLowerCase()));
   const startReply = (id: string) => {
     setReplyId(id);
     setActiveId(null);
@@ -237,6 +251,7 @@ function GroupsContent() {
     setHighlightId(id);
     window.setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1600);
   };
+  const onGroupItemClick = (id: string) => setOpenId(id);
   const addToDraft = (piece: string) => setDraft((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${piece}`.slice(0, 2000));
 
   async function saveSettings(e: FormEvent) {
@@ -327,11 +342,11 @@ function GroupsContent() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-56px)] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider" data-groups>
+    <div className="group-messages-shell mx-auto flex h-[calc(100dvh-56px)] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider" data-groups>
       <aside className={`${side ? "flex" : "hidden sm:flex"} w-full shrink-0 flex-col border-divider sm:w-[320px] sm:border-r`}>
         <div className="flex h-14 items-center justify-between border-b border-divider px-4">
           <h1 className="text-[18px] font-medium text-text">Group chats</h1>
-          <Link href="/messages" className="text-[13px] text-[var(--link)]">
+          <Link href="/messages" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover">
             Direct messages
           </Link>
         </div>
@@ -342,7 +357,7 @@ function GroupsContent() {
               setNote(null);
               setCreateOpen(true);
             }}
-            className="btn-blue w-full"
+            className="btn-blue w-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[.98]"
             data-create-group
           >
             Create
@@ -351,10 +366,32 @@ function GroupsContent() {
         <Link href="/groups?browse" className={`flex items-center gap-3 border-b border-divider px-4 py-3 text-[14px] font-medium text-[var(--link)] hover:bg-hover ${browsing ? "bg-active" : ""}`} data-group-browse>
           🔎 Browse groups
         </Link>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="border-b border-divider px-3 py-3">
+          <label className="relative block">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-3" />
+            <input
+              value={groupSearch}
+              onChange={(e) => setGroupSearch(e.target.value)}
+              placeholder="Search groups"
+              aria-label="Search group chats"
+              className="block h-10 w-full rounded-full border border-[var(--input-border)] bg-[var(--hover)] pl-9 pr-4 text-[13px] text-text outline-none transition-[border-color,box-shadow] placeholder:text-text-3 focus:border-[var(--link)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--link)_12%,transparent)]"
+              data-group-list-search
+            />
+          </label>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {groups === null && <p className="px-4 py-4 text-[13px] text-text-2">Loading...</p>}
-          {groups?.map((x) => (
-            <button key={x.id} type="button" onClick={() => setOpenId(x.id)} data-group={x.kind} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover ${x.id === openId ? "bg-active" : ""}`}>
+          {groups?.length === 0 && !groupSearch.trim() && <p className="px-4 py-5 text-center text-[13px] text-text-3">No group chats yet. Browse groups to find one.</p>}
+          {groups && visibleGroups?.length === 0 && groupSearch.trim() && <p className="px-4 py-5 text-center text-[13px] text-text-3">No groups match that search.</p>}
+          {visibleGroups?.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              onClick={() => onGroupItemClick(x.id)}
+              data-group={x.kind}
+              data-group-list-item
+              className={`group origin-left flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,transform,translate,scale,box-shadow] duration-200 ease-out hover:translate-x-1 hover:scale-[1.01] hover:bg-hover hover:shadow-[0_8px_18px_-16px_rgba(0,0,0,.65)] ${x.id === openId ? "bg-active" : ""}`}
+            >
               <Avatar name={x.name} url={groupPicture(x.avatar_path)} size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-medium text-text">{x.name}</span>
@@ -413,7 +450,7 @@ function GroupsContent() {
           <p className="m-auto px-6 text-center text-[14px] text-text-2">Pick a group, make a new one, or browse groups.</p>
         ) : (
           <>
-            <header className="flex h-14 shrink-0 items-center gap-3 border-b-2 px-2 sm:px-4" style={{ borderColor: group.theme_color }}>
+            <header className="flex h-14 shrink-0 items-center gap-2 border-b-2 px-2 sm:gap-3 sm:px-4" style={{ borderColor: group.theme_color }}>
               <button type="button" onClick={() => setOpenId(null)} aria-label="Back to groups" className="grid h-10 w-10 place-items-center rounded-full text-[20px] text-icon hover:bg-hover sm:hidden">
                 ←
               </button>
@@ -431,6 +468,18 @@ function GroupsContent() {
                   )}
                 </span>
               </span>
+              {!settings && (
+                <button
+                  type="button"
+                  onClick={() => setShowThreadSearch((value) => !value)}
+                  aria-pressed={showThreadSearch}
+                  aria-label="Search loaded messages"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-icon transition-[background-color,scale] duration-200 hover:scale-110 hover:bg-hover"
+                  data-group-search-toggle
+                >
+                  <SearchIcon className="h-5 w-5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -534,27 +583,52 @@ function GroupsContent() {
               </div>
             ) : (
               <>
-                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-group-thread>
+                {showThreadSearch && (
+                  <div className="anim-in flex shrink-0 items-center gap-2 border-b border-divider px-3 py-2 sm:px-4" data-group-search>
+                    <input
+                      value={threadSearch}
+                      onChange={(e) => setThreadSearch(e.target.value)}
+                      placeholder="Search loaded messages"
+                      aria-label="Search this group chat"
+                      className="h-9 min-w-0 flex-1 rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none transition-[border-color,box-shadow] focus:border-[var(--link)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--link)_12%,transparent)]"
+                    />
+                    <span className="shrink-0 text-[11px] text-text-3">{matchingMsgs.length} found</span>
+                    <button
+                      type="button"
+                      onClick={() => { setThreadSearch(""); setShowThreadSearch(false); }}
+                      aria-label="Close group message search"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-2 transition-[background-color,scale] hover:scale-110 hover:bg-hover"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+                <div ref={thread} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6" data-group-thread>
                   {msgs.length === 0 && <p className="py-10 text-center text-[13px] text-text-2">No messages yet. Say hi.</p>}
-                  {user &&
-                    msgs.map((m) => (
-                      <GroupMessage
-                        key={m.id}
-                        m={m}
-                        me={user.id}
-                        canManage={canManage}
-                        color={group.theme_color}
-                        quote={quoteFor(m.reply_to)}
-                        highlight={highlightId === m.id}
-                        active={activeId === m.id}
-                        onToggle={() => setActiveId((a) => (a === m.id ? null : m.id))}
-                        onReply={() => startReply(m.id)}
-                        onJump={jumpTo}
-                        onChanged={() => void loadChat()}
-                        onError={setNote}
-                      />
-                    ))}
-                  <div ref={end} />
+                  {msgs.length > 0 && matchingMsgs.length === 0 && searchTerm && <p className="py-5 text-center text-[13px] text-text-3">No loaded messages match your search.</p>}
+                  {user && matchingMsgs.map((m, index) => {
+                    const previous = matchingMsgs[index - 1];
+                    const showTime = !previous || parseUtc(m.created_at) - parseUtc(previous.created_at) > 10 * 60_000;
+                    return (
+                      <div key={m.id} className="dm-message-entry">
+                        {showTime && <p className="py-2 text-center text-[11px] text-text-3">{timeAgo(m.created_at)}</p>}
+                        <GroupMessage
+                          m={m}
+                          me={user.id}
+                          canManage={canManage}
+                          color={group.theme_color}
+                          quote={quoteFor(m.reply_to)}
+                          highlight={highlightId === m.id}
+                          active={activeId === m.id}
+                          onToggle={() => setActiveId((a) => (a === m.id ? null : m.id))}
+                          onReply={() => startReply(m.id)}
+                          onJump={jumpTo}
+                          onChanged={() => void loadChat()}
+                          onError={setNote}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
                 {(note || sending) && <p className={`px-4 pb-1 text-[13px] ${sending ? "text-text-2" : "text-[var(--error)]"}`} role={sending ? "status" : "alert"}>{sending ?? note}</p>}
                 {replying && (
@@ -596,7 +670,7 @@ function GroupsContent() {
                     ))}
                   </div>
                 )}
-                <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-divider p-3">
+                <form onSubmit={send} className="flex shrink-0 items-end gap-2 border-t border-divider p-2 sm:p-3" data-group-composer>
                   <input
                     ref={fileInput}
                     type="file"
@@ -612,7 +686,7 @@ function GroupsContent() {
                       setAttachment(f);
                     }}
                   />
-                  <button type="button" onClick={() => (mediaOk ? fileInput.current?.click() : setNote(MEDIA_LOCKED))} aria-label="Attach a picture or video" title={mediaOk ? "Attach a picture or video" : MEDIA_LOCKED} className={`grid h-9 w-8 shrink-0 place-items-center rounded-full text-icon hover:bg-hover ${mediaOk ? "" : "opacity-50"}`} data-group-attach>
+                  <button type="button" onClick={() => (mediaOk ? fileInput.current?.click() : setNote(MEDIA_LOCKED))} aria-label="Attach a picture or video" title={mediaOk ? "Attach a picture or video" : MEDIA_LOCKED} className={`grid h-10 w-9 shrink-0 place-items-center rounded-full text-icon transition-[background-color,scale] hover:scale-110 hover:bg-hover ${mediaOk ? "" : "opacity-50"}`} data-group-attach>
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
                       <path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5Z" />
                     </svg>
@@ -634,10 +708,10 @@ function GroupsContent() {
                     }}
                     placeholder={replying ? "Write a reply" : "Message (@ to ping someone)"}
                     aria-label="Message"
-                    className="min-h-10 max-h-28 min-w-0 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
+                    className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none transition-[border-color,box-shadow] focus:border-[var(--focus)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--focus)_12%,transparent)]"
                   />
-                  <button type="submit" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="btn-blue shrink-0" style={{ backgroundColor: group.theme_color }}>
-                    Send
+                  <button type="submit" aria-label="Send message" title="Send message" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ backgroundColor: group.theme_color }} data-group-send>
+                    <SendIcon className="h-5 w-5" />
                   </button>
                 </form>
               </>

@@ -749,10 +749,28 @@ img, video { max-width: 100%; }
   [data-guide-link], [data-guide-link] svg { transition: none !important; }
   [data-guide-link]:hover, [data-guide-link]:active { translate: none !important; scale: none !important; }
   [data-guide-link]:hover svg { scale: none !important; rotate: none !important; }
+  [data-guide-backdrop], [data-guide-drawer] { animation: none !important; }
 }
 html[data-motion="reduced"] [data-guide-link]:hover,
 html[data-motion="reduced"] [data-guide-link]:active { translate: none !important; scale: none !important; }
 html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important; rotate: none !important; }
+html[data-motion="reduced"] [data-group-list-item]:hover { translate: none !important; scale: none !important; }
+html[data-motion="reduced"] [data-group-list-item]:hover img { scale: none !important; transform: none !important; }
+html[data-motion="reduced"] .group-messages-shell,
+html[data-motion="reduced"] .group-messages-shell .dm-message-entry { animation: none !important; }
+html[data-motion="reduced"] [data-guide-backdrop],
+html[data-motion="reduced"] [data-guide-drawer] { animation: none !important; }
+
+@keyframes guide-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes guide-drawer-in {
+  from { opacity: .7; translate: -18px 0; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+[data-guide-backdrop] { animation: guide-backdrop-in 180ms ease-out both; }
+[data-guide-drawer] { animation: guide-drawer-in 240ms cubic-bezier(.2,.8,.2,1) both; }
 
 
 /* Hide native scrollbars across the app without disabling scrolling.
@@ -959,6 +977,10 @@ html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important
   min-height: 0;
   animation: dm-shell-enter 360ms cubic-bezier(.2,.8,.2,1) both;
 }
+.group-messages-shell {
+  min-height: 0;
+  animation: dm-shell-enter 360ms cubic-bezier(.2,.8,.2,1) both;
+}
 .dm-conversation-sidebar,
 .dm-chat-panel {
   min-height: 0;
@@ -973,6 +995,16 @@ html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important
   transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease;
 }
 .dm-messages-shell [data-dm-convo]:hover img {
+  transform: scale(1.045);
+  box-shadow: 0 5px 14px -8px rgba(0,0,0,.5);
+}
+.group-messages-shell [data-group-list-item] {
+  transition: background-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1), translate 180ms cubic-bezier(.2,.8,.2,1), scale 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+}
+.group-messages-shell [data-group-list-item] img {
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease;
+}
+.group-messages-shell [data-group-list-item]:hover img {
   transform: scale(1.045);
   box-shadow: 0 5px 14px -8px rgba(0,0,0,.5);
 }
@@ -1015,6 +1047,10 @@ html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important
   filter: brightness(1.06);
   box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--link) 85%, transparent);
 }
+.group-messages-shell .btn-blue:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--link) 85%, transparent);
+}
 .dm-empty-state > svg {
   animation: dm-empty-float 3.2s ease-in-out infinite;
 }
@@ -1023,6 +1059,7 @@ html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important
 }
 @media (prefers-reduced-motion: reduce) {
   .dm-messages-shell,
+  .group-messages-shell,
   .dm-message-entry,
   .dm-empty-state > svg,
   .dm-modal-enter {
@@ -1030,12 +1067,19 @@ html[data-motion="reduced"] [data-guide-link]:hover svg { scale: none !important
   }
   .dm-messages-shell [data-dm-convo],
   .dm-messages-shell [data-dm-convo] img,
+  .group-messages-shell [data-group-list-item],
+  .group-messages-shell [data-group-list-item] img,
   .dm-filter-chip,
   .dm-message-bubble,
   .dm-group-message-bubble,
   .dm-send-button {
     transition: none !important;
     transform: none !important;
+  }
+  .group-messages-shell [data-group-list-item]:hover,
+  .group-messages-shell [data-group-list-item]:hover img {
+    translate: none !important;
+    scale: none !important;
   }
 }
 
