@@ -5,8 +5,6 @@ import { getRoleBadge, type UserRole } from "@/lib/admin/roles";
 import { badgeTextColor } from "@/lib/admin/permissions";
 import { useStaff, type CustomBadgeInfo } from "@/lib/store/staff";
 
-type BadgeArtKind = "owner" | "admin" | "mod" | "creator" | "helper" | "staffLead" | "og" | "slopPlus" | "slopPlus1m" | "slopPlus3m" | "slopPlus6m" | "slopPlus1y";
-
 const BADGE_ART: Record<string, { index: number; seededEmoji?: string }> = {
   owner: { index: 0 },
   admin: { index: 1 },
@@ -23,7 +21,7 @@ const BADGE_ART: Record<string, { index: number; seededEmoji?: string }> = {
 };
 
 function badgeNameKey(name: string) {
-  return name.trim().toLowerCase().replace(/\\s+/g, " ");
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 /** The generated 4 × 3 enamel sprite, shown at a crisp badge-icon size. */
@@ -79,7 +77,7 @@ export function CustomRoleBadge({ name, color, emoji, image }: CustomBadgeInfo) 
     >
       {image ? (
         <img src={`/api/public/images/badges/${image}`} alt="" loading="lazy" className="h-4 w-4 shrink-0 rounded-[5px] border border-white/50 object-cover shadow-sm" />
-      ) : useGeneratedArt ? (
+      ) : useGeneratedArt && art ? (
         <BadgeSpriteMark index={art.index} />
       ) : emoji ? (
         <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-white/20 text-[11px] shadow-inner">{emoji}</span>
