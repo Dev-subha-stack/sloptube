@@ -59,61 +59,165 @@ type Person = { id: string; username: string; display_name: string; avatar_url: 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function NewChat({ onPick }: { onPick: (p: Person) => void }) {
+function NewChatButton({ onClick, compact = false }: { onClick: () => void; compact?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={compact
+        ? "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--link)] px-5 text-[13px] font-semibold text-white shadow-sm transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
+        : "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--link)] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"}
+      data-dm-new-conversation
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" aria-hidden>
+        <path d="M19 3H5a2 2 0 0 0-2 2v14l4-3h12a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-6 9h-2V9H8V7h3V4h2v3h3v2h-3v3Z" />
+      </svg>
+      New conversation
+    </button>
+  );
+}
+
+function NewChat({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (p: Person) => void }) {
   const me = useSession((s) => s.user);
+  const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+
   useEffect(() => {
+    if (!open) {
+      setQ("");
+      setPeople([]);
+      setLoading(false);
+      setSearchFailed(false);
+      return;
+    }
+    const focus = window.setTimeout(() => input.current?.focus(), 0);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focus);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
     const term = q.trim().replace(/^@/, "");
-    if (term.length < 2) return setPeople([]);
+    if (term.length < 2) {
+      setPeople([]);
+      setLoading(false);
+      setSearchFailed(false);
+      return;
+    }
+    setLoading(true);
+    setSearchFailed(false);
+    let active = true;
     const t = setTimeout(async () => {
       const safe = term.replace(/[%_,()]/g, "");
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("id, username, display_name, avatar_url")
         .or(`username.ilike.${safe}%,display_name.ilike.${safe}%`)
         .eq("onboarded", true)
         .neq("id", me?.id ?? "")
         .limit(8);
+      if (!active) return;
+      setLoading(false);
+      setSearchFailed(Boolean(error));
       setPeople((data ?? []) as Person[]);
     }, 200);
-    return () => clearTimeout(t);
-  }, [q, me?.id]);
-  return (
-    <div className="relative border-b border-divider p-3">
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="New message: search people"
-        aria-label="Search people to message"
-        className="block w-full rounded-full border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
-      />
-      {people.length > 0 && (
-        <div className="anim-in absolute inset-x-3 top-[52px] z-20 overflow-hidden rounded-[8px] bg-surface shadow-[var(--menu-shadow)]" role="listbox">
-          {people.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="option"
-              aria-selected={false}
-              onClick={() => {
-                setQ("");
-                setPeople([]);
-                onPick(p);
-              }}
-              className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-hover"
-              data-dm-person={p.username}
-            >
-              <Avatar name={p.display_name} url={p.avatar_url} size={32} />
-              <span className="min-w-0">
-                <span className="block truncate text-[14px] text-text">{p.display_name}</span>
-                <span className="block truncate text-[12px] text-text-2">@{p.username}</span>
-              </span>
-            </button>
-          ))}
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [open, q, me?.id]);
+  if (!open) return null;
+  const normalized = q.trim().replace(/^@/, "");
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[150] grid place-items-center bg-black/55 p-4 backdrop-blur-[2px]"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section role="dialog" aria-modal="true" aria-labelledby="new-conversation-title" className="anim-in flex max-h-[min(680px,calc(100dvh-32px))] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-divider bg-surface shadow-2xl" data-new-conversation-dialog>
+        <header className="flex items-center justify-between border-b border-divider px-5 py-4">
+          <div>
+            <h2 id="new-conversation-title" className="text-[18px] font-semibold text-text">New conversation</h2>
+            <p className="mt-1 text-[13px] text-text-2">Find a SlopTube user to message.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close new conversation" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-2 transition hover:bg-hover">×</button>
+        </header>
+        <div className="p-4">
+          <div className="flex h-11 items-center gap-2 rounded-xl border border-[var(--input-border)] bg-[var(--hover)] px-3 transition focus-within:border-[var(--link)]">
+            <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-icon" fill="currentColor" aria-hidden>
+              <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.71.71l.27.28v.78l5 5 1.5-1.5-5-5Zm-5 0A4.5 4.5 0 1 1 10.5 5a4.5 4.5 0 0 1 0 9Z" />
+            </svg>
+            <input
+              ref={input}
+              value={q}
+              onChange={(event) => setQ(event.target.value)}
+              placeholder="Search by name or @handle"
+              aria-label="Search people to message"
+              aria-describedby="new-conversation-hint"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-text outline-none placeholder:text-text-3"
+            />
+            {q && <button type="button" onClick={() => setQ("")} aria-label="Clear people search" className="grid h-7 w-7 place-items-center rounded-full text-text-3 hover:bg-surface">×</button>}
+          </div>
+          <p id="new-conversation-hint" className="mt-2 px-1 text-[12px] text-text-3">Type at least two characters to find a person.</p>
         </div>
-      )}
-    </div>
+        <div className="min-h-28 overflow-y-auto border-t border-divider p-2" aria-live="polite">
+          {normalized.length < 2 && (
+            <div className="px-4 py-7 text-center">
+              <p className="text-[14px] font-medium text-text">Who would you like to message?</p>
+              <p className="mt-1 text-[13px] text-text-2">Search for a display name or username above.</p>
+            </div>
+          )}
+          {loading && (
+            <div className="space-y-2 p-2" aria-label="Searching people">
+              {[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-skeleton" />)}
+            </div>
+          )}
+          {searchFailed && !loading && <p className="px-4 py-7 text-center text-[13px] text-[var(--error)]" role="alert">People couldn’t be found right now. Try again in a moment.</p>}
+          {!loading && !searchFailed && normalized.length >= 2 && people.length === 0 && (
+            <div className="px-4 py-7 text-center">
+              <p className="text-[14px] font-medium text-text">No people found</p>
+              <p className="mt-1 text-[13px] text-text-2">Try another name or username.</p>
+            </div>
+          )}
+          {!loading && people.length > 0 && (
+            <div className="space-y-1">
+              {people.map((person) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  onClick={() => {
+                    setQ("");
+                    setPeople([]);
+                    onPick(person);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--link)]"
+                  data-dm-person={person.username}
+                >
+                  <Avatar name={person.display_name} url={person.avatar_url} size={42} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-text">{person.display_name}</span>
+                    <span className="block truncate text-[12px] text-text-2">@{person.username}</span>
+                  </span>
+                  <span className="shrink-0 text-[12px] font-semibold text-[var(--link)]">Message</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>,
+    document.body,
   );
 }
 
@@ -606,6 +710,8 @@ function MessagesContent() {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   const [conversationQuery, setConversationQuery] = useState("");
   const [conversationFilter, setConversationFilter] = useState<"all" | "unread">("all");
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const closeNewChat = useCallback(() => setNewChatOpen(false), []);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [dnd, setDnd] = useState(false);
   const [threadSearch, setThreadSearch] = useState("");
@@ -904,6 +1010,7 @@ function MessagesContent() {
       return !q || c.username.toLowerCase().includes(q) || c.display_name.toLowerCase().includes(q) || c.last_body.toLowerCase().includes(q);
     })
     .sort((a, b) => Number(pinnedIds.includes(b.other_id)) - Number(pinnedIds.includes(a.other_id)));
+  const unreadConvos = (convos ?? []).reduce((count, conversation) => count + (conversation.unread > 0 ? 1 : 0), 0);
 
   const byId = new Map((messages ?? []).map((x) => [x.id, x]));
   const quoteFor = (id: string | null): Quote | null => {
@@ -927,13 +1034,16 @@ function MessagesContent() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1100px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider dm-messages-shell" data-dm-view>
-      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[320px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
+    <div className="mx-auto flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] max-w-[1240px] overflow-hidden bg-surface sm:my-4 sm:h-[calc(100dvh-88px)] sm:rounded-[12px] sm:border sm:border-divider dm-messages-shell" data-dm-view>
+      <aside className={`dm-conversation-sidebar min-h-0 w-full shrink-0 flex-col border-divider sm:flex sm:w-[340px] sm:border-r ${otherId ? "hidden" : "flex"}`}>
         <div className="flex items-center justify-between px-5 pb-1 pt-5">
           <h1 className="text-[22px] font-semibold tracking-tight text-text">Messages</h1>
           <Link href="/groups" className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--link)] transition-colors hover:bg-hover" data-dm-groups-link>
             Groups
           </Link>
+        </div>
+        <div className="px-4 pb-3">
+          <NewChatButton onClick={() => setNewChatOpen(true)} />
         </div>
         <div className="flex items-center justify-between px-5 pb-3">
           <p className="text-[12px] text-text-3">Your conversations</p>
@@ -945,19 +1055,24 @@ function MessagesContent() {
           <input value={conversationQuery} onChange={(e) => setConversationQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="block h-10 w-full rounded-full border border-[var(--input-border)] bg-[var(--hover)] px-4 text-[13px] text-text outline-none transition-colors placeholder:text-text-3 focus:border-[var(--link)]" data-dm-conversation-search />
         </div>
         <div className="flex items-center gap-2 px-4 pb-3">
-          <button type="button" onClick={() => setConversationFilter("all")} data-dm-filter="all" aria-pressed={conversationFilter === "all"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "all"} ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
+          <button type="button" onClick={() => setConversationFilter("all")} data-dm-filter="all" aria-pressed={conversationFilter === "all"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "all" ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
             All
           </button>
-          <button type="button" onClick={() => setConversationFilter("unread")} data-dm-filter="unread" aria-pressed={conversationFilter === "unread"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "unread"} ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
-            Unread
+          <button type="button" onClick={() => setConversationFilter("unread")} data-dm-filter="unread" aria-pressed={conversationFilter === "unread"} className={`dm-filter-chip rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${conversationFilter === "unread" ? "bg-[var(--active)] text-[var(--link)]" : "text-text-2 hover:bg-hover"}`}>
+            <span>Unread</span>
+            {unreadConvos > 0 && <span className="ml-1 rounded-full bg-[var(--hover)] px-1.5 py-0.5 text-[10px] leading-none">{unreadConvos}</span>}
           </button>
           <span className="ml-auto text-[11px] text-text-3">{visibleConvos.length} chats</span>
         </div>
-        <NewChat onPick={(p) => open(p.id)} />
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {convos === null && <p className="p-4 text-[14px] text-text-2">Loading...</p>}
-          {convos?.length === 0 && <p className="p-5 text-[13px] leading-5 text-text-2">No messages yet. Search for someone above to start a conversation.</p>}
-          {convos && visibleConvos.length === 0 && convos.length > 0 && <p className="p-5 text-[13px] leading-5 text-text-2">No conversations match this filter.</p>}
+          {convos?.length === 0 && <p className="p-5 text-[13px] leading-5 text-text-2">No conversations yet. Start a new one to message someone.</p>}
+          {convos && visibleConvos.length === 0 && convos.length > 0 && (
+            <div className="p-5">
+              <p className="text-[13px] leading-5 text-text-2">{conversationFilter === "unread" && !conversationQuery ? "No unread conversations." : "No conversations match this search."}</p>
+              <button type="button" onClick={() => { setConversationFilter("all"); setConversationQuery(""); }} className="mt-2 text-[12px] font-semibold text-[var(--link)] hover:underline">Show all chats</button>
+            </div>
+          )}
           {visibleConvos.map((c) => (
             <div key={c.other_id} className={`group flex items-center gap-1 border-b border-divider/60 px-2 py-1 transition-colors hover:bg-hover ${otherId === c.other_id ? "bg-[var(--active)]" : ""}`}>
               <button type="button" onClick={() => open(c.other_id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left" data-dm-convo={c.username}>
@@ -985,11 +1100,24 @@ function MessagesContent() {
         </div>
       </aside>
 
+      <NewChat
+        open={newChatOpen}
+        onClose={closeNewChat}
+        onPick={(person) => {
+          closeNewChat();
+          setConversationQuery("");
+          open(person.id);
+        }}
+      />
+
       <section className={`dm-chat-panel min-h-0 min-w-0 flex-1 flex-col ${otherId ? "flex" : "hidden sm:flex"}`}>
         {!otherId ? (
           <div className="dm-empty-state m-auto px-6 text-center text-text-2">
             <ChatIcon className="mx-auto h-16 w-16 text-text-3" />
-            <p className="mt-3 text-[14px]">Pick a chat or start a new one.</p>
+            <p className="mt-3 text-[14px]">Choose someone to start a private conversation.</p>
+            <div className="mt-5 flex justify-center">
+              <NewChatButton compact onClick={() => setNewChatOpen(true)} />
+            </div>
           </div>
         ) : (
           <>

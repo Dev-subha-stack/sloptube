@@ -214,7 +214,7 @@ export function AdminBroadcast() {
     if (error) return setNote({ ok: false, text: "The message couldn't be sent. Titles are up to 120 characters, messages up to 4,000." });
     setTitle("");
     setBody("");
-    setNote({ ok: true, text: "Sent to everyone's Messages." });
+    setNote({ ok: true, text: "Sent to everyone's Official messages." });
     void load();
   }
   async function remove(id: string) {
@@ -227,7 +227,7 @@ export function AdminBroadcast() {
     <div className="grid gap-4 lg:grid-cols-2" data-admin-broadcast>
       <form onSubmit={send} className={`${card} p-5`}>
         <h2 className="text-[16px] font-semibold text-text">New official message</h2>
-        <p className="mt-1 text-[13px] text-text-2">Shows in everyone's Messages from the SlopTube account. Nobody can reply. Release notes are sent by themselves after each publish.</p>
+        <p className="mt-1 text-[13px] text-text-2">Shows in the Official messages section of What's new and from the megaphone shortcut in the top bar. Nobody can reply. Release notes are sent by themselves after each publish.</p>
         <label className="mt-3 block text-[13px] text-text-2">
           Title
           <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} className={field} data-broadcast-title />

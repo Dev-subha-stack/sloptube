@@ -5,6 +5,7 @@ import { AvatarMenu } from "./AvatarMenu";
 import { DbStatus } from "./DbStatus";
 import { AccountCircleIcon, UploadIcon } from "./icons";
 import { SignedOutMenu } from "./SignedOutMenu";
+import { OfficialMessagesButton } from "./announcements/OfficialMessagesButton";
 import { MessagesButton } from "./messages/MessagesButton";
 import { NotificationsBell } from "./subscriptions/NotificationsBell";
 
@@ -41,6 +42,7 @@ export function TopBarEnd() {
       {sessionUser ? (
         <>
           <MessagesButton userId={sessionUser.id} />
+          <OfficialMessagesButton />
           {(flags.notifications || flags.subscriptions) && <NotificationsBell />}
           <AvatarMenu user={sessionUser} email={email} />
         </>
