@@ -216,6 +216,8 @@ type Menu = null | "main" | "quality" | "speed";
 
 /** Controls fade out after this long without the mouse moving, while playing. */
 const IDLE_MS = 2500;
+/** Refresh player controls at 10 Hz instead of on every browser media tick. */
+const UI_TIME_UPDATE_S = 0.1;
 /** The resume position is saved this often while playing. */
 const RESUME_EVERY_S = 5;
 /** A key press note (volume, subtitles) stays this long. */
@@ -248,6 +250,7 @@ export function Player({ videoId, title = "SlopTube video", channelName = "SlopT
   const hlsRef = useRef<Hls | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastSaved = useRef(0);
+  const lastUiTime = useRef(0);
   const autoplayRef = useRef(false);
 
   const theater = useWatch((s) => s.theater);
@@ -578,6 +581,7 @@ export function Player({ videoId, title = "SlopTube video", channelName = "SlopT
     if (!video) return;
     const d = Number.isFinite(video.duration) ? video.duration : duration;
     video.currentTime = clampTime(t, d);
+    lastUiTime.current = video.currentTime;
     setTime(video.currentTime);
   }, [duration]);
 
@@ -858,6 +862,8 @@ export function Player({ videoId, title = "SlopTube video", channelName = "SlopT
         onEnded={(e) => {
           setPlaying(false);
           setEnded(true);
+          lastUiTime.current = e.currentTarget.duration;
+          setTime(e.currentTarget.duration);
           saveResume(videoId, e.currentTarget.duration, e.currentTarget.duration);
           // Remember completed videos for this tab so recommendations cannot loop back to them.
           const watched = markAutoplayWatched(videoId);
@@ -877,7 +883,10 @@ export function Player({ videoId, title = "SlopTube video", channelName = "SlopT
         onCanPlay={() => setWaiting(false)}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
-          setTime(v.currentTime);
+          if (Math.abs(v.currentTime - lastUiTime.current) >= UI_TIME_UPDATE_S) {
+            lastUiTime.current = v.currentTime;
+            setTime(v.currentTime);
+          }
           setStoreTime(v.currentTime);
           if (Math.abs(v.currentTime - lastSaved.current) >= RESUME_EVERY_S) {
             lastSaved.current = v.currentTime;
