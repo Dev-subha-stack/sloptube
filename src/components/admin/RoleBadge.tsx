@@ -5,48 +5,84 @@ import { getRoleBadge, type UserRole } from "@/lib/admin/roles";
 import { badgeTextColor } from "@/lib/admin/permissions";
 import { useStaff, type CustomBadgeInfo } from "@/lib/store/staff";
 
-function ShieldIcon({ className }: { className?: string }) {
+const BADGE_ART: Record<string, { index: number; seededEmoji?: string }> = {
+  owner: { index: 0 },
+  admin: { index: 1 },
+  mod: { index: 2 },
+  creator: { index: 3 },
+  helper: { index: 4, seededEmoji: "⭐" },
+  "staff lead": { index: 5 },
+  og: { index: 6, seededEmoji: "👼" },
+  "slop+": { index: 7, seededEmoji: "✦" },
+  "slop+ 1m": { index: 8, seededEmoji: "⭐" },
+  "slop+ 3m": { index: 9, seededEmoji: "🔥" },
+  "slop+ 6m": { index: 10, seededEmoji: "💎" },
+  "slop+ 1y": { index: 11, seededEmoji: "👑" },
+};
+
+function badgeNameKey(name: string) {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** The generated 4 × 3 enamel sprite, shown at a crisp badge-icon size. */
+function BadgeSpriteMark({ index }: { index: number }) {
+  const column = index % 4;
+  const row = Math.floor(index / 4);
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-      <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="block h-4 w-4 shrink-0 bg-no-repeat"
+      style={{
+        backgroundImage: "url('/badges/sloptube-badge-sprite.png')",
+        backgroundSize: "400% 300%",
+        backgroundPosition: `${(column / 3) * 100}% ${(row / 2) * 100}%`,
+      }}
+    />
   );
 }
 
-/** The staff badge: blue for the owner and admins, green for moderators. */
+/** A compact role badge with the generated Owner, Admin, and Mod artwork. */
 export function RoleBadge({ role }: { role: UserRole | "owner" | string | null | undefined }) {
   const badge = getRoleBadge(role);
   if (!badge) return null;
+  const artIndex = role === "owner" ? 0 : role === "moderator" ? 2 : 1;
   return (
     <span
-      className="ml-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 align-middle text-[11px] font-medium leading-none"
+      className="ml-1 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-white/40 px-1.5 py-[3px] align-middle text-[11px] font-semibold leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_3px_rgba(15,23,42,0.2)] transition duration-150 hover:-translate-y-px hover:shadow-md"
       style={{ backgroundColor: badge.bg, color: badge.color }}
       title={badge.label}
+      aria-label={badge.label}
       data-role-badge={role ?? undefined}
     >
-      <ShieldIcon className="h-3 w-3" />
-      {badge.label}
+      <BadgeSpriteMark index={artIndex} />
+      <span>{badge.label}</span>
     </span>
   );
 }
 
 const NONE: CustomBadgeInfo[] = [];
 
-/** A badge from a custom role, in the colour the admin picked. */
+/** Custom and milestone badges retain their label, color, and any admin-selected icon. */
 export function CustomRoleBadge({ name, color, emoji, image }: CustomBadgeInfo) {
+  const key = badgeNameKey(name);
+  const art = BADGE_ART[key];
+  const useGeneratedArt = !!art && !image && (!emoji || emoji === art.seededEmoji);
   return (
     <span
-      className="ml-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 align-middle text-[11px] font-medium leading-none"
+      className="ml-1 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-white/40 px-1.5 py-[3px] align-middle text-[11px] font-semibold leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_3px_rgba(15,23,42,0.2)] transition duration-150 hover:-translate-y-px hover:shadow-md"
       style={{ backgroundColor: color, color: badgeTextColor(color) }}
       title={name}
+      aria-label={name}
       data-custom-badge={name}
     >
       {image ? (
-        <img src={`/api/public/images/badges/${image}`} alt="" loading="lazy" className="h-3 w-3 rounded-[2px] object-cover" />
+        <img src={`/api/public/images/badges/${image}`} alt="" loading="lazy" className="h-4 w-4 shrink-0 rounded-[5px] border border-white/50 object-cover shadow-sm" />
+      ) : useGeneratedArt && art ? (
+        <BadgeSpriteMark index={art.index} />
       ) : emoji ? (
-        <span aria-hidden>{emoji}</span>
+        <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-white/20 text-[11px] shadow-inner">{emoji}</span>
       ) : null}
-      {name}
+      <span>{name}</span>
     </span>
   );
 }

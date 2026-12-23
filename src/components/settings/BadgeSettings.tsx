@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { badgeTextColor } from "@/lib/admin/permissions";
 import { useSession } from "@/lib/store/session";
 import { useStaff } from "@/lib/store/staff";
+import { CustomRoleBadge } from "@/components/admin/RoleBadge";
 
 type MyBadge = { badge_key: string; badge_name: string; badge_color: string; icon_emoji: string | null; hidden: boolean };
 
@@ -44,10 +44,7 @@ export function BadgeSettings() {
         {badges.map((b) => (
           <label key={b.badge_key} className="flex items-center gap-3 text-[14px] text-text">
             <input type="checkbox" checked={!b.hidden} onChange={(e) => void toggle(b, e.target.checked)} className="h-4 w-4 accent-[var(--link)]" aria-label={`Show ${b.badge_name} badge`} />
-            <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none" style={{ backgroundColor: b.badge_color, color: badgeTextColor(b.badge_color) }}>
-              {b.icon_emoji && <span aria-hidden>{b.icon_emoji}</span>}
-              {b.badge_name}
-            </span>
+            <CustomRoleBadge name={b.badge_name} color={b.badge_color} emoji={b.icon_emoji} />
             <span className="text-[12px] text-text-2">{b.hidden ? "Hidden" : "Shown"}</span>
           </label>
         ))}
