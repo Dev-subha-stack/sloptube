@@ -18,8 +18,7 @@ export function RoleBadge({ role }: { role: UserRole | "owner" | string | null |
   const badge = getRoleBadge(role);
   if (!badge) return null;
   const normalizedRole = String(role ?? "").toLowerCase();
-  const keepOriginalShield = normalizedRole === "owner" || normalizedRole === "admin";
-  const artIndex = normalizedRole === "moderator" || normalizedRole === "mod" ? 2 : 2;
+  const useCartoonArt = normalizedRole === "moderator" || normalizedRole === "mod";
 
   return (
     <span
@@ -29,7 +28,7 @@ export function RoleBadge({ role }: { role: UserRole | "owner" | string | null |
       aria-label={badge.label}
       data-role-badge={role ?? undefined}
     >
-      {keepOriginalShield ? <ShieldIcon className="h-3 w-3" /> : <BadgeSpriteMark index={artIndex} />}
+      {useCartoonArt ? <BadgeSpriteMark index={2} /> : <ShieldIcon className="h-3 w-3" />}
       {badge.label}
     </span>
   );
