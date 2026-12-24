@@ -70,23 +70,26 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
   const sections = ready ? SECTIONS.map((s) => ({ label: s.label, tabs: s.tabs.filter((t) => canOpenTab(t.key, perms, isAdmin)) })).filter((s) => s.tabs.length > 0) : [];
   const first = sections[0]?.tabs[0];
   const allowed = ready && canOpenTab(tab, perms, isAdmin);
-  const item = (active: boolean) =>
-    `flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] transition-colors ${
-      active ? "bg-[var(--studio-accent)] font-medium text-white" : "text-text-2 hover:bg-hover hover:text-text"
-    }`;
+  const item = (active: boolean) => `admin-nav-link${active ? " is-active" : ""}`;
   return (
-    <div className="min-h-[calc(100dvh-56px)] bg-[var(--studio-page)]" data-admin-page={tab}>
-      <div className="mx-auto flex max-w-[1400px] flex-col lg:flex-row">
-        <aside className="hidden w-[240px] shrink-0 border-r border-divider px-3 py-6 lg:block" aria-label="Admin sections">
-          <p className="px-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-text-3">Admin panel</p>
-          <nav aria-label="Admin" className="sticky top-[72px] mt-3 max-h-[calc(100dvh-110px)] space-y-4 overflow-y-auto pb-6">
+    <div className="admin-page min-h-[calc(100dvh-56px)]" data-admin-page={tab}>
+      <div className="mx-auto flex max-w-[1480px] flex-col lg:flex-row">
+        <aside className="admin-sidebar hidden w-[252px] shrink-0 px-3 py-5 lg:block" aria-label="Admin sections">
+          <div className="admin-sidebar-brand">
+            <span className="admin-brand-mark" aria-hidden>✦</span>
+            <span className="min-w-0">
+              <span className="admin-brand-name">sloptube</span>
+              <span className="admin-brand-caption">Staff studio</span>
+            </span>
+          </div>
+          <nav aria-label="Admin" className="sticky top-[76px] mt-5 max-h-[calc(100dvh-125px)] space-y-5 overflow-y-auto pb-6">
             {sections.map((s) => (
-              <div key={s.label}>
-                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-3">{s.label}</p>
-                <div className="space-y-0.5">
+              <div key={s.label} className="admin-nav-section">
+                <p className="admin-nav-heading">{s.label}</p>
+                <div className="space-y-1">
                   {s.tabs.map((t) => (
                     <Link key={t.key} href={t.href} aria-current={t.key === tab ? "page" : undefined} className={item(t.key === tab)}>
-                      <span aria-hidden className="w-5 text-center text-[15px]">{t.icon}</span>
+                      <span aria-hidden className="admin-nav-icon">{t.icon}</span>
                       <span className="truncate">{t.label}</span>
                     </Link>
                   ))}
@@ -95,21 +98,25 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
             ))}
           </nav>
         </aside>
-        <nav aria-label="Admin" className="flex gap-1.5 overflow-x-auto border-b border-divider bg-surface px-3 py-2 lg:hidden">
+        <nav aria-label="Admin" className="admin-mobile-nav flex gap-1.5 overflow-x-auto px-3 py-2 lg:hidden">
           {sections.flatMap((s) => s.tabs).map((t) => (
-            <Link key={t.key} href={t.href} aria-current={t.key === tab ? "page" : undefined} className={`${item(t.key === tab)} whitespace-nowrap !rounded-full !py-1.5`}>
-              <span aria-hidden>{t.icon}</span>
+            <Link key={t.key} href={t.href} aria-current={t.key === tab ? "page" : undefined} className={`${item(t.key === tab)} whitespace-nowrap`}>
+              <span aria-hidden className="admin-nav-icon">{t.icon}</span>
               {t.label}
             </Link>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+        <main className="admin-main min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
           {preview && (
-            <p className="mb-4 rounded-lg bg-hover px-4 py-3 text-[13px] text-text-2" data-preview-notice>
+            <p className="admin-preview mb-4 rounded-lg px-4 py-3 text-[13px] text-text-2" data-preview-notice>
               Preview: made up rows, shown in development without a database.
             </p>
           )}
-          <header className="mb-6 border-b border-divider pb-4">
+          <header className="admin-page-heading mb-6">
+            <div className="admin-page-heading-top">
+              <p className="admin-eyebrow">Sloptube <span aria-hidden>·</span> Staff workspace</p>
+              <span className="admin-workspace-badge"><span aria-hidden className="admin-badge-spark">✦</span> Admin console</span>
+            </div>
             <h1 className="text-[26px] font-semibold leading-8 text-text">{title}</h1>
             {hint && <p className="mt-1 text-[14px] text-text-2">{hint}</p>}
           </header>
@@ -132,7 +139,7 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
               )}
             </p>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );

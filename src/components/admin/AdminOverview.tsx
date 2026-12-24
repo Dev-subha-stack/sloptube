@@ -24,12 +24,15 @@ type Stats = {
 const field = "mt-1 block w-full rounded-lg border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-function Stat({ label, value, sub, href, alert }: { label: string; value: number; sub?: string; href?: string; alert?: boolean }) {
+function Stat({ label, value, sub, href, alert, icon, index }: { label: string; value: number; sub?: string; href?: string; alert?: boolean; icon: string; index: number }) {
   const body = (
-    <div className={`${card} h-full px-4 py-4 transition-colors ${href ? "hover:bg-hover" : ""}`} data-admin-stat={label}>
-      <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-text-3">{label}</p>
-      <p className={`mt-1 text-[28px] font-semibold leading-9 ${alert && value > 0 ? "text-[var(--error)]" : "text-text"}`}>{value.toLocaleString("en-US")}</p>
-      {sub && <p className="text-[12px] text-text-2">{sub}</p>}
+    <div className={`${card} admin-stat h-full px-4 py-4`} data-admin-stat={label} data-alert={alert && value > 0 ? "true" : undefined} style={{ animationDelay: `${index * 45}ms` }}>
+      <div className="admin-stat-top">
+        <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-text-3">{label}</p>
+        <span className="admin-stat-icon" aria-hidden>{icon}</span>
+      </div>
+      <p className={`admin-stat-value mt-1 text-[28px] font-semibold leading-9 ${alert && value > 0 ? "text-[var(--error)]" : "text-text"}`}>{value.toLocaleString("en-US")}</p>
+      {sub && <p className="admin-stat-sub text-[12px] text-text-2">{sub}</p>}
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -100,16 +103,33 @@ export function AdminOverview() {
   if (!stats) return <p className="text-[14px] text-text-2">Loading...</p>;
   return (
     <div className="space-y-6" data-admin-overview>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Stat label="Users" value={stats.users} sub={`+${stats.new_users_7d} this week`} href="/admin/users" />
-        <Stat label="Videos" value={stats.videos} sub={`+${stats.new_videos_7d} this week`} href="/admin/videos" />
-        <Stat label="Live now" value={stats.live_now} href="/live" />
-        <Stat label="Slop+ members" value={stats.slop_plus} href="/admin/tools/slopplus" />
-        <Stat label="Open reports" value={stats.open_reports} href="/admin" alert />
-        <Stat label="Open bugs" value={stats.open_bugs} href="/admin/bugs" alert />
-        <Stat label="Open tickets" value={stats.open_tickets} href="/admin/tools/tickets" alert />
-        <Stat label="Applications" value={stats.pending_applications} sub="waiting for review" href="/admin/tools/applications" alert />
-        <Stat label="Failed & trash" value={stats.dead_videos} sub="videos" />
+      <section className="admin-overview-hero">
+        <div className="admin-overview-hero-copy">
+          <p className="admin-overview-kicker"><span className="admin-live-dot" aria-hidden /> Community pulse</p>
+          <h2>All eyes on the good stuff.</h2>
+          <p>Growth, content and the moderation queue, together in one place.</p>
+        </div>
+        <div className="admin-overview-art" aria-hidden>
+          <span className="admin-orbit admin-orbit-one" />
+          <span className="admin-orbit admin-orbit-two" />
+          <span className="admin-orbit-core">✦</span>
+          <span className="admin-orbit-spark admin-orbit-spark-one">✧</span>
+          <span className="admin-orbit-spark admin-orbit-spark-two">✦</span>
+        </div>
+        <div className="admin-overview-live"><span className="admin-live-dot" aria-hidden /> {stats.live_now.toLocaleString("en-US")} live now</div>
+      </section>
+
+      <div className="admin-section-label"><div><p className="admin-eyebrow">Platform snapshot</p><h2>At a glance</h2></div><span>Live metrics</span></div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        <Stat index={0} icon="👥" label="Users" value={stats.users} sub={`+${stats.new_users_7d} this week`} href="/admin/users" />
+        <Stat index={1} icon="🎬" label="Videos" value={stats.videos} sub={`+${stats.new_videos_7d} this week`} href="/admin/videos" />
+        <Stat index={2} icon="🔴" label="Live now" value={stats.live_now} href="/live" />
+        <Stat index={3} icon="✦" label="Slop+ members" value={stats.slop_plus} href="/admin/tools/slopplus" />
+        <Stat index={4} icon="🚩" label="Open reports" value={stats.open_reports} href="/admin" alert />
+        <Stat index={5} icon="🐞" label="Open bugs" value={stats.open_bugs} href="/admin/bugs" alert />
+        <Stat index={6} icon="🎫" label="Open tickets" value={stats.open_tickets} href="/admin/tools/tickets" alert />
+        <Stat index={7} icon="📝" label="Applications" value={stats.pending_applications} sub="waiting for review" href="/admin/tools/applications" alert />
+        <Stat index={8} icon="🧹" label="Failed & trash" value={stats.dead_videos} sub="videos" />
       </div>
 
       {note && (
