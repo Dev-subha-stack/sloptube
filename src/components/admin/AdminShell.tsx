@@ -82,7 +82,7 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
               <span className="admin-brand-caption">Staff studio</span>
             </span>
           </div>
-          <nav aria-label="Admin" className="sticky top-[76px] mt-5 max-h-[calc(100dvh-125px)] space-y-5 overflow-y-auto pb-6">
+          <nav aria-label="Admin" className="admin-sidebar-nav mt-5 space-y-5 overflow-y-auto pb-4">
             {sections.map((s) => (
               <div key={s.label} className="admin-nav-section">
                 <p className="admin-nav-heading">{s.label}</p>

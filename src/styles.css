@@ -1653,6 +1653,8 @@ html[data-theme-transition="true"] body *::after {
 }
 .admin-sidebar {
   position: sticky;
+  display: flex;
+  flex-direction: column;
   top: 56px;
   height: calc(100dvh - 56px);
   border-right: 1px solid color-mix(in srgb, var(--divider) 82%, var(--studio-accent));
@@ -1661,6 +1663,7 @@ html[data-theme-transition="true"] body *::after {
 }
 .admin-sidebar-brand {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 11px;
   padding: 12px 13px;
@@ -1668,6 +1671,13 @@ html[data-theme-transition="true"] body *::after {
   border-radius: 16px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--studio-accent) 9%, var(--surface)), var(--surface));
   box-shadow: 0 8px 24px -22px color-mix(in srgb, var(--studio-accent) 70%, transparent);
+}
+.admin-sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--studio-accent) 32%, var(--text-3)) transparent;
+  scrollbar-width: thin;
 }
 .admin-brand-mark {
   display: grid;
