@@ -28,11 +28,11 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 function Stat({ label, value, sub, href, alert, icon, index }: { label: string; value: number | string; sub?: string; href?: string; alert?: boolean; icon: ReactNode; index: number }) {
   const body = (
-    <div className="h-full rounded-xl border border-[#294334] bg-[#17291e] px-4 py-3.5 transition-colors hover:bg-[#1c3023]" data-admin-stat={label} data-alert={alert && Number(value) > 0 ? "true" : undefined} style={{ animationDelay: `${index * 45}ms` }}>
-      <span className="mb-2 block text-[#55d98e]" aria-hidden>{icon}</span>
-      <p className={`text-[25px] font-semibold leading-8 ${alert && Number(value) > 0 ? "text-[#ff8f83]" : "text-[#f0f7f1]"}`}>{typeof value === "number" ? value.toLocaleString("en-US") : value}</p>
-      <p className="mt-1 text-[13px] font-medium text-[#dce9df]">{label}</p>
-      {sub && <p className="mt-1 text-[12px] text-[#9fb0a3]">{sub}</p>}
+    <div className="h-full rounded-xl border border-[color-mix(in_srgb,var(--studio-accent)_24%,var(--divider))] bg-[color-mix(in_srgb,var(--studio-accent)_13%,var(--surface))] px-4 py-3.5 transition-colors hover:bg-[color-mix(in_srgb,var(--studio-accent)_19%,var(--surface))]" data-admin-stat={label} data-alert={alert && Number(value) > 0 ? "true" : undefined} style={{ animationDelay: `${index * 45}ms` }}>
+      <span className="mb-2 block text-[var(--studio-accent)]" aria-hidden>{icon}</span>
+      <p className={`text-[25px] font-semibold leading-8 ${alert && Number(value) > 0 ? "text-[var(--error)]" : "text-text"}`}>{typeof value === "number" ? value.toLocaleString("en-US") : value}</p>
+      <p className="mt-1 text-[13px] font-medium text-text">{label}</p>
+      {sub && <p className="mt-1 text-[12px] text-text-2">{sub}</p>}
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -114,14 +114,14 @@ export function AdminOverview() {
   const reportHref = canOpenTab("queue", staffPerms, isAdmin) ? "/admin" : canOpenTab("dmreports", staffPerms, isAdmin) ? "/admin/tools/dmreports" : undefined;
   return (
     <div className="space-y-4" data-admin-overview>
-      <section className="rounded-2xl border border-[#294334] bg-[#0d1911] p-3 sm:p-4" data-admin-overview-panel>
-        <header className="flex items-center gap-3 border-b border-[#294334] pb-3">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#178c4d] text-white"><ShieldCheck className="h-5 w-5" aria-hidden /></span>
+      <section className="rounded-2xl border border-[color-mix(in_srgb,var(--studio-accent)_20%,var(--divider))] bg-[color-mix(in_srgb,var(--studio-accent)_7%,var(--surface))] p-3 sm:p-4" data-admin-overview-panel>
+        <header className="flex items-center gap-3 border-b border-divider pb-3">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--studio-accent)] text-white"><ShieldCheck className="h-5 w-5" aria-hidden /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold text-[#f0f7f1]">SlopTube Admin</h2>
-            <p className="text-[12px] text-[#9fb0a3]">Overview</p>
+            <h2 className="text-[15px] font-semibold text-text">SlopTube Admin</h2>
+            <p className="text-[12px] text-text-2">Overview</p>
           </div>
-          <span className="rounded-full bg-[#10311c] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#55d98e]">ADMIN</span>
+          <span className="rounded-full bg-[color-mix(in_srgb,var(--studio-accent)_12%,var(--surface))] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[var(--studio-accent)]">ADMIN</span>
         </header>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Stat index={0} icon={<Users className="h-4 w-4" />} label="Total Users" value={stats?.users ?? "—"} sub={stats ? `+${stats.new_users_7d.toLocaleString("en-US")} this week` : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("users", staffPerms, isAdmin) ? "/admin/users" : undefined} />
@@ -129,14 +129,14 @@ export function AdminOverview() {
           <Stat index={2} icon={<Activity className="h-4 w-4" />} label="System Status" value={stats ? "Active" : statsUnavailable ? "Unavailable" : "Loading"} sub={stats ? "Database responding" : "Live status check"} />
           <Stat index={3} icon={<FileText className="h-4 w-4" />} label="Open Reports" value={stats?.open_reports ?? "—"} sub={stats ? "Reports waiting for review" : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={reportHref} alert />
         </div>
-        <section className="mt-3 rounded-xl border border-[#294334] bg-[#17291e] p-4" aria-labelledby="admin-navigation-heading" data-admin-navigation>
-          <h2 id="admin-navigation-heading" className="text-[15px] font-semibold text-[#f0f7f1]">Admin Navigation</h2>
+        <section className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--studio-accent)_24%,var(--divider))] bg-[color-mix(in_srgb,var(--studio-accent)_13%,var(--surface))] p-4" aria-labelledby="admin-navigation-heading" data-admin-navigation>
+          <h2 id="admin-navigation-heading" className="text-[15px] font-semibold text-text">Admin Navigation</h2>
           <nav aria-label="Admin overview shortcuts" className="mt-2 grid gap-1 sm:grid-cols-2">
             {navLinks.map((item) => (
-              <Link key={item.key} href={item.href} className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] text-[#dce9df] transition-colors hover:bg-[#20382a] hover:text-white" data-admin-overview-link={item.key}>
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#55d98e]" aria-hidden />
+              <Link key={item.key} href={item.href} className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] text-text-2 transition-colors hover:bg-hover hover:text-text" data-admin-overview-link={item.key}>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--studio-accent)]" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.key === "users" ? "Users Management" : item.key === "videos" ? "Video Management" : item.key === "queue" ? "Reports & Moderation" : item.label}</span>
-                <span className="text-[#85a18d]" aria-hidden>›</span>
+                <span className="text-[var(--studio-accent)]" aria-hidden>›</span>
               </Link>
             ))}
           </nav>
