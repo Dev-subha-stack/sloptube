@@ -29,7 +29,7 @@ export function MobileNav() {
   const subscriptions = useFlag("subscriptions");
   const engagement = useFlag("engagement");
 
-  if (pathname.startsWith("/embed/") || pathname.startsWith("/studio")) return null;
+  if (pathname.startsWith("/embed/") || pathname.startsWith("/studio") || pathname.startsWith("/admin")) return null;
 
   const tabs: Tab[] = [
     { key: "home", href: "/", label: "Home", Icon: HomeIcon },
