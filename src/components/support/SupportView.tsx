@@ -204,6 +204,15 @@ export function ApplyView() {
   }, [user]);
   useEffect(() => {
     void refresh();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [refresh]);
 
   async function submit(e: FormEvent) {
@@ -223,6 +232,12 @@ export function ApplyView() {
       <div className="mx-auto max-w-[640px] px-4 py-10 text-center" data-apply="closed">
         <h1 className="text-[20px] font-medium text-text">Staff applications are closed</h1>
         <p className="mt-2 text-[14px] text-text-2">Check back later. We announce it when applications open.</p>
+        {mine && (
+          <p className={`${box} mt-4 p-4 text-[14px] text-text`} data-application-status={mine.status}>
+            Your application status: {mine.status === "pending" ? "Pending (under review)" : mine.status}.
+            {mine.reviewer_notes ? ` Note: ${mine.reviewer_notes}` : ""}
+          </p>
+        )}
       </div>
     );
   }
@@ -244,7 +259,7 @@ export function ApplyView() {
         </Link>
       ) : mine && mine.status === "pending" ? (
         <p className={`${box} mt-4 p-4 text-[14px] text-text`} data-application-status="pending">
-          Your application is waiting for review. You'll get a notification when staff decide.
+          Application status: Pending (under review). Your application is waiting for staff review. You'll get a notification when staff decide.
         </p>
       ) : (
         <>
