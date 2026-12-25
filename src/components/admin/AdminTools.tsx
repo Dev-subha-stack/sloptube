@@ -597,6 +597,7 @@ export function AdminApplications() {
   const [rows, setRows] = useState<Application[]>([]);
   const [note, setNote] = useState<Note>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [reverting, setReverting] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [c, a] = await Promise.all([
@@ -639,6 +640,23 @@ export function AdminApplications() {
     const notes = window.prompt(status === "approved" ? "Note for the applicant (optional)" : "Why was it rejected? (optional)") ?? "";
     const { error } = await supabase.from("staff_applications").update({ status, reviewer_id: user.id, reviewer_notes: notes.slice(0, 500), reviewed_at: new Date().toISOString() }).eq("id", a.id);
     if (error) return setNote({ ok: false, text: problem(error.message) });
+    void refresh();
+  }
+
+  async function revertApproval(a: Application) {
+    if (a.status !== "approved") return;
+    const applicant = a.applicant?.username ?? "unknown";
+    if (!window.confirm(`Revert the approval for @${applicant}? This will return the application to Pending and clear its review note.`)) return;
+    setReverting(a.id);
+    setNote(null);
+    const { error } = await supabase
+      .from("staff_applications")
+      .update({ status: "pending", reviewer_id: null, reviewer_notes: null, reviewed_at: null })
+      .eq("id", a.id)
+      .eq("status", "approved");
+    setReverting(null);
+    if (error) return setNote({ ok: false, text: problem(error.message) });
+    setNote({ ok: true, text: `Approval for @${applicant} reverted. The application is pending again.` });
     void refresh();
   }
 
@@ -728,7 +746,18 @@ export function AdminApplications() {
                   Reject
                 </button>
               </>}
-              <button type="button" disabled={deleting === a.id} onClick={() => void removeApplication(a)} className="btn-text !text-[var(--error)]" data-delete-application>
+              {a.status === "approved" && (
+                <button
+                  type="button"
+                  disabled={reverting === a.id}
+                  onClick={() => void revertApproval(a)}
+                  className="btn-text"
+                  data-revert-application-approval
+                >
+                  {reverting === a.id ? "Reverting..." : "Revert approval"}
+                </button>
+              )}
+              <button type="button" disabled={deleting === a.id || reverting === a.id} onClick={() => void removeApplication(a)} className="btn-text !text-[var(--error)]" data-delete-application>
                 {deleting === a.id ? "Deleting..." : "Delete application"}
               </button>
             </div>
