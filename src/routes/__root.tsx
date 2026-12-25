@@ -164,6 +164,7 @@ function RootComponent() {
   useSessionSync(session.user !== null, session.banned);
 
   const embed = pathname.startsWith("/embed/");
+  const isAdmin = pathname.startsWith("/admin");
   const down = session.maintenance && !maintenanceOpen(pathname);
 
   return (
@@ -190,7 +191,7 @@ function RootComponent() {
             {session.flagPanel && <FlagPanel initial={session.flagPanel} />}
             <div className="flex">
               <Guide />
-              <div className="flex min-w-0 flex-1 flex-col pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0" data-messages-shell={pathname === "/messages" ? "" : undefined}>
+              <div className={`flex min-w-0 flex-1 flex-col ${isAdmin ? "pb-0" : "pb-[calc(72px+env(safe-area-inset-bottom))] tab:pb-0"}`} data-messages-shell={pathname === "/messages" ? "" : undefined}>
                 <main id="content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                   {down ? (
                     <Maintenance />
