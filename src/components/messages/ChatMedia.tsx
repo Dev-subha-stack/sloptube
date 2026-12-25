@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const links = new Map<string, string>();
 
@@ -10,6 +11,7 @@ export function ChatMedia({ bucket, path, type }: { bucket: "dm-media" | "group-
   const key = `${bucket}/${path}`;
   const [url, setUrl] = useState<string | null>(() => links.get(key) ?? null);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (links.has(key)) return setUrl(links.get(key) ?? null);
     let live = true;
@@ -25,12 +27,38 @@ export function ChatMedia({ bucket, path, type }: { bucket: "dm-media" | "group-
   }, [bucket, path, key]);
   if (failed) return <span className="mb-1 block text-[12px] italic opacity-80">Attachment unavailable</span>;
   if (!url) return <span className="mb-1 block h-32 w-48 rounded-[10px] bg-black/10" aria-label="Loading attachment" />;
-  return type === "video" ? (
-    <video src={url} controls preload="metadata" className="dm-media-enter mb-1 block max-h-72 max-w-full rounded-[10px]" onClick={(e) => e.stopPropagation()} data-dm-media="video" />
-  ) : (
-    <a href={url} target="_blank" rel="noopener noreferrer" data-external-ok onClick={(e) => e.stopPropagation()}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="Attachment" loading="lazy" className="dm-media-enter mb-1 block max-h-72 max-w-full rounded-[10px]" data-dm-media="image" />
-    </a>
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        aria-label={type === "video" ? "Open video attachment" : "Open image attachment"}
+        className="relative mb-1 block max-w-full overflow-hidden rounded-[10px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+        data-dm-media={type}
+      >
+        {type === "video" ? (
+          <>
+            <video src={url} muted playsInline preload="metadata" className="dm-media-enter block max-h-72 max-w-full rounded-[10px]" />
+            <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center bg-black/20 text-4xl text-white drop-shadow">▶</span>
+          </>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="Image attachment" loading="lazy" className="dm-media-enter block max-h-72 max-w-full rounded-[10px]" />
+        )}
+      </button>
+      <DialogContent className="fixed left-1/2 top-1/2 z-[150] flex h-[min(92dvh,900px)] w-[min(96vw,1200px)] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#080b09] p-3 text-white shadow-2xl sm:p-5">
+        <DialogTitle className="sr-only">{type === "video" ? "Video attachment" : "Image attachment"}</DialogTitle>
+        {type === "video" ? (
+          <video src={url} controls autoPlay playsInline className="max-h-full max-w-full rounded-lg" data-chat-media-viewer="video" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="Image attachment" className="max-h-full max-w-full rounded-lg object-contain" data-chat-media-viewer="image" />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
+

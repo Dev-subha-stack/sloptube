@@ -10,6 +10,7 @@ import { formatPrice, googleFormProblem, GRANT_DURATIONS, parsePrice, TIMEOUT_TI
 import { formatDate, timeAgo } from "@/lib/watch/format";
 import { TicketThread, type Ticket } from "@/components/support/SupportView";
 import { card } from "./AdminShell";
+import { deleteStaffApplication } from "@/functions/admin.functions";
 
 const field = "mt-1 block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const label = "block text-[13px] text-text-2";
@@ -595,6 +596,7 @@ export function AdminApplications() {
   const [questions, setQuestions] = useState("");
   const [rows, setRows] = useState<Application[]>([]);
   const [note, setNote] = useState<Note>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [c, a] = await Promise.all([
@@ -638,6 +640,25 @@ export function AdminApplications() {
     const { error } = await supabase.from("staff_applications").update({ status, reviewer_id: user.id, reviewer_notes: notes.slice(0, 500), reviewed_at: new Date().toISOString() }).eq("id", a.id);
     if (error) return setNote({ ok: false, text: problem(error.message) });
     void refresh();
+  }
+
+  async function removeApplication(a: Application) {
+    if (!window.confirm(`Delete the submitted application from @${a.applicant?.username ?? "unknown"}? This cannot be undone.`)) return;
+    setDeleting(a.id);
+    setNote(null);
+    let result: Awaited<ReturnType<typeof deleteStaffApplication>>;
+    try {
+      result = await deleteStaffApplication({ data: { id: a.id } });
+    } catch {
+      setDeleting(null);
+      return setNote({ ok: false, text: "The application could not be deleted. Try again." });
+    }
+    setDeleting(null);
+    if (!result.ok) {
+      return setNote({ ok: false, text: result.error === "not_allowed" ? "Your role doesn't allow deleting applications." : "The application could not be deleted. Try again." });
+    }
+    setRows((current) => current.filter((row) => row.id !== a.id));
+    setNote({ ok: true, text: `Application from @${a.applicant?.username ?? "unknown"} deleted.` });
   }
 
   if (!cfg) return <p className="text-[14px] text-text-2">Loading...</p>;
@@ -698,16 +719,19 @@ export function AdminApplications() {
               ))}
             </dl>
             {a.reviewer_notes && <p className="mt-2 text-[12px] text-text-2">Note: {a.reviewer_notes}</p>}
-            {a.status === "pending" && (
-              <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
+              {a.status === "pending" && <>
                 <button type="button" onClick={() => void review(a, "approved")} className="btn-blue">
                   Approve
                 </button>
                 <button type="button" onClick={() => void review(a, "rejected")} className="btn-text !text-[var(--error)]">
                   Reject
                 </button>
-              </div>
-            )}
+              </>}
+              <button type="button" disabled={deleting === a.id} onClick={() => void removeApplication(a)} className="btn-text !text-[var(--error)]" data-delete-application>
+                {deleting === a.id ? "Deleting..." : "Delete application"}
+              </button>
+            </div>
           </div>
         ))}
         {rows.length === 0 && <p className="text-[14px] text-text-2">No applications yet.</p>}
@@ -715,3 +739,4 @@ export function AdminApplications() {
     </div>
   );
 }
+

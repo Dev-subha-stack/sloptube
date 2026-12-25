@@ -16,6 +16,7 @@ import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery
 import { parseUtc, timeAgo } from "@/lib/watch/format";
 import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
 import { TypingIndicator } from "@/components/messages/TypingIndicator";
+import { AttachmentPreview } from "@/components/messages/AttachmentPreview";
 
 type Group = { id: string; name: string; avatar_path: string | null; theme_color: string; owner_id: string | null; kind: "user" | "global_all" | "global_slop_plus"; is_public: boolean; description: string };
 type Member = { user_id: string; role: string; profile: { username: string; display_name: string } | null };
@@ -793,12 +794,7 @@ function GroupsContent() {
                   </div>
                 )}
                 {attachment && (
-                  <div className="flex shrink-0 items-center gap-3 border-t border-divider px-3 py-2 text-[13px] text-text sm:px-4" data-group-attachment>
-                    <span className="min-w-0 flex-1 truncate">Attached: {attachment.name}</span>
-                    <button type="button" onClick={() => setAttachment(null)} className="text-[var(--link)]">
-                      Remove
-                    </button>
-                  </div>
+                  <AttachmentPreview file={attachment} onRemove={() => setAttachment(null)} />
                 )}
                 {people.length > 0 && (
                   <div className="shrink-0 border-t border-divider bg-surface py-1" role="listbox" aria-label="People to ping" data-ping-list>
@@ -1041,3 +1037,4 @@ export function GroupsView() {
     </EmojiProvider>
   );
 }
+

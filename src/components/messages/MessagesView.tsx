@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { ChatIcon, SendIcon } from "@/components/icons";
 import { GifButton } from "@/components/GifButton";
 import { ChatMedia } from "./ChatMedia";
+import { AttachmentPreview } from "./AttachmentPreview";
 import { TypingIndicator } from "./TypingIndicator";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
@@ -1217,12 +1218,7 @@ function MessagesContent() {
               </div>
             )}
             {attachment && (
-              <div className="flex shrink-0 items-center gap-3 border-t border-divider px-3 py-2 text-[13px] text-text sm:px-4" data-dm-attachment>
-                <span className="min-w-0 flex-1 truncate">Attached: {attachment.name}</span>
-                <button type="button" onClick={() => setAttachment(null)} className="text-[var(--link)]">
-                  Remove
-                </button>
-              </div>
+              <AttachmentPreview file={attachment} onRemove={() => setAttachment(null)} />
             )}
             <form onSubmit={send} className={`flex shrink-0 items-end gap-2 p-2 sm:p-3 ${replying || attachment ? "" : "border-t border-divider"}`}>
               <input
@@ -1317,3 +1313,4 @@ export function MessagesView() {
     </EmojiProvider>
   );
 }
+

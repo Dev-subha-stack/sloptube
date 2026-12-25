@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Activity, FileText, ShieldCheck, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { canOpenTab } from "@/lib/admin/permissions";
 import { usePerms } from "@/lib/store/perms";
 import { timeAgo } from "@/lib/watch/format";
-import { card } from "./AdminShell";
+import { ADMIN_SECTIONS, card } from "./AdminShell";
 
 type Stats = {
   users: number;
@@ -24,15 +26,13 @@ type Stats = {
 const field = "mt-1 block w-full rounded-lg border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-function Stat({ label, value, sub, href, alert, icon, index }: { label: string; value: number; sub?: string; href?: string; alert?: boolean; icon: string; index: number }) {
+function Stat({ label, value, sub, href, alert, icon, index }: { label: string; value: number | string; sub?: string; href?: string; alert?: boolean; icon: ReactNode; index: number }) {
   const body = (
-    <div className={`${card} admin-stat h-full px-4 py-4`} data-admin-stat={label} data-alert={alert && value > 0 ? "true" : undefined} style={{ animationDelay: `${index * 45}ms` }}>
-      <div className="admin-stat-top">
-        <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-text-3">{label}</p>
-        <span className="admin-stat-icon" aria-hidden>{icon}</span>
-      </div>
-      <p className={`admin-stat-value mt-1 text-[28px] font-semibold leading-9 ${alert && value > 0 ? "text-[var(--error)]" : "text-text"}`}>{value.toLocaleString("en-US")}</p>
-      {sub && <p className="admin-stat-sub text-[12px] text-text-2">{sub}</p>}
+    <div className="h-full rounded-xl border border-[#294334] bg-[#17291e] px-4 py-3.5 transition-colors hover:bg-[#1c3023]" data-admin-stat={label} data-alert={alert && Number(value) > 0 ? "true" : undefined} style={{ animationDelay: `${index * 45}ms` }}>
+      <span className="mb-2 block text-[#55d98e]" aria-hidden>{icon}</span>
+      <p className={`text-[25px] font-semibold leading-8 ${alert && Number(value) > 0 ? "text-[#ff8f83]" : "text-[#f0f7f1]"}`}>{typeof value === "number" ? value.toLocaleString("en-US") : value}</p>
+      <p className="mt-1 text-[13px] font-medium text-[#dce9df]">{label}</p>
+      {sub && <p className="mt-1 text-[12px] text-[#9fb0a3]">{sub}</p>}
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -44,6 +44,7 @@ export function AdminOverview() {
   const perms = usePerms((s) => s.perms);
   const canVideos = isAdmin || perms?.has("manage_videos") === true;
   const [stats, setStats] = useState<Stats | null>(null);
+  const [statsUnavailable, setStatsUnavailable] = useState(false);
   const [featuredTitle, setFeaturedTitle] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -51,9 +52,15 @@ export function AdminOverview() {
   const [cleaning, setCleaning] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc("admin_stats");
+    const { data, error } = await supabase.rpc("admin_stats");
     const s = (data ?? null) as Stats | null;
+    if (error || !s) {
+      setStats(null);
+      setStatsUnavailable(true);
+      return;
+    }
     setStats(s);
+    setStatsUnavailable(false);
     if (s?.featured_video) {
       const { data: v } = await supabase.from("videos").select("title").eq("id", s.featured_video).maybeSingle();
       setFeaturedTitle(v?.title ?? "A video that is no longer public");
@@ -100,37 +107,41 @@ export function AdminOverview() {
     void load();
   }
 
-  if (!stats) return <p className="text-[14px] text-text-2">Loading...</p>;
+  const staffPerms = perms ?? new Set<string>();
+  const navLinks = ADMIN_SECTIONS.flatMap((section) => section.tabs)
+    .filter((item) => ["overview", "users", "videos", "queue", "announcements", "applications", "comments", "bugs", "tickets"].includes(item.key))
+    .filter((item) => canOpenTab(item.key, staffPerms, isAdmin));
+  const reportHref = canOpenTab("queue", staffPerms, isAdmin) ? "/admin" : canOpenTab("dmreports", staffPerms, isAdmin) ? "/admin/tools/dmreports" : undefined;
   return (
-    <div className="space-y-6" data-admin-overview>
-      <section className="admin-overview-hero">
-        <div className="admin-overview-hero-copy">
-          <p className="admin-overview-kicker"><span className="admin-live-dot" aria-hidden /> Community pulse</p>
-          <h2>All eyes on the good stuff.</h2>
-          <p>Growth, content and the moderation queue, together in one place.</p>
+    <div className="space-y-4" data-admin-overview>
+      <section className="rounded-2xl border border-[#294334] bg-[#0d1911] p-3 sm:p-4" data-admin-overview-panel>
+        <header className="flex items-center gap-3 border-b border-[#294334] pb-3">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#178c4d] text-white"><ShieldCheck className="h-5 w-5" aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold text-[#f0f7f1]">SlopTube Admin</h2>
+            <p className="text-[12px] text-[#9fb0a3]">Overview</p>
+          </div>
+          <span className="rounded-full bg-[#10311c] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#55d98e]">ADMIN</span>
+        </header>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Stat index={0} icon={<Users className="h-4 w-4" />} label="Total Users" value={stats?.users ?? "—"} sub={stats ? `+${stats.new_users_7d.toLocaleString("en-US")} this week` : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("users", staffPerms, isAdmin) ? "/admin/users" : undefined} />
+          <Stat index={1} icon={<Video className="h-4 w-4" />} label="Videos" value={stats?.videos ?? "—"} sub={stats ? `+${stats.new_videos_7d.toLocaleString("en-US")} this week` : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("videos", staffPerms, isAdmin) ? "/admin/videos" : undefined} />
+          <Stat index={2} icon={<Activity className="h-4 w-4" />} label="System Status" value={stats ? "Active" : statsUnavailable ? "Unavailable" : "Loading"} sub={stats ? "Database responding" : "Live status check"} />
+          <Stat index={3} icon={<FileText className="h-4 w-4" />} label="Open Reports" value={stats?.open_reports ?? "—"} sub={stats ? "Reports waiting for review" : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={reportHref} alert />
         </div>
-        <div className="admin-overview-art" aria-hidden>
-          <span className="admin-orbit admin-orbit-one" />
-          <span className="admin-orbit admin-orbit-two" />
-          <span className="admin-orbit-core">✦</span>
-          <span className="admin-orbit-spark admin-orbit-spark-one">✧</span>
-          <span className="admin-orbit-spark admin-orbit-spark-two">✦</span>
-        </div>
-        <div className="admin-overview-live"><span className="admin-live-dot" aria-hidden /> {stats.live_now.toLocaleString("en-US")} live now</div>
+        <section className="mt-3 rounded-xl border border-[#294334] bg-[#17291e] p-4" aria-labelledby="admin-navigation-heading" data-admin-navigation>
+          <h2 id="admin-navigation-heading" className="text-[15px] font-semibold text-[#f0f7f1]">Admin Navigation</h2>
+          <nav aria-label="Admin overview shortcuts" className="mt-2 grid gap-1 sm:grid-cols-2">
+            {navLinks.map((item) => (
+              <Link key={item.key} href={item.href} className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] text-[#dce9df] transition-colors hover:bg-[#20382a] hover:text-white" data-admin-overview-link={item.key}>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#55d98e]" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{item.key === "users" ? "Users Management" : item.key === "videos" ? "Video Management" : item.key === "queue" ? "Reports & Moderation" : item.label}</span>
+                <span className="text-[#85a18d]" aria-hidden>›</span>
+              </Link>
+            ))}
+          </nav>
+        </section>
       </section>
-
-      <div className="admin-section-label"><div><p className="admin-eyebrow">Platform snapshot</p><h2>At a glance</h2></div><span>Live metrics</span></div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        <Stat index={0} icon="👥" label="Users" value={stats.users} sub={`+${stats.new_users_7d} this week`} href="/admin/users" />
-        <Stat index={1} icon="🎬" label="Videos" value={stats.videos} sub={`+${stats.new_videos_7d} this week`} href="/admin/videos" />
-        <Stat index={2} icon="🔴" label="Live now" value={stats.live_now} href="/live" />
-        <Stat index={3} icon="✦" label="Slop+ members" value={stats.slop_plus} href="/admin/tools/slopplus" />
-        <Stat index={4} icon="🚩" label="Open reports" value={stats.open_reports} href="/admin" alert />
-        <Stat index={5} icon="🐞" label="Open bugs" value={stats.open_bugs} href="/admin/bugs" alert />
-        <Stat index={6} icon="🎫" label="Open tickets" value={stats.open_tickets} href="/admin/tools/tickets" alert />
-        <Stat index={7} icon="📝" label="Applications" value={stats.pending_applications} sub="waiting for review" href="/admin/tools/applications" alert />
-        <Stat index={8} icon="🧹" label="Failed & trash" value={stats.dead_videos} sub="videos" />
-      </div>
 
       {note && (
         <p role="status" className={`text-[13px] ${note.ok ? "text-text-2" : "text-[var(--error)]"}`} data-admin-note>
@@ -138,7 +149,7 @@ export function AdminOverview() {
         </p>
       )}
 
-      {canVideos && (
+      {canVideos && stats && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className={`${card} p-5`} data-admin-featured>
             <h2 className="text-[16px] font-semibold text-text">Featured video</h2>
@@ -184,7 +195,7 @@ export function AdminOverview() {
         </div>
       )}
 
-      {confirm && (
+      {confirm && stats && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="cleanup-title" data-cleanup-confirm>
           <div className={`${card} w-full max-w-[420px] p-6`}>
             <h2 id="cleanup-title" className="text-[18px] font-semibold text-text">
@@ -288,3 +299,4 @@ export function AdminBroadcast() {
     </div>
   );
 }
+

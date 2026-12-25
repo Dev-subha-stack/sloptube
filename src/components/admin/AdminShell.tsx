@@ -6,7 +6,7 @@ import { canOpenTab } from "@/lib/admin/permissions";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
 
-const SECTIONS = [
+export const ADMIN_SECTIONS = [
   {
     label: "Dashboard",
     tabs: [{ key: "overview", label: "Overview", href: "/admin/tools/overview", icon: "📊" }],
@@ -53,7 +53,7 @@ const SECTIONS = [
   },
 ] as const;
 
-export type AdminTab = (typeof SECTIONS)[number]["tabs"][number]["key"];
+export type AdminTab = (typeof ADMIN_SECTIONS)[number]["tabs"][number]["key"];
 
 /** The admin pages: a sidebar of sections (a scrolling strip on phones), then the page in a card layout. */
 export function AdminShell({ tab, title, hint, preview, children }: { tab: AdminTab; title: string; hint?: ReactNode; preview?: boolean; children: ReactNode }) {
@@ -67,7 +67,7 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
   }, [loaded, user?.id, load]);
   // Only the tabs this person has the power for. The database checks every action again.
   const ready = loaded && perms !== null;
-  const sections = ready ? SECTIONS.map((s) => ({ label: s.label, tabs: s.tabs.filter((t) => canOpenTab(t.key, perms, isAdmin)) })).filter((s) => s.tabs.length > 0) : [];
+  const sections = ready ? ADMIN_SECTIONS.map((s) => ({ label: s.label, tabs: s.tabs.filter((t) => canOpenTab(t.key, perms, isAdmin)) })).filter((s) => s.tabs.length > 0) : [];
   const first = sections[0]?.tabs[0];
   const allowed = ready && canOpenTab(tab, perms, isAdmin);
   const item = (active: boolean) => `admin-nav-link${active ? " is-active" : ""}`;
@@ -154,3 +154,4 @@ export function AdminError({ code }: { code: string }) {
 }
 
 export const card = "rounded-xl bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.08)] ring-1 ring-divider dark:shadow-none";
+
