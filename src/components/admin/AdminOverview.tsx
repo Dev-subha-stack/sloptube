@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, FileText, ShieldCheck, Users, Video } from "lucide-react";
+import { Bug, FileText, ShieldCheck, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { canOpenTab } from "@/lib/admin/permissions";
 import { usePerms } from "@/lib/store/perms";
@@ -126,7 +126,7 @@ export function AdminOverview() {
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Stat index={0} icon={<Users className="h-4 w-4" />} label="Total Users" value={stats?.users ?? "—"} sub={stats ? `+${stats.new_users_7d.toLocaleString("en-US")} this week` : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("users", staffPerms, isAdmin) ? "/admin/users" : undefined} />
           <Stat index={1} icon={<Video className="h-4 w-4" />} label="Videos" value={stats?.videos ?? "—"} sub={stats ? `+${stats.new_videos_7d.toLocaleString("en-US")} this week` : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("videos", staffPerms, isAdmin) ? "/admin/videos" : undefined} />
-          <Stat index={2} icon={<Activity className="h-4 w-4" />} label="System Status" value={stats ? "Active" : statsUnavailable ? "Unavailable" : "Loading"} sub={stats ? "Database responding" : "Live status check"} />
+          <Stat index={2} icon={<Bug className="h-4 w-4" />} label="Open Bugs" value={stats?.open_bugs ?? "—"} sub={stats ? "Bug reports waiting for review" : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={canOpenTab("bugs", staffPerms, isAdmin) ? "/admin/bugs" : undefined} alert />
           <Stat index={3} icon={<FileText className="h-4 w-4" />} label="Open Reports" value={stats?.open_reports ?? "—"} sub={stats ? "Reports waiting for review" : statsUnavailable ? "Metrics unavailable" : "Loading metrics"} href={reportHref} alert />
         </div>
         <section className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--studio-accent)_24%,var(--divider))] bg-[color-mix(in_srgb,var(--studio-accent)_13%,var(--surface))] p-4" aria-labelledby="admin-navigation-heading" data-admin-navigation>
