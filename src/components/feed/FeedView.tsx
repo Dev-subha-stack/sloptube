@@ -136,7 +136,12 @@ export function FeedView({
         );
       }
       // Home opens with the most watched of the newest videos, big; the grid follows without it.
-      const featured = kind === "newest" ? pickFeatured(state.page.cards) : null;
+      const featured =
+        kind === "newest"
+          ? state.page.featured !== undefined
+            ? state.page.featured
+            : pickFeatured(state.page.cards)
+          : null;
       const page = {
         ...state.page,
         cards: featured ? state.page.cards.filter((c) => c.id !== featured.id) : state.page.cards,
@@ -153,3 +158,4 @@ export function FeedView({
     }
   }
 }
+

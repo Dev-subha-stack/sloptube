@@ -6,6 +6,7 @@ import { readSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { readPublicBase } from "@/lib/watch/media";
 import { decodeCursor, encodeCursor } from "./cursor";
+import { pickFeaturedForDay } from "./featured";
 import { TRENDING_COUNT } from "./score";
 import { rowToCard, type FeedCard, type FeedKind, type FeedPage, type FeedRow } from "./types";
 
@@ -103,13 +104,15 @@ export async function homeState(): Promise<FeedState> {
   const publicBase = mediaPublicBase();
   // Home never plays video in the grid: no hover clip source.
   const cards = rows.map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null }));
+  const now = Date.now();
+  const featured = pickFeaturedForDay(cards, now);
   // Recommended order: home_scores() ranks by popularity, freshness and, when signed in, this person's subscriptions, history and likes.
   const { data: scored } = await supabase.rpc("home_scores");
   if (Array.isArray(scored) && scored.length) {
     const { rankByScore } = await import("./score");
-    return { kind: "ready", page: { cards: rankByScore(cards, scored as { video_id: string; score: number }[]), next: null }, now: Date.now() };
+    return { kind: "ready", page: { cards: rankByScore(cards, scored as { video_id: string; score: number }[]), next: null, featured }, now };
   }
-  return { kind: "ready", page: { cards, next: null }, now: Date.now() };
+  return { kind: "ready", page: { cards, next: null, featured }, now };
 }
 
 /**
@@ -145,3 +148,4 @@ export async function hashtagCards(tag: string): Promise<{ cards: FeedCard[]; no
   const publicBase = mediaPublicBase();
   return { cards: (data as FeedRow[]).map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null })), now: Date.now() };
 }
+

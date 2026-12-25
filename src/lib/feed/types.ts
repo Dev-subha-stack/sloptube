@@ -26,7 +26,7 @@ export type FeedCard = {
   isShort: boolean;
 };
 
-export type FeedPage = { cards: FeedCard[]; next: string | null };
+export type FeedPage = { cards: FeedCard[]; next: string | null; featured?: FeedCard | null };
 
 /** A row from feed_videos() or related_videos(). */
 export type FeedRow = {
@@ -97,3 +97,4 @@ export function rowToCard(row: FeedRow, publicBase: string | null): FeedCard {
     isShort: row.is_short === true,
   };
 }
+
