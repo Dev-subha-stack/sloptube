@@ -1844,6 +1844,99 @@ html[data-theme-transition="true"] body *::after {
 @keyframes admin-orbit-spin-reverse { to { transform: translate(-50%, -50%) rotate(-318deg); } }
 @keyframes admin-core-float { 0%, 100% { transform: translate(-50%, -50%) rotate(-8deg) translateY(0); } 50% { transform: translate(-50%, -50%) rotate(3deg) translateY(-5px); } }
 @keyframes admin-spark { 0%, 100% { opacity: .65; transform: scale(.88) rotate(-8deg); } 50% { opacity: 1; transform: scale(1.12) rotate(9deg); } }
+
+/* Phone/tablet admin layout.
+   The unlayered .admin-sidebar rule otherwise overrides Tailwind's .hidden utility. */
+@media (max-width: 1023px) {
+  .admin-page .admin-sidebar {
+    display: none;
+  }
+
+  .admin-page > .mx-auto {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-page .admin-mobile-nav {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-inline: 12px;
+  }
+
+  .admin-page .admin-mobile-nav .admin-nav-link {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding-inline: 14px;
+    font-size: 13px;
+    scroll-snap-align: start;
+  }
+
+  .admin-page .admin-main {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .admin-page .admin-main > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-page .admin-page-heading {
+    margin-bottom: 20px;
+  }
+
+  .admin-page .admin-page-heading-top {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .admin-page .admin-workspace-badge {
+    margin-top: 0;
+  }
+
+  .admin-page :is(input, textarea, select) {
+    max-width: 100%;
+  }
+
+  .admin-page table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-page .admin-main {
+    padding: 18px 12px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .admin-page .admin-page-heading h1 {
+    font-size: clamp(22px, 6vw, 26px);
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-page .admin-workspace-badge {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .admin-page .admin-mobile-nav .admin-nav-link {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+}
+
 @media (max-width: 639px) {
   .admin-page-heading-top { align-items: start; }
   .admin-workspace-badge { margin-top: -4px; font-size: 9px; }
