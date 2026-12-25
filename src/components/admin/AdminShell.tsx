@@ -74,7 +74,7 @@ export function AdminShell({ tab, title, hint, preview, children }: { tab: Admin
   return (
     <div className="admin-page min-h-[calc(100dvh-56px)]" data-admin-page={tab}>
       <div className="mx-auto flex max-w-[1480px] flex-col lg:flex-row">
-        <aside className="admin-sidebar hidden w-[252px] shrink-0 px-3 py-5 lg:block" aria-label="Admin sections">
+        <aside className="admin-sidebar !hidden w-[252px] shrink-0 px-3 py-5 lg:!flex" aria-label="Admin sections">
           <div className="admin-sidebar-brand">
             <span className="admin-brand-mark" aria-hidden>✦</span>
             <span className="min-w-0">
