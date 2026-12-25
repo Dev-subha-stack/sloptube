@@ -2025,3 +2025,26 @@ html[data-motion="reduced"] .admin-page *::after { animation: none !important; t
     min-height: 40px;
   }
 }
+
+/* Admin shell: keep mobile tabs and content in normal flow, never overlay the desktop rail. */
+@media (max-width: 1023px) {
+  .admin-page > div { display: flex !important; flex-direction: column !important; width: 100%; min-width: 0; }
+  .admin-page .admin-sidebar { display: none !important; }
+  .admin-page .admin-mobile-nav {
+    position: static !important; inset: auto !important; transform: none !important;
+    display: flex !important; flex: 0 0 auto; flex-wrap: nowrap;
+    width: 100%; min-width: 0; max-width: 100%; height: auto;
+    overflow-x: auto; overflow-y: hidden; box-sizing: border-box;
+  }
+  .admin-page .admin-mobile-nav .admin-nav-link { flex: 0 0 auto; }
+  .admin-page .admin-main {
+    position: relative; inset: auto; width: 100%; min-width: 0; max-width: 100%;
+    flex: 1 1 auto; box-sizing: border-box;
+  }
+  body:has(.admin-page) [data-mobile-bottom-nav] { display: none !important; }
+  body:has(.admin-page) [data-messages-shell],
+  body:has(.admin-page) main#content { padding-bottom: 0; }
+}
+@media (min-width: 1024px) {
+  .admin-page .admin-mobile-nav { display: none !important; }
+}
