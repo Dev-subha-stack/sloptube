@@ -7,7 +7,7 @@ const VID = "22222222-2222-2222-2222-222222222222";
 const KEY = `uploads/${USER}/${VID}/source.mp4`;
 const MB = 1024 * 1024;
 
-function ctx(bytes: number, published: string[]): UploadContext {
+function ctx(bytes: number, published: string[], limit = 100 * MB): UploadContext {
   let status = "uploading";
   const storage: UploadStorage = {
     singlePart: true,
@@ -20,7 +20,7 @@ function ctx(bytes: number, published: string[]): UploadContext {
   return {
     storage,
     db: {
-      createUpload: async () => ({ videoId: VID, key: KEY }),
+      createUpload: async () => bytes > limit ? { error: "file_too_big" } : { videoId: VID, key: KEY },
       getVideo: async () => ({ id: VID, ownerId: USER, status, sourceKey: KEY, sourceBytes: bytes, sourceMime: "video/mp4" }),
       saveDetails: async () => null,
       finishUpload: async () => ((status = "uploaded"), null),
@@ -41,6 +41,10 @@ describe("built-in video storage", () => {
   it("refuses a video over 100 MB", async () => {
     const r = await signUpload({ title: "clip", bytes: 100 * MB + 1, mime: "video/mp4" }, ctx(100 * MB + 1, []));
     expect(r.status).toBe(413);
+  });
+  it("allows the higher account limit when the database approves it", async () => {
+    const r = await signUpload({ title: "clip", bytes: 150 * MB, mime: "video/mp4" }, ctx(150 * MB, [], 200 * MB));
+    expect(r.status).toBe(200);
   });
   it("publishes the video as soon as the upload finishes", async () => {
     const published: string[] = [];

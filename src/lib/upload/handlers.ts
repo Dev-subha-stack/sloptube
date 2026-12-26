@@ -6,6 +6,7 @@
 import {
   PART_SIZE,
   PART_URL_TTL_S,
+  SLOP_PLUS_UPLOAD_BYTES,
   detailsProblem,
   fileProblemCode,
   isUuid,
@@ -136,7 +137,8 @@ export async function signUpload(rawBody: unknown, ctx: UploadContext): Promise<
   const bytes = typeof body.bytes === "number" ? body.bytes : NaN;
   const mime = typeof body.mime === "string" ? body.mime : "";
   // Same checks as the browser and the database. The type is already decided, so no file name.
-  const problem = fileProblemCode({ name: "", type: mime, size: bytes });
+  // The database checks the signed-in account's individual limit in createUpload.
+  const problem = fileProblemCode({ name: "", type: mime, size: bytes }, SLOP_PLUS_UPLOAD_BYTES);
   if (problem) return fail(statusForCode(problem), problem);
   if (!title) return fail(400, "title_invalid");
 
