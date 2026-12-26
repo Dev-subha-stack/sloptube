@@ -13,14 +13,13 @@ import {
   detailsProblem,
   fileProblem,
   MAX_UPLOAD_BYTES,
-  SLOP_PLUS_UPLOAD_BYTES,
   titleFromFileName,
   uploadErrorText,
   videoTypeFor,
   type Details,
 } from "@/lib/upload/rules";
 
-export type UploadPhase = "idle" | "selected" | "compressing" | "checking" | "signing" | "uploading" | "finishing" | "done" | "failed";
+export type UploadPhase = "idle" | "compressing" | "checking" | "signing" | "uploading" | "finishing" | "done" | "failed";
 
 /** What the built-in compressor did to the picked file. */
 export type CompressInfo = { fraction: number; originalBytes: number; finalBytes: number | null; compressed: boolean | null; note: string | null };
@@ -45,8 +44,6 @@ type SignResponse = { videoId: string; uploadId: string; parts: SignedPart[]; pa
 type UploadState = {
   phase: UploadPhase;
   fileName: string;
-  selectedFile: File | null;
-  allowCompression: boolean;
   total: number;
   sent: number;
   speed: number;
@@ -64,8 +61,6 @@ type UploadState = {
   setThumb: (blob: Blob, url: string) => void;
   clearThumb: () => void;
   pick: (file: File) => void;
-  start: () => void;
-  setAllowCompression: (allowed: boolean) => void;
   setDetails: (patch: Partial<Details>) => void;
   setShortOn: (on: boolean) => void;
   cancel: () => Promise<void>;
@@ -97,8 +92,6 @@ async function postJson<T>(path: string, body: unknown, signal?: AbortSignal): P
 export const useUpload = create<UploadState>((set, get) => ({
   phase: "idle",
   fileName: "",
-  selectedFile: null,
-  allowCompression: false,
   total: 0,
   sent: 0,
   speed: 0,
@@ -126,18 +119,17 @@ export const useUpload = create<UploadState>((set, get) => ({
 
   pick(file) {
     if (running) return;
-    // Check the file locally. The account's size limit is checked when Upload is pressed.
+    // Size is checked after compression: a big file may well fit once squeezed.
     const problem = fileProblem({ name: file.name, type: file.type, size: Math.min(file.size, 1) });
     if (problem) {
       set({ notice: problem });
       return;
     }
-    get().clearThumb();
+    const controller = new AbortController();
+    running = { controller, videoId: null, uploadId: null };
     const details = { ...emptyDetails, title: titleFromFileName(file.name) };
     set({
-      phase: "selected",
-      selectedFile: file,
-      allowCompression: false,
+      phase: "compressing",
       compress: { ...emptyCompress, originalBytes: file.size },
       fileName: file.name,
       total: file.size,
@@ -146,7 +138,6 @@ export const useUpload = create<UploadState>((set, get) => ({
       details,
       videoId: null,
       watchUrl: null,
-      ready: false,
       error: null,
       notice: null,
       short: checkingShort,
@@ -158,57 +149,28 @@ export const useUpload = create<UploadState>((set, get) => ({
       const problem = shortProblem(shape);
       set({ short: { state: "ready", problem, on: problem === null } });
     });
-  },
-
-  setAllowCompression(allowed) {
-    if (get().phase === "selected") set({ allowCompression: allowed, notice: null });
-  },
-
-  start() {
-    const { selectedFile: file, details, allowCompression, phase } = get();
-    if (!file || phase !== "selected" || running) return;
-    const problem = detailsProblem(details);
-    if (problem) {
-      set({ notice: problem });
-      return;
-    }
-    const controller = new AbortController();
-    running = { controller, videoId: null, uploadId: null };
-    set({ phase: "checking", notice: null, error: null });
 
     void (async () => {
       const job = running!;
       try {
-        // Check the account limit before sending any video data.
+        // 1. The built-in compressor (always on).
         let lastPaint = 0;
         // Slop+ members get 200 MB; the database checks again when the upload starts.
         const cap = await supabase
           .rpc("slop_plus_status")
-          .then(({ data }) => (data ?? [])[0]?.active ? SLOP_PLUS_UPLOAD_BYTES : MAX_UPLOAD_BYTES, () => MAX_UPLOAD_BYTES);
+          .then(({ data }) => Number((data ?? [])[0]?.upload_limit_bytes) || MAX_UPLOAD_BYTES, () => MAX_UPLOAD_BYTES);
         const capText = `${Math.round(cap / (1024 * 1024))} MB`;
-        if (controller.signal.aborted) return;
-        if (file.size > cap && !allowCompression) {
-          running = null;
-          set({ phase: "selected", notice: `This file exceeds your ${capText} limit. Choose a smaller file or enable compression.` });
-          return;
-        }
-        let result: Awaited<ReturnType<typeof compressVideo>> = {
-          file, compressed: false, originalBytes: file.size, reason: "not_smaller",
-        };
-        if (allowCompression) {
-          set({ phase: "compressing" });
-          result = await compressVideo(file, {
-            limitBytes: cap,
-            signal: controller.signal,
-            onProgress: (fraction) => {
-              const now = Date.now();
-              if (now - lastPaint > 150 || fraction >= 1) {
-                lastPaint = now;
-                set({ compress: { ...get().compress, fraction } });
-              }
-            },
-          });
-        }
+        const result = await compressVideo(file, {
+          limitBytes: cap,
+          signal: controller.signal,
+          onProgress: (fraction) => {
+            const now = Date.now();
+            if (now - lastPaint > 150 || fraction >= 1) {
+              lastPaint = now;
+              set({ compress: { ...get().compress, fraction } });
+            }
+          },
+        });
         const upload = result.file;
         set({
           total: upload.size,
@@ -217,18 +179,18 @@ export const useUpload = create<UploadState>((set, get) => ({
             originalBytes: file.size,
             finalBytes: upload.size,
             compressed: result.compressed,
-            note: upload === file && file.size <= cap ? "Uploading the original file without compression." : result.compressed
+            note: result.compressed
               ? null
               : result.reason === "not_smaller"
                 ? "Your file was already smaller than the compressed version, so it is uploaded as it is."
                 : result.reason === "too_long"
                   ? `This video is too long to fit ${capText}, even compressed. Try a shorter clip.`
-                  : `This browser couldn't compress the video to fit ${capText}. Choose a smaller file.`,
+                  : `This browser can't compress video, so the original file is uploaded if it is under ${capText}. Chrome, Edge or Safari compress automatically.`,
           },
         });
         const sizeProblem = fileProblem(upload, cap);
         if (sizeProblem && !result.compressed && result.reason === "unsupported" && upload.size > cap) {
-          throw new Error(`This browser can't compress video. Choose a file under ${capText} or try another browser.`);
+          throw new Error(`This browser can't compress video and the file is over ${capText}. Open sloptube in Chrome, Edge or Safari and it compresses automatically.`);
         }
         if (sizeProblem) throw new Error(sizeProblem);
         const mime = videoTypeFor(upload)!;
@@ -306,7 +268,7 @@ export const useUpload = create<UploadState>((set, get) => ({
           controller.signal,
         );
         running = null;
-        set({ phase: "done", selectedFile: null, watchUrl: done.watchUrl, details: finalDetails, ready: done.status === "ready" });
+        set({ phase: "done", watchUrl: done.watchUrl, details: finalDetails, ready: done.status === "ready" });
         void applyThumb();
         // The "Upload as a Snip" box. Only a file that qualifies has a say;
         // the rest is decided by shape after processing either way.
@@ -344,7 +306,6 @@ export const useUpload = create<UploadState>((set, get) => ({
     const job = running;
     running = null;
     if (!job) return;
-    picks++;
     job.controller.abort();
     get().clearThumb();
     set({ ...initialView(), notice: "Upload cancelled." });
@@ -355,7 +316,6 @@ export const useUpload = create<UploadState>((set, get) => ({
 
   reset() {
     if (running) return;
-    picks++;
     get().clearThumb();
     set(initialView());
   },
@@ -384,8 +344,6 @@ function initialView() {
   return {
     phase: "idle" as const,
     fileName: "",
-    selectedFile: null,
-    allowCompression: false,
     total: 0,
     sent: 0,
     speed: 0,

@@ -148,7 +148,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">MP4 · MOV · WebM · MKV</span>
-        <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">100 MB (200 MB with Slop+)</span>
+        <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">Compressed to 100 MB (200 MB with Slop+)</span>
         <span className="rounded-full border border-divider bg-surface px-3 py-1.5 text-[11px] font-medium text-text-2">Up to {UPLOADS_PER_DAY} uploads / day</span>
       </div>
     </div>
@@ -267,9 +267,6 @@ function DetailsForm() {
   const fileName = useUpload((s) => s.fileName);
   const phase = useUpload((s) => s.phase);
   const thumb = useUpload((s) => s.thumb);
-  const file = useUpload((s) => s.selectedFile);
-  const allowCompression = useUpload((s) => s.allowCompression);
-  const setAllowCompression = useUpload((s) => s.setAllowCompression);
   const titleMissing = details.title.trim() === "";
 
   return (
@@ -353,11 +350,10 @@ function DetailsForm() {
           <div className="flex items-center justify-between gap-3 px-1 pb-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-3">Video preview</p>
             <span className="rounded-full bg-[color-mix(in_srgb,var(--link)_12%,transparent)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--link)]">
-              {phase === "selected" ? "Selected" : phase === "compressing" ? "Compressing" : phase === "finishing" ? "Finalizing" : "Uploading"}
+              {phase === "compressing" ? "Compressing" : phase === "finishing" ? "Finalizing" : "Uploading"}
             </span>
           </div>
           <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-black text-[13px] text-[#c7c7c7]">
-            {phase === "selected" && file ? <LocalVideoPreview file={file} /> : <>
             {thumb && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={thumb.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
@@ -365,7 +361,6 @@ function DetailsForm() {
             <span className="relative">
               {phase === "compressing" ? "Compressing video" : phase === "checking" ? "Checking video" : phase === "finishing" ? "Finishing up" : "Uploading video"}
             </span>
-            </>}
           </div>
           <div className="px-2 pb-1 pt-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-3">Filename</p>
@@ -373,44 +368,12 @@ function DetailsForm() {
           </div>
         </div>
         <div className="mt-4 rounded-xl border border-divider bg-[color-mix(in_srgb,var(--hover)_35%,transparent)] p-4">
-          <p className="text-[13px] font-semibold text-text">Video quality</p>
+          <p className="text-[13px] font-semibold text-text">Automatic compression</p>
           <p className="mt-1 text-[12px] leading-5 text-text-2">
-            By default, the original file uploads without compression when it fits your size limit. Some formats may need compression for browser playback.
+            Your video is compressed in your browser before upload. You can keep editing the details while it runs.
           </p>
-          {phase === "selected" && file && (
-            <label className="mt-3 flex items-start gap-2 text-[13px] text-text">
-              <input type="checkbox" checked={allowCompression} onChange={(e) => setAllowCompression(e.target.checked)} className="mt-1 accent-[var(--link)]" />
-              Compress before upload (may reduce quality)
-            </label>
-          )}
-          {file && <p className="mt-2 text-[12px] text-text-3">File size: {formatBytes(file.size)}</p>}
         </div>
       </aside>
-    </div>
-  );
-}
-
-function LocalVideoPreview({ file }: { file: File }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    const src = URL.createObjectURL(file);
-    setUrl(src);
-    return () => URL.revokeObjectURL(src);
-  }, [file]);
-  return url ? <video src={url} controls preload="metadata" className="h-full w-full object-contain" /> : null;
-}
-
-function SelectedFooter() {
-  const { start, reset, details, notice } = useUpload();
-  return (
-    <div>
-      {notice && <p role="alert" className="mb-3 text-[13px] text-[var(--error)]">{notice}</p>}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <button type="button" onClick={reset} className="btn-text">Change video</button>
-        <button type="button" onClick={start} disabled={!details.title.trim()} className="btn-blue !h-11 !rounded-lg !px-7 !normal-case" data-testid="start-upload">
-          Upload video
-        </button>
-      </div>
     </div>
   );
 }
@@ -642,10 +605,10 @@ export function Uploader({ configured, preview = false }: { configured: boolean;
       </div>
       <Card
         title={busy || phase === "done" ? title || "Upload videos" : "Upload videos"}
-        footer={busy ? <ProgressFooter /> : phase === "selected" ? <SelectedFooter /> : undefined}
+        footer={busy ? <ProgressFooter /> : undefined}
       >
         {phase === "idle" && <DropZone disabled={!configured && !preview} />}
-        {(busy || phase === "selected") && <DetailsForm />}
+        {busy && <DetailsForm />}
         {phase === "done" && <DoneView />}
         {phase === "failed" && <FailedView />}
       </Card>
