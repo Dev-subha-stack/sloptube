@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MAINTENANCE_NOTICE_END, MAINTENANCE_NOTICE_START, maintenanceNoticeLive } from "@/lib/announcements/maintenanceNotice";
+import { CampaignIcon } from "../icons";
 
 const DISMISSED_KEY = "sloptube-maintenance-2027-01-dismissed";
 const TITLE = "Our server is undergoing maintenance";
@@ -58,22 +58,23 @@ export function MaintenanceNotice() {
   if (!live) return null;
   return (
     <>
-      <section aria-label="Maintenance notice" className="border-b border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-        <div className="mx-auto flex max-w-[1400px] items-start gap-3 px-4 py-3 sm:items-center sm:px-6">
-          <Wrench aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 sm:mt-0" />
-          <p className="text-[13px] leading-5 sm:text-[14px]">
-            <strong>{TITLE}.</strong> {MESSAGE}
+      <section aria-label="Maintenance notice" className="announce-banner border-b border-divider bg-surface">
+        <div className="mx-auto flex max-w-[1400px] items-start gap-3 px-4 py-2.5 sm:items-center sm:px-6">
+          <CampaignIcon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--link)] sm:mt-0" />
+          <p className="min-w-0 flex-1 text-[13px] leading-5 text-text">
+            <span className="mr-2 rounded-[2px] bg-[var(--hover)] px-1.5 py-0.5 text-[11px] font-medium uppercase text-text-2">Maintenance</span>
+            <span className="font-medium">{TITLE}</span><span className="text-text-2"> · {MESSAGE}</span>
           </p>
         </div>
       </section>
       <Dialog open={popupOpen} onOpenChange={changePopup}>
-        <DialogContent className="z-[100] max-w-[440px]" onCloseAutoFocus={(event) => event.preventDefault()}>
-          <DialogHeader>
-            <Wrench aria-hidden="true" className="mb-2 h-6 w-6 text-amber-600 dark:text-amber-400" />
-            <DialogTitle>{TITLE}</DialogTitle>
-            <DialogDescription>{MESSAGE}</DialogDescription>
+        <DialogContent className="z-[100] max-w-[560px] gap-0 rounded-2xl border-0 bg-surface p-5 shadow-2xl sm:rounded-2xl sm:p-6" onCloseAutoFocus={(event) => event.preventDefault()}>
+          <DialogHeader className="space-y-0 text-left">
+            <span className="w-fit rounded-[2px] bg-[var(--hover)] px-1.5 py-0.5 text-[11px] font-medium uppercase text-text-2">Maintenance</span>
+            <DialogTitle className="mt-2 text-[20px] font-medium leading-7 tracking-normal text-text">{TITLE}</DialogTitle>
+            <DialogDescription className="mt-2 text-[14px] leading-6 text-text-2">{MESSAGE}</DialogDescription>
           </DialogHeader>
-          <button type="button" className="btn-blue justify-self-end" onClick={() => changePopup(false)}>
+          <button type="button" className="btn-blue mt-5 justify-self-end" onClick={() => changePopup(false)}>
             Got it
           </button>
         </DialogContent>
