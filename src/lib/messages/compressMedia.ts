@@ -1,17 +1,15 @@
 "use client";
 
-// The chat attachment compressor: pictures are resized and re-saved as WebP,
-// videos go through the same built-in video compressor as uploads with the
-// chat limit. GIFs are sent as they are (re-saving would stop them moving).
+// Attachments up to 50 MB go straight to upload. Larger pictures and videos
+// use the fast chat preset. GIFs stay animated and are never re-encoded.
 
-import { DM_MEDIA_MAX_BYTES, chatImagePlan } from "./rules";
-import { keepChatOriginal } from "./chatCompressionPlan";
+import { CHAT_COMPRESS_THRESHOLD_BYTES, DM_MEDIA_MAX_BYTES, chatImagePlan } from "./rules";
 
 async function compressImage(file: File): Promise<File> {
   let bitmap: ImageBitmap | undefined;
   try {
     bitmap = await createImageBitmap(file);
-    const plan = chatImagePlan(bitmap.width, bitmap.height);
+    const plan = chatImagePlan(bitmap.width, bitmap.height, 1600);
     const canvas = document.createElement("canvas");
     canvas.width = plan.width;
     canvas.height = plan.height;
@@ -20,7 +18,7 @@ async function compressImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, plan.width, plan.height);
     bitmap.close();
     bitmap = undefined;
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.8));
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.75));
     if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
   } catch {
@@ -35,7 +33,19 @@ export async function compressChatMedia(
   file: File,
   onProgress?: (fraction: number) => void,
 ): Promise<File> {
-  if (keepChatOriginal(file)) return file;
+  if (file.size <= CHAT_COMPRESS_THRESHOLD_BYTES) {
+    if (file.type === "video/quicktime") {
+      try {
+        const { remuxChatVideo } = await import("./remuxChatVideo");
+        return await remuxChatVideo(file);
+      } catch {
+        return file;
+      }
+    }
+    return file;
+  }
+  // Canvas conversion would flatten animated GIFs.
+  if (file.type === "image/gif") return file;
   if (file.type.startsWith("image/")) return compressImage(file);
   if (file.type.startsWith("video/")) {
     try {

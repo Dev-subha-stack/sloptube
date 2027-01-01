@@ -42,10 +42,10 @@ describe("hashtags and GIFs in text", () => {
 });
 
 describe("message attachments", () => {
-  it("takes pictures, GIFs and videos up to 25 MB", () => {
+  it("takes pictures, GIFs and videos up to 50 MB", () => {
     expect(dmMedia({ type: "image/gif", size: 1000 })).toMatchObject({ ok: true, kind: "image", ext: "gif" });
-    expect(dmMedia({ type: "video/mp4", size: 25 * 1024 * 1024 })).toMatchObject({ ok: true, kind: "video" });
-    expect(dmMedia({ type: "video/mp4", size: 25 * 1024 * 1024 + 1 }).ok).toBe(false);
+    expect(dmMedia({ type: "video/mp4", size: 50 * 1024 * 1024 })).toMatchObject({ ok: true, kind: "video" });
+    expect(dmMedia({ type: "video/mp4", size: 50 * 1024 * 1024 + 1 }).ok).toBe(false);
     expect(dmMedia({ type: "application/pdf", size: 10 }).ok).toBe(false);
   });
   it("lets an attachment go without text, but not an empty message", () => {

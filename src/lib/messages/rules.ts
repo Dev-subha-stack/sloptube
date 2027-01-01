@@ -86,7 +86,8 @@ export function gifProblem(file: { type: string; size: number }): string | null 
   return null;
 }
 
-export const DM_MEDIA_MAX_BYTES = 25 * 1024 * 1024;
+export const DM_MEDIA_MAX_BYTES = 50 * 1024 * 1024;
+export const CHAT_COMPRESS_THRESHOLD_BYTES = DM_MEDIA_MAX_BYTES;
 const DM_MEDIA: Record<string, { kind: "image" | "video"; ext: string }> = {
   "image/png": { kind: "image", ext: "png" },
   "image/jpeg": { kind: "image", ext: "jpg" },
@@ -98,9 +99,10 @@ const DM_MEDIA: Record<string, { kind: "image" | "video"; ext: string }> = {
 
 /** What a message attachment is (picture or video), or why it can't be sent. */
 export function dmMedia(file: { type: string; size: number }): { ok: true; kind: "image" | "video"; ext: string } | { ok: false; error: string } {
+  if (file.type === "video/quicktime") return { ok: false, error: "This MOV could not be converted. Choose an MP4 or WebM file." };
   const m = DM_MEDIA[file.type];
   if (!m) return { ok: false, error: "Attach a picture (PNG, JPG, WebP, GIF) or a video (MP4, WebM)." };
-  if (file.size > DM_MEDIA_MAX_BYTES) return { ok: false, error: "Attachments can be up to 25 MB." };
+  if (file.size > DM_MEDIA_MAX_BYTES) return { ok: false, error: "Attachments can be up to 50 MB." };
   return { ok: true, ...m };
 }
 
@@ -121,13 +123,13 @@ export function mentionQuery(text: string): string | null {
   return m ? (m[1] ?? "").toLowerCase() : null;
 }
 
-/** The biggest original that may be picked; the compressor then has to bring it under the 25 MB limit. */
+/** The biggest original that may be picked before compression. */
 export const CHAT_PICK_MAX_BYTES = 300 * 1024 * 1024;
 
 /** Why this file can't be picked as a chat attachment, or null. Pictures and videos are made smaller before sending. */
 export function chatMediaPick(file: { type: string; size: number }): string | null {
   if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) && !/^video\/(mp4|webm|quicktime)$/.test(file.type)) return "Attach a picture (PNG, JPG, WebP, GIF) or a video.";
-  if (file.type === "image/gif" && file.size > DM_MEDIA_MAX_BYTES) return "GIFs can be up to 25 MB.";
+  if (file.type === "image/gif" && file.size > DM_MEDIA_MAX_BYTES) return "GIFs can be up to 50 MB.";
   if (file.size > CHAT_PICK_MAX_BYTES) return "That file is too big to attach.";
   return null;
 }

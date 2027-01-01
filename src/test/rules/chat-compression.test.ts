@@ -1,24 +1,34 @@
 import { describe, expect, it, vi } from "vitest";
-import { keepChatOriginal, planChatCompression } from "@/lib/messages/chatCompressionPlan";
+import { planChatCompression } from "@/lib/messages/chatCompressionPlan";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
+import { CHAT_COMPRESS_THRESHOLD_BYTES, chatMediaPick, dmMedia } from "@/lib/messages/rules";
 
 const MB = 1024 * 1024;
 
 describe("fast chat compression", () => {
-  it("sends small supported files and GIFs without decoding", async () => {
-    const decode = vi.fn();
+  it("sends files up to 50 MB without decoding and attempts compression above it", async () => {
+    const decode = vi.fn().mockRejectedValue(new Error("test decode"));
     vi.stubGlobal("createImageBitmap", decode);
     try {
       const file = new File(["image"], "photo.jpg", { type: "image/jpeg" });
+      Object.defineProperty(file, "size", { value: CHAT_COMPRESS_THRESHOLD_BYTES });
       expect(await compressChatMedia(file)).toBe(file);
       expect(decode).not.toHaveBeenCalled();
-      expect(keepChatOriginal({ type: "video/mp4", size: 8 * MB })).toBe(true);
-      expect(keepChatOriginal({ type: "video/webm", size: 8 * MB + 1 })).toBe(false);
-      expect(keepChatOriginal({ type: "video/quicktime", size: 1000 })).toBe(false);
-      expect(keepChatOriginal({ type: "image/gif", size: 10 * MB })).toBe(true);
+      const large = new File(["image"], "photo.jpg", { type: "image/jpeg" });
+      Object.defineProperty(large, "size", { value: CHAT_COMPRESS_THRESHOLD_BYTES + 1 });
+      await compressChatMedia(large);
+      expect(decode).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("accepts attachments through 50 MB and rejects larger results", () => {
+    expect(dmMedia({ type: "video/mp4", size: 50 * MB }).ok).toBe(true);
+    expect(dmMedia({ type: "video/mp4", size: 50 * MB + 1 }).ok).toBe(false);
+    expect(chatMediaPick({ type: "image/gif", size: 50 * MB })).toBeNull();
+    expect(chatMediaPick({ type: "image/gif", size: 50 * MB + 1 })).not.toBeNull();
+    expect(chatMediaPick({ type: "video/mp4", size: 100 * MB })).toBeNull();
   });
 
   it("caps landscape and portrait video work without upscaling", () => {
@@ -31,11 +41,11 @@ describe("fast chat compression", () => {
       25 * MB,
     );
     const small = planChatCompression({ width: 640, height: 360, fps: 24, durationS: 10 }, 25 * MB);
-    expect(landscape.width).toBeLessThanOrEqual(1280);
-    expect(landscape.height).toBeLessThanOrEqual(720);
-    expect(landscape.frameRate).toBe(30);
-    expect(portrait.width).toBeLessThanOrEqual(720);
-    expect(portrait.height).toBeLessThanOrEqual(1280);
+    expect(landscape.width).toBeLessThanOrEqual(960);
+    expect(landscape.height).toBeLessThanOrEqual(540);
+    expect(landscape.frameRate).toBe(24);
+    expect(portrait.width).toBeLessThanOrEqual(540);
+    expect(portrait.height).toBeLessThanOrEqual(960);
     expect(small.width).toBeLessThanOrEqual(640);
     expect(small.height).toBeLessThanOrEqual(360);
     expect(small.frameRate).toBe(24);

@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
+import { CHAT_COMPRESS_THRESHOLD_BYTES } from "@/lib/messages/rules";
 import { usePresence, type GroupPresence } from "@/lib/messages/usePresence";
 import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
@@ -265,8 +266,9 @@ function GroupsContent() {
     if (!user || !group || sending || (!body && !attachment)) return;
     let media: { media_path: string; media_type: "image" | "video" } | null = null;
     if (attachment) {
-      setSending("Making the attachment smaller...");
-      const file = await compressChatMedia(attachment, (f) => setSending(`Making the attachment smaller... ${Math.round(f * 100)}%`));
+      const compressing = attachment.size > CHAT_COMPRESS_THRESHOLD_BYTES;
+      setSending(compressing ? "Making the attachment smaller..." : "Preparing attachment...");
+      const file = await compressChatMedia(attachment, compressing ? (f) => setSending(`Making the attachment smaller... ${Math.round(f * 100)}%`) : undefined);
       const kind = dmMedia(file);
       if (!kind.ok) {
         setSending(null);

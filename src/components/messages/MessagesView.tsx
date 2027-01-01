@@ -13,6 +13,7 @@ import { ChatMedia } from "./ChatMedia";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { TypingIndicator } from "./TypingIndicator";
 import { compressChatMedia } from "@/lib/messages/compressMedia";
+import { CHAT_COMPRESS_THRESHOLD_BYTES } from "@/lib/messages/rules";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -910,8 +911,9 @@ function MessagesContent() {
     setError(null);
     let media: { media_path: string; media_type: "image" | "video" } | null = null;
     if (attachment) {
-      setStatus("Making the attachment smaller...");
-      const file = await compressChatMedia(attachment, (f) => setStatus(`Making the attachment smaller... ${Math.round(f * 100)}%`));
+      const compressing = attachment.size > CHAT_COMPRESS_THRESHOLD_BYTES;
+      setStatus(compressing ? "Making the attachment smaller..." : "Preparing attachment...");
+      const file = await compressChatMedia(attachment, compressing ? (f) => setStatus(`Making the attachment smaller... ${Math.round(f * 100)}%`) : undefined);
       setStatus("Sending...");
       const kind = dmMedia(file);
       if (!kind.ok) {
