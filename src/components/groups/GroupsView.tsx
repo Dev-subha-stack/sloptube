@@ -10,10 +10,11 @@ import { EmojiPicker, EmojiProvider } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerms } from "@/lib/store/perms";
 import { useSession } from "@/lib/store/session";
-import { compressChatMedia } from "@/lib/messages/compressMedia";
-import { CHAT_COMPRESS_THRESHOLD_BYTES } from "@/lib/messages/rules";
+import { useChatDraft, useChatOutbox } from "@/lib/messages/chatOutbox";
+import { uploadChatMedia, removeChatMedia } from "@/lib/messages/uploadChatMedia";
+import { ChatOutboxStatus } from "@/components/messages/ChatOutboxStatus";
 import { usePresence, type GroupPresence } from "@/lib/messages/usePresence";
-import { canSendGroupMedia, chatMediaPick, dmMedia, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
+import { canSendGroupMedia, chatMediaPick, groupErrorText, mentionQuery, replySnippet } from "@/lib/messages/rules";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
 import { GroupMessage, type GroupMsg as Msg, type GroupQuote } from "./GroupMessage";
 import { TypingIndicator } from "@/components/messages/TypingIndicator";
@@ -38,6 +39,15 @@ function GroupsContent() {
   const params = useSearchParams();
   const g = params.get("g");
   const openId = g && UUID.test(g) ? g : null;
+  const scope = user && openId ? `group:${user.id}:${openId}` : null;
+  const { draft, setDraft, attachment, setAttachment, replyId, setReplyId, clearDraft } = useChatDraft(scope);
+  const openRef = useRef<string | null>(openId);
+  const mounted = useRef(false);
+  openRef.current = openId;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const inviteCode = params.get("invite");
   const browsing = params.get("browse") !== null;
   const setOpenId = (id: string | null) => router.push(id ? `/groups?g=${id}` : "/groups", { scroll: false });
@@ -45,7 +55,6 @@ function GroupsContent() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
-  const [draft, setDraft] = useState("");
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newPublic, setNewPublic] = useState(false);
@@ -61,11 +70,8 @@ function GroupsContent() {
   const [addName, setAddName] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [replyId, setReplyId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [slopPlus, setSlopPlus] = useState(false);
-  const [attachment, setAttachment] = useState<File | null>(null);
-  const [sending, setSending] = useState<string | null>(null);
   const [groupSearch, setGroupSearch] = useState("");
   const [threadSearch, setThreadSearch] = useState("");
   const [showThreadSearch, setShowThreadSearch] = useState(false);
@@ -109,6 +115,7 @@ function GroupsContent() {
         .limit(100),
       supabase.from("group_chat_members").select("user_id, role, profile:profiles!group_chat_members_user_id_fkey(username, display_name)").eq("group_id", openId),
     ]);
+    if (openRef.current !== openId) return;
     setMsgs(((m.data ?? []) as unknown as Msg[]).reverse());
     setMembers((mem.data ?? []) as unknown as Member[]);
   }, [openId]);
@@ -116,9 +123,7 @@ function GroupsContent() {
   useEffect(() => {
     setMsgs([]);
     setSettings(false);
-    setReplyId(null);
     setActiveId(null);
-    setAttachment(null);
     setInvite(null);
     setNote(null);
     setThreadSearch("");
@@ -260,42 +265,27 @@ function GroupsContent() {
     }
   }
 
-  async function send(e: FormEvent) {
+  function send(e: FormEvent) {
     e.preventDefault();
     const body = draft.trim();
-    if (!user || !group || sending || (!body && !attachment)) return;
-    let media: { media_path: string; media_type: "image" | "video" } | null = null;
-    if (attachment) {
-      const compressing = attachment.size > CHAT_COMPRESS_THRESHOLD_BYTES;
-      setSending(compressing ? "Making the attachment smaller..." : "Preparing attachment...");
-      const file = await compressChatMedia(attachment, compressing ? (f) => setSending(`Making the attachment smaller... ${Math.round(f * 100)}%`) : undefined);
-      const kind = dmMedia(file);
-      if (!kind.ok) {
-        setSending(null);
-        return setNote(kind.error);
-      }
-      setSending("Sending...");
-      const path = `${group.id}/${user.id}/${Date.now()}.${kind.ext}`;
-      const up = await supabase.storage.from("group-media").upload(path, file, { contentType: file.type });
-      if (up.error) {
-        setSending(null);
-        return setNote(mediaOk ? "The attachment could not be uploaded. Try again." : MEDIA_LOCKED);
-      }
-      media = { media_path: path, media_type: kind.kind };
-    }
-    setDraft("");
-    const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body, reply_to: replyId, ...(media ?? {}) });
-    setSending(null);
-    if (error) {
-      setDraft(body);
-      if (media) void supabase.storage.from("group-media").remove([media.media_path]);
-      const text = groupErrorText(error.message);
-      return setNote(text.startsWith("That didn't work") ? "The message didn't send. Try again." : text);
-    }
+    if (!user || !group || !scope || (!body && !attachment)) return;
+    clearDraft();
     setNote(null);
-    setReplyId(null);
-    setAttachment(null);
-    void loadChat();
+    useChatOutbox.getState().enqueue(scope, body || attachment?.name || "Message", async (report) => {
+      const media = await uploadChatMedia(attachment, "group-media", `${group.id}/${user.id}`, report);
+      try {
+        report("Sending...");
+        const { error } = await supabase.from("group_chat_messages").insert({ group_id: group.id, sender_id: user.id, body, reply_to: replyId, ...(media ?? {}) });
+        if (error) {
+          const text = groupErrorText(error.message);
+          throw new Error(text.startsWith("That didn't work") ? "The message didn't send. Try again." : text);
+        }
+        if (mounted.current && openRef.current === group.id) void loadChat();
+      } catch (error) {
+        removeChatMedia("group-media", media);
+        throw error;
+      }
+    });
   }
 
   const byId = new Map(msgs.map((x) => [x.id, x]));
@@ -783,7 +773,8 @@ function GroupsContent() {
                     );
                   })}
                 </div>
-                {(note || sending) && <p className={`px-4 pb-1 text-[13px] ${sending ? "text-text-2" : "text-[var(--error)]"}`} role={sending ? "status" : "alert"}>{sending ?? note}</p>}
+                {note && <p className="px-4 pb-1 text-[13px] text-[var(--error)]" role="alert">{note}</p>}
+                <ChatOutboxStatus scope={scope} />
                 {replying && (
                   <div className="anim-in flex shrink-0 items-center gap-3 border-t border-divider bg-[var(--hover)] px-3 py-2 sm:px-4" data-group-replying>
                     <button type="button" onClick={() => replying.found && jumpTo(replying.id)} className="min-w-0 flex-1 rounded-[8px] border-l-4 bg-surface px-3 py-1.5 text-left" style={{ borderColor: group.theme_color }}>
@@ -858,7 +849,7 @@ function GroupsContent() {
                     aria-label="Message"
                     className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none transition-[border-color,box-shadow] focus:border-[var(--focus)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--focus)_12%,transparent)]"
                   />
-                  <button type="submit" aria-label="Send message" title="Send message" disabled={Boolean(sending) || (!draft.trim() && !attachment)} className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ backgroundColor: group.theme_color }} data-group-send>
+                  <button type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() && !attachment} className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ backgroundColor: group.theme_color }} data-group-send>
                     <SendIcon className="h-5 w-5" />
                   </button>
                 </form>

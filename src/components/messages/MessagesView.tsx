@@ -12,12 +12,13 @@ import { GifButton } from "@/components/GifButton";
 import { ChatMedia } from "./ChatMedia";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { TypingIndicator } from "./TypingIndicator";
-import { compressChatMedia } from "@/lib/messages/compressMedia";
-import { CHAT_COMPRESS_THRESHOLD_BYTES } from "@/lib/messages/rules";
+import { useChatDraft, useChatOutbox } from "@/lib/messages/chatOutbox";
+import { uploadChatMedia, removeChatMedia } from "@/lib/messages/uploadChatMedia";
+import { ChatOutboxStatus } from "./ChatOutboxStatus";
 import { usePresence, type DmPresence } from "@/lib/messages/usePresence";
 import { EmojiPicker, EmojiProvider, EmojiText } from "@/components/emojis/EmojiContext";
 import { supabase } from "@/integrations/supabase/client";
-import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, chatMediaPick, dmErrorText, dmMedia, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
+import { DM_MAX, DM_REACTIONS, REPLY_SWIPE_PX, chatMediaPick, dmErrorText, dmProblem, dmSendProblem, nextReaction, reactionChips, replySnippet } from "@/lib/messages/rules";
 import { useDmUnread } from "@/lib/store/dms";
 import { useSession } from "@/lib/store/session";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
@@ -695,19 +696,17 @@ function MessagesContent() {
   const params = useSearchParams();
   const to = params.get("to");
   const otherId = to && UUID.test(to) ? to : null;
+  const scope = me && otherId ? `dm:${me.id}:${otherId}` : null;
+  const { draft, setDraft, attachment, setAttachment, replyId, setReplyId, clearDraft } = useChatDraft(scope);
   const refreshBadge = useDmUnread((s) => s.refresh);
 
   const [convos, setConvos] = useState<Conversation[] | null>(null);
   const [other, setOther] = useState<Person | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
-  const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [replyId, setReplyId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
-  const [attachment, setAttachment] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   const [conversationQuery, setConversationQuery] = useState("");
@@ -730,7 +729,12 @@ function MessagesContent() {
   const thread = useRef<HTMLDivElement>(null);
   const preserveScroll = useRef(false);
   const otherRef = useRef<string | null>(null);
+  const mounted = useRef(false);
   otherRef.current = otherId;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!me?.id) {
@@ -811,8 +815,6 @@ function MessagesContent() {
     setOther(null);
     setError(null);
     setActiveId(null);
-    setReplyId(null);
-    setAttachment(null);
     setHasMore(false);
     setLoadingOlder(false);
     setThreadSearch("");
@@ -902,50 +904,31 @@ function MessagesContent() {
     list.scrollTop = list.scrollHeight;
   }, [messages?.length]);
 
-  async function send(e: FormEvent) {
+  function send(e: FormEvent) {
     e.preventDefault();
-    if (!me || !otherId || sending) return;
+    if (!me || !otherId || !scope) return;
     const problem = dmSendProblem(draft, attachment !== null);
     if (problem) return setError(problem);
-    setSending(true);
     setError(null);
-    let media: { media_path: string; media_type: "image" | "video" } | null = null;
-    if (attachment) {
-      const compressing = attachment.size > CHAT_COMPRESS_THRESHOLD_BYTES;
-      setStatus(compressing ? "Making the attachment smaller..." : "Preparing attachment...");
-      const file = await compressChatMedia(attachment, compressing ? (f) => setStatus(`Making the attachment smaller... ${Math.round(f * 100)}%`) : undefined);
-      setStatus("Sending...");
-      const kind = dmMedia(file);
-      if (!kind.ok) {
-        setSending(false);
-        setStatus(null);
-        return setError(kind.error);
+    const body = draft.trim();
+    clearDraft();
+    useChatOutbox.getState().enqueue(scope, body || attachment?.name || "Message", async (report) => {
+      const media = await uploadChatMedia(attachment, "dm-media", me.id, report);
+      try {
+        report("Sending...");
+        const { data, error } = await supabase.from("direct_messages")
+          .insert({ sender_id: me.id, recipient_id: otherId, body, reply_to: replyId, ...(media ?? {}) })
+          .select(MESSAGE_COLUMNS).single();
+        if (error) throw new Error(dmErrorText(error.message));
+        if (mounted.current && otherRef.current === otherId && data) {
+          setMessages((list) => list && !list.some((x) => x.id === (data as Message).id) ? [...list, data as Message] : list);
+        }
+        if (mounted.current) void loadConvos();
+      } catch (error) {
+        removeChatMedia("dm-media", media);
+        throw error;
       }
-      const path = `${me.id}/${Date.now()}.${kind.ext}`;
-      const up = await supabase.storage.from("dm-media").upload(path, file, { contentType: file.type });
-      if (up.error) {
-        setSending(false);
-        setStatus(null);
-        return setError("The attachment could not be uploaded. Try again.");
-      }
-      media = { media_path: path, media_type: kind.kind };
-    }
-    const { data, error: err } = await supabase
-      .from("direct_messages")
-      .insert({ sender_id: me.id, recipient_id: otherId, body: draft.trim(), reply_to: replyId, ...(media ?? {}) })
-      .select(MESSAGE_COLUMNS)
-      .single();
-    setSending(false);
-    setStatus(null);
-    if (err) {
-      if (media) void supabase.storage.from("dm-media").remove([media.media_path]);
-      return setError(dmErrorText(err.message));
-    }
-    setDraft("");
-    setAttachment(null);
-    setReplyId(null);
-    setMessages((list) => (list && data && !list.some((x) => x.id === (data as Message).id) ? [...list, data as Message] : list));
-    void loadConvos();
+    });
   }
 
   if (loaded && !me) {
@@ -1201,6 +1184,7 @@ function MessagesContent() {
                 );
               })}
             </div>
+            <ChatOutboxStatus scope={scope} />
             {replying && (
               <div className="anim-in flex shrink-0 items-center gap-3 border-t border-divider bg-[var(--hover)] px-3 py-2 sm:px-4" data-dm-replying>
                 <ReplyIcon className="h-5 w-5 shrink-0 text-icon" />
@@ -1268,7 +1252,7 @@ function MessagesContent() {
                 data-dm-composer
                 className="max-h-32 min-h-10 flex-1 resize-none rounded-[20px] border border-[var(--input-border)] bg-transparent px-4 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]"
               />
-              <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send" className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white transition-transform hover:scale-[1.03] disabled:opacity-40">
+              <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send" className="dm-send-button press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--link)] text-white transition-transform hover:scale-[1.03] disabled:opacity-40">
                 <SendIcon className="h-5 w-5" />
               </button>
             </form>
