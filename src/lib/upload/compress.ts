@@ -7,6 +7,7 @@
 // encode video at all, or the result would be bigger than the original.
 
 import { PLATFORM_LIMIT_BYTES, planCompression, type CompressPlan } from "./compressPlan";
+import { planChatCompression } from "../messages/chatCompressionPlan";
 
 export type CompressResult = {
   file: File;
@@ -34,17 +35,20 @@ function outputName(name: string): string {
  */
 export async function compressVideo(
   file: File,
-  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void; limitBytes?: number } = {},
+  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void; limitBytes?: number; profile?: "chat" } = {},
 ): Promise<CompressResult> {
   const cap = opts.limitBytes ?? PLATFORM_LIMIT_BYTES;
   let limit = cap;
   let last: CompressResult | null = null;
-  const maxAttempts = 5;
+  const maxAttempts = opts.profile === "chat" ? 2 : 5;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const result = await compressOnce(file, limit, {
       signal: opts.signal,
+      profile: opts.profile,
       // Keep progress moving forward when a difficult video needs another encode.
-      onProgress: (fraction) => opts.onProgress?.((attempt + fraction) / maxAttempts),
+      onProgress: (fraction) => opts.onProgress?.(opts.profile === "chat"
+        ? attempt === 0 ? fraction * 0.9 : 0.9 + fraction * 0.1
+        : (attempt + fraction) / maxAttempts),
     });
     last = result;
     if (!result.compressed || result.file.size <= cap) return result;
@@ -58,7 +62,7 @@ export async function compressVideo(
 async function compressOnce(
   file: File,
   limitBytes: number,
-  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void } = {},
+  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void; profile?: "chat" } = {},
 ): Promise<CompressResult> {
   const keep = (reason: CompressResult["reason"]): CompressResult => ({ file, compressed: false, originalBytes: file.size, reason });
   if (typeof window === "undefined" || typeof (window as { VideoEncoder?: unknown }).VideoEncoder === "undefined") {
@@ -71,15 +75,20 @@ async function compressOnce(
     const videoTrack = await input.getPrimaryVideoTrack();
     if (!videoTrack) return keep("failed");
     const audioTrack = await input.getPrimaryAudioTrack();
-    const durationS = await input.computeDuration();
+    const durationS = opts.profile === "chat"
+      ? (await input.getDurationFromMetadata()) ?? (await input.computeDuration())
+      : await input.computeDuration();
     let fps: number | null = null;
-    try {
-      const stats = await videoTrack.computePacketStats(120);
-      fps = stats.averagePacketRate || null;
-    } catch {
-      fps = null;
+    if (opts.profile !== "chat") {
+      try {
+        const stats = await videoTrack.computePacketStats(120);
+        fps = stats.averagePacketRate || null;
+      } catch {
+        fps = null;
+      }
     }
-    const plan = planCompression({
+    const planner = opts.profile === "chat" ? planChatCompression : planCompression;
+    const plan = planner({
       width: videoTrack.displayWidth,
       height: videoTrack.displayHeight,
       fps,
@@ -93,7 +102,9 @@ async function compressOnce(
       bitrate: plan.videoBitrate,
     });
     if (!codec) return keep("unsupported");
-    const audioCodec = audioTrack
+    // Chat can copy an existing AAC track into MP4 without running an audio encoder.
+    const copyChatAudio = opts.profile === "chat" && audioTrack && (await audioTrack.getCodec()) === "aac";
+    const audioCodec = audioTrack && !copyChatAudio
       ? await mb.getFirstEncodableAudioCodec(["aac", "opus"], {
           numberOfChannels: Math.min(2, audioTrack.numberOfChannels || 2),
           sampleRate: 48000,
@@ -114,15 +125,17 @@ async function compressOnce(
         frameRate: plan.frameRate,
         codec,
         bitrate: plan.videoBitrate,
-        keyFrameInterval: 2,
+        keyFrameInterval: opts.profile === "chat" ? 4 : 2,
         hardwareAcceleration: "no-preference",
         forceTranscode: true,
       },
-      audio: audioCodec
-        ? { codec: audioCodec, bitrate: plan.audioBitrate, numberOfChannels: Math.min(2, audioTrack!.numberOfChannels || 2), sampleRate: 48000, forceTranscode: true }
+      audio: copyChatAudio ? {} : audioCodec
+        ? { codec: audioCodec, bitrate: plan.audioBitrate, numberOfChannels: Math.min(2, audioTrack!.numberOfChannels || 2), sampleRate: 48000, forceTranscode: opts.profile !== "chat" }
         : { discard: true },
     });
-    if (!conversion.isValid) return keep("unsupported");
+    if (!conversion.isValid || (opts.profile === "chat" && audioTrack && !conversion.utilizedTracks.includes(audioTrack))) {
+      return keep("unsupported");
+    }
 
     const onAbort = () => void conversion.cancel();
     opts.signal?.addEventListener("abort", onAbort, { once: true });
@@ -136,7 +149,7 @@ async function compressOnce(
 
     const buffer = target.buffer;
     if (!buffer || buffer.byteLength === 0) return keep("failed");
-    if (buffer.byteLength >= file.size && file.size <= limitBytes) return { ...keep("not_smaller"), plan };
+    if (buffer.byteLength >= file.size && file.size <= limitBytes && !(opts.profile === "chat" && file.type === "video/quicktime")) return { ...keep("not_smaller"), plan };
     const out = new File([buffer], outputName(file.name), { type: "video/mp4" });
     return { file: out, compressed: true, originalBytes: file.size, plan };
   } catch (err) {
