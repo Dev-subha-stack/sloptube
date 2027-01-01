@@ -22,7 +22,6 @@ import { appearanceScript } from "@/lib/appearance";
 import { getSessionState } from "@/functions/session.functions";
 import { Guide } from "@/components/Guide";
 import { AnnouncementBanner } from "@/components/announcements/AnnouncementBanner";
-import { MaintenanceNotice } from "@/components/announcements/MaintenanceNotice";
 import { SessionExtras } from "@/components/moderation/SessionExtras";
 import { OnboardingGuard } from "@/components/OnboardingGuard";
 import { FlagPanel } from "@/components/flags/FlagPanel";
@@ -179,7 +178,6 @@ function RootComponent() {
               Skip to content
             </a>
             <TopBar />
-            <MaintenanceNotice />
             <AnnouncementBanner />
             <SessionExtras />
             <ExternalLinkGuard />
