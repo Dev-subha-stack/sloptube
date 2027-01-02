@@ -11,6 +11,7 @@ import { formatDate, timeAgo } from "@/lib/watch/format";
 import { TicketThread, type Ticket } from "@/components/support/SupportView";
 import { card } from "./AdminShell";
 import { deleteStaffApplication } from "@/functions/admin.functions";
+import { matchesStaffSearch, STAFF_OPENINGS } from "@/lib/staff/hiring";
 
 const field = "mt-1 block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
 const label = "block text-[13px] text-text-2";
@@ -598,6 +599,19 @@ export function AdminApplications() {
   const [note, setNote] = useState<Note>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [reverting, setReverting] = useState<string | null>(null);
+  const [template, setTemplate] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const shown = rows.filter((a) => (statusFilter === "all" || a.status === statusFilter) &&
+    matchesStaffSearch(search, a.applicant?.username, a.status, a.reviewer_notes));
+
+  function useOpeningTemplate() {
+    const opening = STAFF_OPENINGS.find((item) => item.title === template);
+    if (!opening || !cfg) return;
+    setCfg({ ...cfg, mode: "native", title: `${opening.title} applications`, description: opening.description });
+    setQuestions(opening.questions.join("\n"));
+    setNote({ ok: true, text: "Template loaded. Edit the details and save when ready." });
+  }
 
   const refresh = useCallback(async () => {
     const [c, a] = await Promise.all([
@@ -683,6 +697,17 @@ export function AdminApplications() {
   return (
     <div data-admin-applications>
       <form onSubmit={save} className={`${card} p-4`}>
+        <div className="mb-4 rounded-lg border border-divider p-3">
+          <h2 className="text-[15px] font-medium text-text">Hiring templates</h2>
+          <p className="mt-1 text-[13px] text-text-2">Choose the position you are hiring for, then customize its description and questions. One opening is published at a time.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <select aria-label="Position template" value={template} onChange={(e) => setTemplate(e.target.value)} className={`${field} !mt-0 flex-1`}>
+              <option value="">Choose a position</option>
+              {STAFF_OPENINGS.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
+            </select>
+            <button type="button" disabled={!template} onClick={useOpeningTemplate} className="btn-text disabled:opacity-50">Load template</button>
+          </div>
+        </div>
         <label className="flex items-center gap-2 text-[15px] font-medium text-text">
           <input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} className="h-4 w-4 accent-[var(--link)]" data-applications-toggle />
           Applications are open
@@ -722,8 +747,16 @@ export function AdminApplications() {
         <NoteLine note={note} />
       </form>
       <h2 className="mb-2 mt-6 text-[16px] font-medium text-text">Submitted ({rows.length})</h2>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input aria-label="Search applications" placeholder="Search applicant or review notes" value={search}
+          onChange={(e) => setSearch(e.target.value)} className={`${field} !mt-0 flex-1`} />
+        <select aria-label="Application status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${field} !mt-0 !w-auto`}>
+          <option value="all">All statuses</option><option value="pending">Pending</option>
+          <option value="approved">Approved</option><option value="rejected">Rejected</option>
+        </select>
+      </div>
       <div className="space-y-3">
-        {rows.map((a) => (
+        {shown.map((a) => (
           <div key={a.id} className={`${card} p-4`} data-application={a.status}>
             <p className="text-[13px] text-text-2">
               @{a.applicant?.username ?? "unknown"} · {formatDate(a.created_at)} · <span className="font-medium uppercase">{a.status}</span>
@@ -763,7 +796,7 @@ export function AdminApplications() {
             </div>
           </div>
         ))}
-        {rows.length === 0 && <p className="text-[14px] text-text-2">No applications yet.</p>}
+        {shown.length === 0 && <p className="text-[14px] text-text-2">No matching applications.</p>}
       </div>
     </div>
   );

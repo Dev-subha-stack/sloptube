@@ -11,6 +11,7 @@ import { useSession } from "@/lib/store/session";
 import type { FeedCard, FeedPage } from "@/lib/feed/types";
 import { badgeLabel, parseSeen, SEEN_KEY } from "@/lib/subscriptions/unread";
 import { parseUtc, timeAgo } from "@/lib/watch/format";
+import { playMessageNotificationSound } from "@/lib/messages/notification-sound";
 
 function readSeen(): number | null {
   if (typeof window === "undefined") return null;
@@ -32,7 +33,7 @@ function writeSeen(value: number) {
 /** One row in the bell menu: a comment, a reply, a bug report update or an upload. */
 type Item = {
   key: string;
-  kind: "comment" | "reply" | "like" | "bug" | "share" | "upload" | "other";
+  kind: "comment" | "reply" | "like" | "bug" | "share" | "mention" | "post" | "upload" | "other";
   text: string;
   at: string;
   href: string;
@@ -83,12 +84,34 @@ function dbHref(n: DbNotification): string {
   return "/";
 }
 
-async function fetchAll(): Promise<Item[]> {
-  const [uploads, db] = await Promise.all([fetchUploads().catch(() => []), fetchDb().catch(() => [])]);
+async function fetchFollowedPosts(userId: string | null): Promise<Item[]> {
+  if (!userId) return [];
+  const { data: subscriptions } = await supabase.from("subscriptions").select("channel_id")
+    .eq("subscriber_id", userId).eq("notify", true);
+  const ids = (subscriptions ?? []).map((s) => s.channel_id);
+  if (!ids.length) return [];
+  const { data: posts } = await supabase.from("community_posts")
+    .select("id, body, created_at, channels:channel_id(handle, name, avatar_url)")
+    .in("channel_id", ids).order("created_at", { ascending: false }).limit(20);
+  return (posts ?? []).flatMap((p): Item[] => {
+    const channel = Array.isArray(p.channels) ? p.channels[0] : p.channels;
+    if (!channel) return [];
+    return [{
+      key: `p:${p.id}`, kind: "post", text: `${channel.name} posted: ${p.body.slice(0, 120) || "New community post"}`,
+      at: p.created_at, href: `/@${channel.handle}/posts#post-${p.id}`, name: channel.name,
+      avatarUrl: channel.avatar_url, thumb: null, read: null, dbId: null,
+    }];
+  });
+}
+
+async function fetchAll(userId: string | null): Promise<Item[]> {
+  const [uploads, db, posts] = await Promise.all([
+    fetchUploads().catch(() => []), fetchDb().catch(() => []), fetchFollowedPosts(userId).catch(() => []),
+  ]);
   const items: Item[] = [
     ...db.map<Item>((n) => ({
       key: `n:${n.id}`,
-      kind: n.type === "comment" || n.type === "reply" || n.type === "like" || n.type === "bug" || n.type === "share" ? n.type : "other",
+      kind: n.type === "comment" || n.type === "reply" || n.type === "like" || n.type === "bug" || n.type === "share" || n.type === "mention" || n.type === "post" ? n.type : "other",
       text: n.message,
       at: n.created_at,
       href: dbHref(n),
@@ -98,6 +121,7 @@ async function fetchAll(): Promise<Item[]> {
       read: n.read,
       dbId: n.id,
     })),
+    ...posts,
     ...uploads.map<Item>((v) => ({
       key: `u:${v.id}`,
       kind: "upload",
@@ -134,13 +158,35 @@ export function NotificationsBell() {
   const [now, setNow] = useState(0);
   const [ring, setRing] = useState(false);
   const lastUnread = useRef(0);
+  const mentionAudio = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    const unlock = () => {
+      try {
+        if (!mentionAudio.current || mentionAudio.current.state === "closed") mentionAudio.current = new AudioContext();
+        if (mentionAudio.current.state !== "running") void mentionAudio.current.resume().catch(() => undefined);
+      } catch {
+        // Audio is optional when the browser does not support it.
+      }
+    };
+    document.addEventListener("pointerdown", unlock, { passive: true });
+    document.addEventListener("keydown", unlock);
+    return () => {
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+      const context = mentionAudio.current;
+      mentionAudio.current = null;
+      if (context && context.state !== "closed") void context.close().catch(() => undefined);
+    };
+  }, [userId]);
 
   const refresh = useCallback(async () => {
-    const list = await fetchAll();
+    const list = await fetchAll(userId);
     setItems(list);
     setNow(Date.now());
     return list;
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     // First visit in this browser: older uploads don't count as new.
@@ -165,7 +211,8 @@ export function NotificationsBell() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const channel = supabase
       .channel(`bell-${userId}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
+        if ((payload.new as { type?: string }).type === "mention") playMessageNotificationSound(mentionAudio.current);
         clearTimeout(timer);
         timer = setTimeout(() => void refresh(), 300);
       })

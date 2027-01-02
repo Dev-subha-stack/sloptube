@@ -3,6 +3,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { nameStyleProps, type NameStyle } from "@/lib/names/style";
 import { useNameStyles } from "@/lib/store/nameStyles";
+import { useStaff } from "@/lib/store/staff";
 
 /** A name drawn with a given style (also used for the preview in Settings). */
 export function NameWithStyle({ text, style }: { text: string; style: NameStyle | null | undefined }) {
@@ -24,8 +25,13 @@ export function NameWithStyle({ text, style }: { text: string; style: NameStyle 
 /** A person's or channel's name in the colour and effect its owner picked. `name` is their username or channel handle. */
 export function StyledName({ name, text }: { name: string | null | undefined; text: string }) {
   const load = useNameStyles((s) => s.load);
+  const loadBadges = useStaff((s) => s.load);
   const key = name?.toLowerCase();
   const style = useNameStyles((s) => (key ? s.byName[key] : undefined));
+  const slopPlus = useStaff((s) => !!key && (s.customByName[key] ?? [])
+    .some((badge) => /^slop\+(?:\s|$)/i.test(badge.name.trim())));
   useEffect(() => load(), [load]);
-  return <NameWithStyle text={text} style={style} />;
+  useEffect(() => loadBadges(), [loadBadges]);
+  const rendered = <NameWithStyle text={text} style={style} />;
+  return slopPlus ? <span className="slop-plus-name">{rendered}</span> : rendered;
 }

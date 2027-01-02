@@ -33,3 +33,14 @@ export function pickFeaturedForDay(cards: FeedCard[], now = Date.now()): FeedCar
   return selected;
 }
 
+/** Prefer the newest eligible video from the platform owner's public channel. */
+export function pickOwnerFeatured(
+  cards: FeedCard[],
+  badges: { badge: string; channel_handle: string | null }[],
+): FeedCard | null {
+  const handles = new Set(badges.filter((b) => b.badge === "owner" && b.channel_handle)
+    .map((b) => b.channel_handle!.toLowerCase()));
+  return cards.filter((c) => !c.isShort && handles.has(c.channel.handle.toLowerCase()))
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || a.id.localeCompare(b.id))[0] ?? null;
+}
+

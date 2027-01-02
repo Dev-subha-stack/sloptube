@@ -959,6 +959,20 @@ html[data-motion="reduced"] [data-guide-drawer] { animation: none !important; }
   .name-shimmer, .name-wave-ch { animation: none; }
 }
 
+/* A subtle chromatic edge for names with a visible Slop+ badge. */
+.slop-plus-name {
+  text-shadow: 1px 0 #4fd1c5, -1px 0 #b66dff;
+  animation: slop-plus-name-glitch 4s steps(1, end) infinite;
+}
+@keyframes slop-plus-name-glitch {
+  0%, 88%, 100% { text-shadow: 1px 0 #4fd1c5, -1px 0 #b66dff; }
+  90%, 94% { text-shadow: 2px 1px #4fd1c5, -2px -1px #b66dff; }
+  92%, 96% { text-shadow: -2px 0 #4fd1c5, 2px 0 #b66dff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slop-plus-name { animation: none; }
+}
+
 
 /* SlopTube Messages — fuller viewport layout and expressive, lightweight motion. */
 @keyframes dm-shell-enter {

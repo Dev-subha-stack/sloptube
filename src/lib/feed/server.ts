@@ -6,7 +6,7 @@ import { readSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { readPublicBase } from "@/lib/watch/media";
 import { decodeCursor, encodeCursor } from "./cursor";
-import { pickFeaturedForDay } from "./featured";
+import { pickFeaturedForDay, pickOwnerFeatured } from "./featured";
 import { TRENDING_COUNT } from "./score";
 import { rowToCard, type FeedCard, type FeedKind, type FeedPage, type FeedRow } from "./types";
 
@@ -105,13 +105,10 @@ export async function homeState(): Promise<FeedState> {
   // Home never plays video in the grid: no hover clip source.
   const cards = rows.map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null }));
   const now = Date.now();
-  const featured = pickFeaturedForDay(cards, now);
-  // Recommended order: home_scores() ranks by popularity, freshness and, when signed in, this person's subscriptions, history and likes.
-  const { data: scored } = await supabase.rpc("home_scores");
-  if (Array.isArray(scored) && scored.length) {
-    const { rankByScore } = await import("./score");
-    return { kind: "ready", page: { cards: rankByScore(cards, scored as { video_id: string; score: number }[]), next: null, featured }, now };
-  }
+  const { data: badges } = await supabase.rpc("staff_badges");
+  const featured = pickOwnerFeatured(cards, Array.isArray(badges) ? badges as { badge: string; channel_handle: string | null }[] : [])
+    ?? pickFeaturedForDay(cards, now);
+  cards.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || b.id.localeCompare(a.id));
   return { kind: "ready", page: { cards, next: null, featured }, now };
 }
 

@@ -7,6 +7,7 @@ import { encodeCursor } from "@/lib/feed/cursor";
 import type { FeedCard, FeedKind } from "@/lib/feed/types";
 import { FeaturedVideo, pickFeatured } from "./FeaturedVideo";
 import { FeedGrid } from "./FeedGrid";
+import { LiveNowRow } from "@/components/live/Live";
 
 const frame = "mx-auto max-w-[2200px] px-0 py-6 sm:px-6";
 
@@ -130,7 +131,8 @@ export function FeedView({
       // The Snips shelf (feature 11), only on the home feed and only with the shorts flag on.
       if (state.page.cards.length === 0 && shelf.length === 0) {
         return (
-          <div data-feed-state="empty">
+          <div className={frame} data-feed-state="empty">
+            {kind === "newest" && <><Header title={title} kind={kind} /><LiveNowRow /></>}
             <EmptyState title="Nothing here yet" hint="Public videos show up here once they are processed." cards={4} />
           </div>
         );
@@ -150,8 +152,9 @@ export function FeedView({
       return (
         <div className={frame} data-feed-state="ready">
           <Header title={title} kind={kind} />
+          {kind === "newest" && <LiveNowRow />}
           {featured && <FeaturedVideo video={featured} now={state.now} />}
-          {featured && <h2 className="mb-3 mt-5 px-3 text-[19px] font-bold leading-7 text-text sm:mb-4 sm:mt-0 sm:px-0 sm:text-[20px]">Recommended for you</h2>}
+          {kind === "newest" && <h2 className="mb-3 mt-5 px-3 text-[19px] font-bold leading-7 text-text sm:mb-4 sm:mt-0 sm:px-0 sm:text-[20px]">New videos</h2>}
           <FeedGrid kind={kind} initial={page} now={state.now} ranked={kind === "trending"} shelf={shelf} />
         </div>
       );

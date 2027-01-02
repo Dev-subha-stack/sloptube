@@ -10,6 +10,7 @@ import { formatDate, timeAgo } from "@/lib/watch/format";
 import { card } from "./AdminShell";
 import { CustomBadgesFor, RoleBadge } from "./RoleBadge";
 import { usePerms } from "@/lib/store/perms";
+import { matchesStaffSearch } from "@/lib/staff/hiring";
 
 type AdminUser = {
   id: string;
@@ -210,6 +211,8 @@ export function AdminBugs({ kind = "bug" }: { kind?: "bug" | "idea" }) {
   const [filter, setFilter] = useState<string>("open");
   const [rows, setRows] = useState<BugRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const shown = rows?.filter((b) => matchesStaffSearch(search, b.title, b.description, b.reporter?.username));
 
   useEffect(() => {
     let live = true;
@@ -233,6 +236,10 @@ export function AdminBugs({ kind = "bug" }: { kind?: "bug" | "idea" }) {
 
   return (
     <div data-admin-bugs>
+      <input aria-label={idea ? "Search suggestions" : "Search bug reports"} value={search}
+        onChange={(e) => setSearch(e.target.value)} placeholder={idea ? "Search suggestions" : "Search bug reports"}
+        className="mb-3 w-full rounded-lg border border-divider bg-surface px-3 py-2 text-[14px] text-text" />
+      <p className="mb-3 text-[12px] text-text-2">Search applies to the latest 200 reports in the selected status.</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {["open", ...BUG_STATUSES, "all"].map((f) => (
           <button
@@ -249,8 +256,8 @@ export function AdminBugs({ kind = "bug" }: { kind?: "bug" | "idea" }) {
       {error && <p className="mb-3 text-[13px] text-[var(--error)]">{error}</p>}
       <div className={`${card} divide-y divide-[var(--divider)]`}>
         {rows === null && <p className="px-4 py-6 text-[14px] text-text-2">Loading...</p>}
-        {rows?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">{idea ? "No suggestions here." : "No bug reports here."}</p>}
-        {rows?.map((b) => (
+        {shown?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">{idea ? "No matching suggestions." : "No matching bug reports."}</p>}
+        {shown?.map((b) => (
           <Link key={b.id} href={`${base}/${b.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-hover" data-admin-bug={b.id}>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-medium text-text">{b.title}</span>
@@ -281,15 +288,32 @@ type StaffComment = {
 
 /** /admin/comments: the newest comments site wide, reported ones flagged. Admins and moderators can remove them. */
 export function AdminComments() {
-  const [onlyReported, setOnlyReported] = useState(false);
+  const [filter, setFilter] = useState<"all" | "active" | "removed" | "reported">("all");
+  const [query, setQuery] = useState("");
   const [rows, setRows] = useState<StaffComment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removedUnavailable, setRemovedUnavailable] = useState(false);
 
   const refresh = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc("staff_recent_comments", { only_reported: onlyReported, lim: 150 });
-    setError(err ? errorText(err.message) : null);
-    setRows((data ?? []) as StaffComment[]);
-  }, [onlyReported]);
+    const [recent, removed] = await Promise.all([
+      supabase.rpc("staff_recent_comments", { only_reported: false, lim: 150 }),
+      supabase.rpc("admin_removed_comments"),
+    ]);
+    setError(recent.error ? errorText(recent.error.message) : null);
+    setRemovedUnavailable(!!removed.error);
+    const combined = new Map<string, StaffComment>();
+    for (const c of (recent.data ?? []) as StaffComment[]) combined.set(c.id, c);
+    if (!removed.error) {
+      for (const c of (removed.data ?? []) as { id: string; body: string; video_id: string; video_title: string; author_username: string; removed_at: string | null; deleted_at: string | null }[]) {
+        combined.set(c.id, {
+          id: c.id, body: c.body ?? "", created_at: c.removed_at ?? c.deleted_at ?? "",
+          removed: true, author_id: "", author_name: c.author_username, author_handle: c.author_username,
+          video_id: c.video_id, video_title: c.video_title, open_reports: 0,
+        });
+      }
+    }
+    setRows([...combined.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)));
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -303,17 +327,28 @@ export function AdminComments() {
     void refresh();
   }
 
+  const shown = rows?.filter((c) =>
+    (filter === "all" || (filter === "active" && !c.removed) || (filter === "removed" && c.removed) || (filter === "reported" && c.open_reports > 0)) &&
+    matchesStaffSearch(query, c.body, c.author_name, c.author_handle, c.video_title)
+  );
   return (
     <div data-admin-comments>
-      <label className="mb-4 flex items-center gap-2 text-[14px] text-text">
-        <input type="checkbox" checked={onlyReported} onChange={(e) => setOnlyReported(e.target.checked)} className="accent-[var(--link)]" />
-        Only reported comments
-      </label>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <input aria-label="Search comments" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search text, author or video" className="min-w-0 flex-1 rounded-lg border border-divider bg-surface px-3 py-2 text-[14px] text-text" />
+        <select aria-label="Comment status" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}
+          className="rounded-lg border border-divider bg-surface px-3 py-2 text-[14px] text-text">
+          <option value="all">All comments</option><option value="active">Active</option>
+          <option value="removed">Removed</option><option value="reported">Reported</option>
+        </select>
+      </div>
+      <p className="mb-3 text-[12px] text-text-2">Searches the latest 150 comments and retained removed comments.</p>
+      {removedUnavailable && <p className="mb-3 text-[13px] text-text-2">Removed comments could not be loaded for this account.</p>}
       {error && <p className="mb-3 text-[13px] text-[var(--error)]">{error}</p>}
       <div className={`${card} divide-y divide-[var(--divider)]`}>
         {rows === null && <p className="px-4 py-6 text-[14px] text-text-2">Loading...</p>}
-        {rows?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">No comments here.</p>}
-        {rows?.map((c) => (
+        {shown?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">No matching comments.</p>}
+        {shown?.map((c) => (
           <div key={c.id} className="flex items-start gap-3 px-4 py-3" data-staff-comment={c.id}>
             <div className="min-w-0 flex-1">
               <p className="text-[12px] text-text-2">
@@ -324,7 +359,7 @@ export function AdminComments() {
                 </Link>
                 {c.open_reports > 0 && <span className="ml-2 rounded-full bg-[var(--error)] px-1.5 py-0.5 text-[11px] text-[var(--badge-text)]">{c.open_reports} reports</span>}
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-[14px] text-text">{c.removed ? <em className="text-text-2">Removed</em> : c.body}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-[14px] text-text">{c.removed && <span className="mr-2 text-text-2">Removed</span>}{c.body || (c.removed ? "(text unavailable)" : "")}</p>
             </div>
             {!c.removed && (
               <button type="button" onClick={() => void remove(c)} className="btn-text shrink-0">

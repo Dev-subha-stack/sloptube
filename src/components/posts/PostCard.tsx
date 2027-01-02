@@ -185,7 +185,7 @@ export function PostCard({
   }
 
   return (
-    <article className="rounded-xl border border-divider bg-surface p-4" data-post-card={post.id}>
+    <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-divider bg-surface p-4" data-post-card={post.id}>
       <div className="flex items-start gap-3">
         <Link href={`/@${post.channel.handle}`} className="shrink-0">
           <Avatar name={post.channel.name} url={post.channel.avatarUrl} size={40} />

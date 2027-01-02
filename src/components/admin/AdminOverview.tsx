@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { canOpenTab } from "@/lib/admin/permissions";
 import { usePerms } from "@/lib/store/perms";
 import { timeAgo } from "@/lib/watch/format";
-import { ADMIN_SECTIONS, card } from "./AdminShell";
+import { ADMIN_SECTIONS, card, type AdminTab } from "./AdminShell";
 
 type Stats = {
   users: number;
@@ -108,7 +108,7 @@ export function AdminOverview() {
   }
 
   const staffPerms = perms ?? new Set<string>();
-  const navLinks = ADMIN_SECTIONS.flatMap((section) => section.tabs)
+  const navLinks = ADMIN_SECTIONS.flatMap<{ key: AdminTab; label: string; href: string; icon: string }>((section) => section.tabs)
     .filter((item) => ["overview", "users", "videos", "queue", "announcements", "applications", "comments", "bugs", "tickets"].includes(item.key))
     .filter((item) => canOpenTab(item.key, staffPerms, isAdmin));
   const reportHref = canOpenTab("queue", staffPerms, isAdmin) ? "/admin" : canOpenTab("dmreports", staffPerms, isAdmin) ? "/admin/tools/dmreports" : undefined;

@@ -25,7 +25,13 @@ type Member = { user_id: string; role: string; profile: { username: string; disp
 type Listed = { id: string; name: string; avatar_path: string | null; theme_color: string; description: string; members: number; joined: boolean };
 
 const field = "block w-full rounded-[4px] border border-[var(--input-border)] bg-transparent px-3 py-2 text-[14px] text-text outline-none focus:border-[var(--focus)]";
-const groupPicture = (path: string | null) => (path ? `/api/public/images/group-avatars/${path}` : null);
+const groupPicture = (path: string | null, name?: string) => {
+  if (path) return `/api/public/images/group-avatars/${path}`;
+  const label = name?.trim().toLowerCase();
+  if (label === "slop+ lounge") return "/lounges/slop-plus.svg";
+  if (label === "staff lounge") return "/lounges/staff.svg";
+  return null;
+};
 const KIND_NOTE: Record<Group["kind"], string> = { user: "Group", global_all: "Official · everyone", global_slop_plus: "Official · Slop+ members" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MEDIA_LOCKED = "Only Slop+ members can send pictures, videos and GIFs in this chat.";
@@ -438,7 +444,7 @@ function GroupsContent() {
               <div className="relative px-5 pb-5 text-center">
                 <div className="-mt-10 flex justify-center">
                   <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[5px] border-surface shadow-lg" style={{ backgroundColor: preview.theme_color }}>
-                    <Avatar name={preview.name} url={groupPicture(preview.avatar_path)} size={72} />
+                    <Avatar name={preview.name} url={groupPicture(preview.avatar_path, preview.name)} size={72} />
                   </span>
                 </div>
                 <p className="mt-3 text-[10px] font-bold uppercase tracking-[.16em] text-text-3">You've been invited to</p>
@@ -478,7 +484,7 @@ function GroupsContent() {
   const typing = presence?.typing ?? [];
   const groupCard = (x: Listed, action: React.ReactNode) => (
     <div key={x.id} className="flex items-center gap-3 rounded-[12px] border border-divider p-3" data-group-listed={x.name}>
-      <Avatar name={x.name} url={groupPicture(x.avatar_path)} size={44} />
+      <Avatar name={x.name} url={groupPicture(x.avatar_path, x.name)} size={44} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium text-text">{x.name}</span>
         <span className="block text-[12px] text-text-2">{x.members} {x.members === 1 ? "member" : "members"}</span>
@@ -552,7 +558,7 @@ function GroupsContent() {
               data-group-list-item
               className={`group origin-left flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,transform,translate,scale,box-shadow] duration-200 ease-out hover:translate-x-1 hover:scale-[1.01] hover:bg-hover hover:shadow-[0_8px_18px_-16px_rgba(0,0,0,.65)] ${x.id === openId ? "bg-active" : ""}`}
             >
-              <Avatar name={x.name} url={groupPicture(x.avatar_path)} size={40} />
+              <Avatar name={x.name} url={groupPicture(x.avatar_path, x.name)} size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-medium text-text">{x.name}</span>
                 <span className="block text-[12px] text-text-2">{x.kind === "user" ? (x.is_public ? "Group · listed" : "Group · invite only") : KIND_NOTE[x.kind]}</span>
@@ -597,7 +603,7 @@ function GroupsContent() {
               <button type="button" onClick={() => setOpenId(null)} aria-label="Back to groups" className="grid h-10 w-10 place-items-center rounded-full text-[20px] text-icon hover:bg-hover sm:hidden">
                 ←
               </button>
-              <Avatar name={group.name} url={groupPicture(group.avatar_path)} size={32} />
+              <Avatar name={group.name} url={groupPicture(group.avatar_path, group.name)} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium text-text">{group.name}</span>
                 <span className="block truncate text-[12px] text-text-2" data-group-status>
