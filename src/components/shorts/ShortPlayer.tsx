@@ -381,7 +381,7 @@ export function ShortPlayer({
           const v = e.currentTarget;
           if (v.duration > 0) setProgress(v.currentTime / v.duration);
         }}
-        className="h-full w-full bg-black object-cover"
+        className={`h-full w-full bg-black ${short.width && short.height && short.width === short.height ? "object-contain" : "object-cover"}`}
       />
       {active && loading && !failed && (
         <div

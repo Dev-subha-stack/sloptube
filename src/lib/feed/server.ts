@@ -106,7 +106,13 @@ export async function homeState(): Promise<FeedState> {
   const cards = rows.map((r) => ({ ...rowToCard(r, publicBase), previewSrc: null }));
   const now = Date.now();
   const { data: badges } = await supabase.rpc("staff_badges");
-  const featured = pickOwnerFeatured(cards, Array.isArray(badges) ? badges as { badge: string; channel_handle: string | null }[] : [])
+  // The optional public selector exposes the existing manual pin to the home feed.
+  const homeSelector = supabase as unknown as { rpc: (name: string) => PromiseLike<{ data: unknown; error: unknown }> };
+  const { data: pinned } = await homeSelector.rpc("get_home_featured_video");
+  const pin = Array.isArray(pinned) ? pinned[0] : pinned;
+  const pinnedId = pin && typeof pin === "object" ? (pin as { video_id?: unknown }).video_id : null;
+  const featured = cards.find((c) => !c.isShort && c.id === pinnedId)
+    ?? pickOwnerFeatured(cards, Array.isArray(badges) ? badges as { badge: string; channel_handle: string | null }[] : [])
     ?? pickFeaturedForDay(cards, now);
   cards.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || b.id.localeCompare(a.id));
   return { kind: "ready", page: { cards, next: null, featured }, now };

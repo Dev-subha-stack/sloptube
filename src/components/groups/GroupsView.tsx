@@ -74,6 +74,7 @@ function GroupsContent() {
   const [settings, setSettings] = useState(false);
   const [edit, setEdit] = useState({ name: "", color: "#16a34a", description: "", is_public: false });
   const [addName, setAddName] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -633,6 +634,7 @@ function GroupsContent() {
                 type="button"
                 onClick={() => {
                   setEdit({ name: group.name, color: group.theme_color, description: group.description, is_public: group.is_public });
+                  setMemberSearch("");
                   setSettings((v) => !v);
                 }}
                 className="btn-text !px-2"
@@ -695,17 +697,18 @@ function GroupsContent() {
                     )}
                   </div>
                 )}
-                {group.kind === "user" && (
+                {(group.kind === "user" || members.length > 0) && (
                   <div>
-                    <h2 className="text-[15px] font-medium text-text">Members</h2>
+                    <h2 className="text-[15px] font-medium text-text">Members ({members.length})</h2>
+                    <input aria-label="Search group members" placeholder="Search members" value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} className={`${field} mt-2`} />
                     <div className="mt-2 space-y-1">
-                      {members.map((m) => (
+                      {members.filter((m) => `${m.profile?.display_name ?? ""} ${m.profile?.username ?? ""} ${m.role}`.toLowerCase().includes(memberSearch.trim().replace(/^@/, "").toLowerCase())).map((m) => (
                         <p key={m.user_id} className="flex items-center gap-2 text-[14px] text-text">
                           <span className="min-w-0 flex-1 truncate">
                             {m.profile?.display_name || m.profile?.username} <span className="text-text-2">@{m.profile?.username}</span>
                             {m.role !== "member" && <span className="ml-1 text-[11px] uppercase text-text-3">{m.role}</span>}
                           </span>
-                          {(m.user_id === user?.id ? m.role !== "owner" : canManage && m.role !== "owner") && (
+                          {group.kind === "user" && (m.user_id === user?.id ? m.role !== "owner" : canManage && m.role !== "owner") && (
                             <button type="button" onClick={() => void removeMember(m)} className="btn-text !px-2">
                               {m.user_id === user?.id ? "Leave" : "Remove"}
                             </button>
@@ -713,7 +716,7 @@ function GroupsContent() {
                         </p>
                       ))}
                     </div>
-                    {canManage && (
+                    {canManage && group.kind === "user" && (
                       <form onSubmit={addMember} className="mt-3 flex gap-2">
                         <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="@username" aria-label="Add a member" className={field} />
                         <button type="submit" className="btn-blue shrink-0">
@@ -721,7 +724,7 @@ function GroupsContent() {
                         </button>
                       </form>
                     )}
-                    {canManage && (
+                    {canManage && group.kind === "user" && (
                       <button type="button" onClick={() => void deleteGroup()} className="btn-text mt-4 !px-0 !text-[var(--error)]">
                         Delete group
                       </button>

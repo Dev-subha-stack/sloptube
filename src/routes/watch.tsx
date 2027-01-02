@@ -15,6 +15,7 @@ import { VideoInfo } from "@/components/watch/VideoInfo";
 import { WatchLayout } from "@/components/watch/WatchLayout";
 import { WatchSkeleton } from "@/components/watch/WatchSkeleton";
 import { WatchStub } from "@/components/watch/WatchStub";
+import { PremierePlayback } from "@/components/live/Premieres";
 import { jsonLdText, videoJsonLd } from "@/lib/seo/meta";
 import { seoVideo } from "@/lib/seo/convert";
 import { parseStart } from "@/lib/watch/format";
@@ -62,6 +63,7 @@ function MessageLayout({ state, box, title }: { state: string; box: ReactNode; t
 function Watch() {
   const params = Route.useSearch();
   const t = typeof params.t === "string" ? params.t : null;
+  const premiereId = params.premiere === "1" && typeof params.v === "string" ? params.v : null;
   const { state, stub, origin } = Route.useLoaderData();
 
   switch (state.kind) {
@@ -88,6 +90,7 @@ function Watch() {
         </div>
       );
     case "missing":
+      if (premiereId) return <MessageLayout state="premiere" box={<PremierePlayback key={premiereId} videoId={premiereId} reloadOnLive />} />;
       return (
         <MessageLayout
           state="missing"
@@ -133,7 +136,19 @@ function Watch() {
           {!preview && <VideoJsonLd video={video} origin={origin} />}
           <WatchLayout
             player={
-              <PlayerSlot
+              premiereId ? <PremierePlayback key={premiereId} videoId={premiereId}>{(startAt) => <PlayerSlot
+                key={video.id}
+                videoId={video.id}
+                title={video.title}
+                channelName={video.channel.name}
+                src={video.src}
+                poster={video.thumbnail}
+                spriteVtt={video.spriteVtt}
+                durationS={video.durationS}
+                startAt={startAt}
+                engagement={engagement}
+                nextVideoIds={upNext.map((video) => video.id)}
+              />}</PremierePlayback> : <PlayerSlot
                 key={video.id}
                 videoId={video.id}
                 title={video.title}

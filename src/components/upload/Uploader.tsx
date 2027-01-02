@@ -162,7 +162,7 @@ function Counter({ value, max }: { value: number; max: number }) {
 
 /**
  * "Upload as a Snip" (feature 11, with the shorts flag on). Ticked by itself
- * for a vertical file of 60 seconds or less; greyed out with the reason for
+ * for a square or vertical file of 60 seconds or less; greyed out with the reason for
  * anything else. Unticking keeps a qualifying video out of Snips.
  */
 function ShortChoice() {
@@ -187,7 +187,7 @@ function ShortChoice() {
           <span className="block text-[13px] leading-[18px] text-text-2" data-short-choice-hint>
             {short.state === "checking"
               ? "Checking the file's size and length..."
-              : short.problem ?? "Vertical and 60 seconds or less, so it can show in Snips. Untick to keep it a regular video."}
+              : short.problem ?? "Square or vertical and 60 seconds or less, so it can show in Snips. Untick to keep it a regular video."}
           </span>
         </span>
       </label>

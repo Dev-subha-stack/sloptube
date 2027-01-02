@@ -1,6 +1,6 @@
 // Snips: what makes a video a short, the feed's score, the numbers shared by
-// the routes, the pages and the tests. Keep them in step with
-// supabase/migrations/013_shorts.sql. Only relative imports, so Node can load
+// the routes, the pages and the tests. Keep them in step with the database.
+// Only relative imports, so Node can load
 // this file directly.
 
 import { SHORT_VIEW_SECONDS } from "../engagement/rules.ts";
@@ -28,8 +28,8 @@ export const CHANNEL_SHORTS_PAGE = 24;
 export type ShortShape = { durationS: number | null | undefined; width: number | null | undefined; height: number | null | undefined };
 
 /**
- * Vertical (taller than wide) and 60 seconds or less, unless the uploader
- * said no (`choice` false). Same as video_is_short() in SQL.
+ * Vertical or square and 60 seconds or less, unless the uploader said no.
+ * The database classification must be updated to match square support.
  */
 export function isShort(shape: ShortShape, choice: boolean | null = null): boolean {
   if (choice === false) return false;
@@ -37,7 +37,7 @@ export function isShort(shape: ShortShape, choice: boolean | null = null): boole
   const h = Number(shape.height);
   const d = Number(shape.durationS);
   if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(d)) return false;
-  return w > 0 && h > w && d > 0 && Math.floor(d) <= SHORT_MAX_S;
+  return w > 0 && h >= w && d > 0 && Math.floor(d) <= SHORT_MAX_S;
 }
 
 /**
@@ -46,21 +46,17 @@ export function isShort(shape: ShortShape, choice: boolean | null = null): boole
  */
 export function shortProblem(shape: ShortShape | null): string | null {
   if (!shape) {
-    return "This browser can't read the file's size and length. If it is vertical and 60 seconds or less, it becomes a Snip by itself after processing.";
+    return "This browser can't read the file's size and length. Vertical or square videos of 60 seconds or less can become Snips after processing.";
   }
   const w = Number(shape.width);
   const h = Number(shape.height);
   const d = Number(shape.durationS);
-  const tall = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > w;
+  const tall = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h >= w;
   const brief = Number.isFinite(d) && d > 0 && Math.floor(d) <= SHORT_MAX_S;
   if (tall && brief) return null;
   const parts: string[] = [];
   if (!tall) {
-    parts.push(
-      w > 0 && w === h
-        ? `It's square (${w} x ${h}). Snips are vertical: taller than wide.`
-        : `It's horizontal (${w || "?"} x ${h || "?"}). Snips are vertical: taller than wide.`,
-    );
+    parts.push(`Its size is ${w || "?"} x ${h || "?"}. Snips must be square or vertical.`);
   }
   if (!brief) {
     parts.push(
@@ -97,7 +93,7 @@ const MESSAGES: Record<string, string> = {
   not_signed_in: "Sign in first.",
   not_found: "This video isn't there anymore.",
   not_allowed: "Only the uploader can change that.",
-  not_a_short: "This video is not vertical and 60 seconds or less, so it can't be a Snip.",
+  not_a_short: "Snips must be square or vertical and 60 seconds or less.",
   rate_limited: "You're doing that very fast. Try again in a bit.",
   not_set_up: "Snips aren't set up yet.",
   no_db: "Database not connected.",

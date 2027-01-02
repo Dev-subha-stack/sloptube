@@ -134,7 +134,7 @@ export function Dashboard({ overview }: { overview: Overview }) {
         </Card>
         <Card title="Ideas for you" state="upload">
           <p className="text-[14px] leading-5 text-text-2">
-            Regular uploads keep your subscribers coming back. Short and vertical? It becomes a Snip by itself.
+            Regular uploads keep your subscribers coming back. Short, square or vertical videos can become Snips.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link href="/upload" className="btn-blue">

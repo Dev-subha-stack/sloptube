@@ -546,6 +546,8 @@ export function AdminTickets() {
   const user = useSession((s) => s.user);
   const [rows, setRows] = useState<(Ticket & { owner: { username: string } | null })[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
   const refresh = useCallback(async () => {
     const { data } = await supabase
       .from("support_tickets")
@@ -558,6 +560,8 @@ export function AdminTickets() {
     void refresh();
   }, [refresh]);
   const current = rows?.find((t) => t.id === open);
+  const filtered = rows?.filter((t) => (status === "all" || t.status === status) &&
+    matchesStaffSearch(search, t.subject, t.owner?.username, t.id));
   if (current && user) {
     return (
       <div>
@@ -569,8 +573,16 @@ export function AdminTickets() {
     );
   }
   return (
-    <div className={`${card} divide-y divide-[var(--divider)]`} data-admin-tickets>
-      {rows?.map((t) => (
+    <div data-admin-tickets>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input aria-label="Search support tickets" placeholder="Search ticket or username" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} !mt-0 min-w-0 flex-1`} />
+        <select aria-label="Ticket status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${field} !mt-0 !w-auto`}>
+          <option value="all">All statuses</option>
+          {[...new Set((rows ?? []).map((t) => t.status))].map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+      <div className={`${card} divide-y divide-[var(--divider)]`}>
+      {filtered?.map((t) => (
         <button key={t.id} type="button" onClick={() => setOpen(t.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-medium text-text">{t.subject}</span>
@@ -583,6 +595,8 @@ export function AdminTickets() {
       ))}
       {rows === null && <p className="px-4 py-6 text-[14px] text-text-2">Loading...</p>}
       {rows?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">No tickets yet.</p>}
+      {rows && rows.length > 0 && filtered?.length === 0 && <p className="px-4 py-6 text-[14px] text-text-2">No matching tickets.</p>}
+      </div>
     </div>
   );
 }

@@ -135,7 +135,18 @@ function Group({ g, now, preview, onDone }: { g: QueueGroup; now: number; previe
 export function AdminQueue({ groups, now, preview }: { groups: QueueGroup[]; now: number; preview?: boolean }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<"all" | "report" | "appeal">("all");
+  const [target, setTarget] = useState<"all" | "video" | "comment" | "channel">("all");
   const shown = groups.filter((g) => !gone.has(g.key));
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = shown.filter((g) => {
+    if (kind !== "all" && g.kind !== kind) return false;
+    if (target !== "all" && g.targetKind !== target) return false;
+    const text = [g.targetLabel, g.targetId, g.channel?.name, g.channel?.handle, g.latest.details,
+      g.latest.reporterName, ...g.reasons.map((r) => REASON_LABELS[r.reason])].join(" ").toLocaleLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
   const total = shown.reduce((n, g) => n + (g.kind === "report" ? g.count : 0), 0);
   const appeals = shown.filter((g) => g.kind === "appeal").length;
 
@@ -154,13 +165,28 @@ export function AdminQueue({ groups, now, preview }: { groups: QueueGroup[]; now
               appeals ? `, ${appeals === 1 ? "1 appeal" : `${appeals} appeals`}` : ""
             }`}
       </p>
+      {shown.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <input aria-label="Search reports and appeals" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search reports and appeals" className="h-9 min-w-0 flex-1 rounded border border-divider bg-surface px-3 text-[14px] text-text" />
+          <select aria-label="Case type" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="h-9 rounded border border-divider bg-surface px-2 text-[14px] text-text">
+            <option value="all">All cases</option><option value="report">Reports</option><option value="appeal">Appeals</option>
+          </select>
+          <select aria-label="Target type" value={target} onChange={(e) => setTarget(e.target.value as typeof target)} className="h-9 rounded border border-divider bg-surface px-2 text-[14px] text-text">
+            <option value="all">All targets</option><option value="video">Videos</option><option value="comment">Comments</option><option value="channel">Channels</option>
+          </select>
+          {(query || kind !== "all" || target !== "all") && <button type="button" onClick={() => { setQuery(""); setKind("all"); setTarget("all"); }} className="px-2 text-[13px] text-text-2 hover:underline">Clear filters</button>}
+        </div>
+      )}
       {shown.length === 0 ? (
         <div className={`${card} px-4 py-12 text-center text-[14px] text-text-2`} data-queue-empty>
           The queue is empty. New reports and appeals show up here.
         </div>
+      ) : filtered.length === 0 ? (
+        <div className={`${card} px-4 py-12 text-center text-[14px] text-text-2`}>No cases match these filters.</div>
       ) : (
         <ul className="flex flex-col gap-3">
-          {shown.map((g) => (
+          {filtered.map((g) => (
             <Group
               key={g.key}
               g={g}

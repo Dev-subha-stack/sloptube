@@ -1,6 +1,7 @@
 "use client";
 
 import { CollabEditor } from "@/components/collabs/Collabs";
+import { PremiereEditor } from "@/components/live/Premieres";
 import Link from "next/link";
 import { ThumbnailEditor } from "@/components/upload/ThumbnailEditor";
 import { useRouter } from "next/navigation";
@@ -398,7 +399,7 @@ export function VideoEditor({
           )}
 
           {shortsOn && (
-            <Box title="Snips" hint="Vertical videos of 60 seconds or less show up in Snips.">
+            <Box title="Snips" hint="Square or vertical videos of 60 seconds or less can show up in Snips.">
               {canBeShort ? (
                 <label className="flex cursor-pointer items-center gap-3 text-[14px] text-text">
                   <input
@@ -412,10 +413,11 @@ export function VideoEditor({
                   Show this video as a Snip
                 </label>
               ) : (
-                <p className="text-[14px] text-text-2">This video is not vertical and 60 seconds or less, so it stays a regular video.</p>
+                <p className="text-[14px] text-text-2">Snips must be square or vertical and 60 seconds or less.</p>
               )}
             </Box>
           )}
+          <PremiereEditor key={video.id} videoId={video.id} eligible={ready && video.visibility === "public" && !video.isShort} preview={preview} />
         </div>
 
         <aside className="min-w-0">

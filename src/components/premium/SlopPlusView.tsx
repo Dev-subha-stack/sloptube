@@ -7,6 +7,7 @@ import { PATREON_URL } from "@/components/Guide";
 import { formatPrice, PLAN_TIERS } from "@/lib/premium/rules";
 import { useSession } from "@/lib/store/session";
 import { formatDate } from "@/lib/watch/format";
+import { RazorpayCheckout } from "./RazorpayCheckout";
 
 type Plan = { tier: string; label: string; price_cents: number };
 type Status = { active: boolean; expires_at: string | null; tenure_badge: string | null };
@@ -23,6 +24,7 @@ export function SlopPlusView() {
   const user = useSession((s) => s.user);
   const [plans, setPlans] = useState<Plan[]>(PLAN_TIERS.map((p) => ({ tier: p.tier, label: p.label, price_cents: p.defaultCents })));
   const [status, setStatus] = useState<Status | null>(null);
+  const [razorpayAvailable, setRazorpayAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
     void supabase.from("slop_plus_plans").select("tier, label, price_cents").order("days").then(({ data }) => {
@@ -56,7 +58,9 @@ export function SlopPlusView() {
         ))}
       </div>
 
-      <h2 className="mb-3 mt-8 text-[18px] font-medium text-text">Plans</h2>
+      <RazorpayCheckout signedIn={!!user} onAvailable={setRazorpayAvailable} />
+      {razorpayAvailable === false && <>
+      <h2 className="mb-3 mt-8 text-[18px] font-medium text-text">Existing plans</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {plans.map((p) => (
           <div key={p.tier} className="rounded-xl border border-divider bg-surface p-4 text-center" data-plan={p.tier}>
@@ -67,7 +71,7 @@ export function SlopPlusView() {
       </div>
 
       <div className="mt-6 rounded-xl border border-divider bg-surface p-5">
-        <h2 className="text-[16px] font-medium text-text">How to get it, or gift it</h2>
+        <h2 className="text-[16px] font-medium text-text">Existing Patreon and gift process</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-[14px] leading-6 text-text-2">
           <li>Pay for the plan you want on our Patreon.</li>
           <li>
@@ -85,6 +89,7 @@ export function SlopPlusView() {
         </div>
         <p className="mt-3 text-[12px] text-text-3">Paying by card directly on sloptube isn't available yet.</p>
       </div>
+      </>}
     </div>
   );
 }

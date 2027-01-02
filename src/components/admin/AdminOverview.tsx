@@ -8,6 +8,7 @@ import { canOpenTab } from "@/lib/admin/permissions";
 import { usePerms } from "@/lib/store/perms";
 import { timeAgo } from "@/lib/watch/format";
 import { ADMIN_SECTIONS, card, type AdminTab } from "./AdminShell";
+import { StaffHandbook } from "./StaffHandbook";
 
 type Stats = {
   users: number;
@@ -149,6 +150,8 @@ export function AdminOverview() {
         </p>
       )}
 
+      <StaffHandbook />
+
       {canVideos && stats && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className={`${card} p-5`} data-admin-featured>
@@ -162,7 +165,7 @@ export function AdminOverview() {
                   </Link>
                 </>
               ) : (
-                "Home picks the most watched of the newest videos by itself. Pin one to override it."
+                "Home prefers the latest owner upload automatically. Manual pins require the home featured selector."
               )}
             </p>
             <form onSubmit={feature} className="mt-3 flex flex-wrap items-end gap-2">

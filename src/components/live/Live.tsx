@@ -13,6 +13,7 @@ import { LIVE_PROVIDERS, liveEmbedUrl, liveSourceProblem, liveThumbUrl, parseLiv
 import { useSession } from "@/lib/store/session";
 import { timeAgo } from "@/lib/watch/format";
 import { LiveChat } from "./LiveChat";
+import { PremiereRow } from "./Premieres";
 
 type Stream = {
   id: string;
@@ -234,13 +235,14 @@ function useLiveNow(everyMs: number): LiveNowRow[] | null {
 /** Home: a "Live now" row, shown only while somebody is streaming. */
 export function LiveNowRow() {
   const streams = useLiveNow(60_000);
-  if (!streams || streams.length === 0) return null;
   return (
+    <>
+    {streams && streams.length > 0 && (
     <section aria-label="Live now" className="mb-6 px-3 sm:mb-8 sm:px-0" data-live-now>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-[19px] font-bold leading-7 text-text sm:text-[20px]">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--red)] motion-reduce:animate-none" aria-hidden />
-          Live now
+          Live
         </h2>
         <Link href="/live" className="text-[14px] font-medium text-[var(--link)]">
           See all
@@ -252,6 +254,9 @@ export function LiveNowRow() {
         ))}
       </ul>
     </section>
+    )}
+    <PremiereRow />
+    </>
   );
 }
 
