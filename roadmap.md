@@ -162,3 +162,16 @@ Hosting: stay on the Lovable database for now (user may move to own Supabase lat
 - [x] Home ordered by recommendation score — browser-checked
 - [x] Slop+ phase badge icons (✦ ⭐ 🔥 💎 👑)
 - [x] BUG (Dec 12): sending a staff application failed for everyone (database rule looped) — fixed; send works, a second waiting one is refused
+
+## Jan 2, 2027 — active request, staff ecosystem first
+- [ ] Staff priority: let staff with a specific group-management permission browse groups, read member lists and add invited members; add the private staff-only group.
+- [ ] Staff priority: secure admin email recovery/change action with audit history; make this admin-only.
+- [ ] Staff priority: searchable active and removed comments; let authorized staff delete submitted applications.
+- [ ] Staff priority: richer moderation log for bug, suggestion, ban, suspension, account and group actions.
+- [ ] Staff priority: role presets (Trial Helper, Junior Moderator, Moderator, Senior Moderator, Head Moderator, Staff Lead) and narrower per-role tools/permissions.
+- [ ] Staff priority: configurable application positions/needs; applicants apply for available staff roles; reviewers can remove an application.
+- [ ] Remaining original request: username name styles; admin dashboard overhaul; live rows and external streaming; DB cleanup + one-click admin cleanup; native live chat; official read-only message and publish changelog; featured-video override; keep-signed-in checkbox; browser screen sharing; staff-only group.
+- [ ] Original bug fixes: Snips infinite restart; channel Posts tab route.
+- [ ] Jan 2 additions after staff priority: group-member staff tools; Lounge and Staff Lounge logos; Home “New videos” row; owner-uploaded videos featured across app; Slop+ glitch name style; ping sound; post notifications; fix Home Live display; scheduled premieres in Home; 720x720 Snips.
+- [ ] Payments: Razorpay for Slop+ (seller is in India; connect Razorpay before any checkout code; follow Razorpay subscription/payment guidance as applicable).
+- [ ] Do not forget the newly requested moderation audit trail, staff presets/permissions, configurable job applications and email recovery controls.
